@@ -24,6 +24,40 @@
 
 Not taken over: the sign for an enemy's kind of AEGIS damage. The target of your target is left out as the game does not show it either.
 
+## The top menu and the compass
+
+The game's menu line at the top of the screen (menu, clock, money, signs) can hide by itself. Settings > Game's displays, and with mouse and keyboard the first page of `/pad`:
+
+| Setting | Values |
+|---|---|
+| "Top menu": `HUD.TopMenu`, with mouse and keyboard `Style1.TopMenu` | 0 only in menus, 1 always, 2 never. Usual is 1, with the sizes for a small screen 0 |
+| "Compass": `HUD.Compass`, `Style1.Compass` | 0 hidden, 1 shown (usual) |
+
+**Only in menus** means that it is there
+
+- while our main menu or a page of it is open (not for the chat and the map window, which are there while you play)
+- while the game shows its pointer: with Alt, and also with the controller when the stick or the touchpad moves the pointer. It has to be free for 0.1 s with the mouse and 0.2 s with the controller, so that nothing flashes when a window closes and you aim again
+- while the list of the game's own menu is open
+- while things on the screen are moved, also with "never": the frame for moving the minimap is a part of it
+
+It leaves 0.3 s after the last of these. It stays away in a conversation and while a question of the game is open in our window, though the pointer is free there. Our small button for the mouse goes and comes with it, but is there whenever the pointer is, also in a conversation. With the mouse of The Secret World the pointer is always free, so there the line stays.
+
+**How** (`SwlPadTopClips`, with `SwlPadTop` for the controller and `SwlPadSmallTop` for mouse and keyboard). In the client's `Modules.xml` both the bar (`mainmenuwindow`) and the compass hang on the one variable `main_menu`; 0 unloads both. So the variable stays on and the clips are only made invisible, each by itself. That also brings them back in the same step. Read in the files of the game, not yet seen in play. Since the clips go on living, nothing that hangs on them stops: the sound of new mail and of agents, the daily reward, the clock. It saves only the drawing, which was not measured.
+
+**From an older version.** There `HUD.TopMenu` was one switch for both, and 0 switched `main_menu` off. A file without `HUD.Compass` is such a file: 0 now means "only in menus" and the compass stays hidden; 1 was chosen by the player and counts on a small screen too. `main_menu` is switched on again. `HUD.Compass` is written with the first change of one of the two.
+
+**What the bar says, and where else it is** while the bar is away:
+
+| In the bar | Elsewhere in our interface |
+|---|---|
+| Unread mail | The game's sound; "Unread mail" when you go through the HUD, and Cross there opens our mail |
+| Agents are back | The game's sound; the entry Agents of the main menu, and the addon Reminder |
+| Money | Main menu, Currencies |
+| Ability and skill points | The line of experience (`Xp.Points`), the window Abilities |
+| Clock, latency, files still to be loaded, signs of the shop and of membership | Nowhere: open the main menu or take the pointer |
+
+The signs for group search, lore and messages are not in the bar. They stay.
+
 ## What it costs
 The game's signals (`SignalStatChanged`, `SignalBuffAdded` and so on) only set a mark; the next frame reads whatever is marked, once, and draws only what differs. Twice a second health and shields are read again in case a signal was missed, the effects every two seconds. Remaining times are looked at five times a second and written when the shown second changes. No filters: text has a dark copy of itself behind it.
 

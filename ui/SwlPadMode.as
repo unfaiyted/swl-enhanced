@@ -42,7 +42,7 @@ class SwlPadMode {
     }
     static function leave(host:SwlPadBar):Void {
         left = true; drop(); goneAt = undefined; if (host.tick > 60) print("You play with mouse and keyboard now. The small button at the top of the screen, or /pad, shows the settings; there you also find the way back to the controller."); if (host.shown > 0) host.showScreen(0);
-        var n:Number = SwlPadKept.back(rows()); host.cast.hid = false; host.frames.game(true); /* what is only hidden on the screen */ host.stop(); SwlPadBar.inst = undefined;
+        var n:Number = SwlPadKept.back(rows()); host.cast.hid = false; SwlPadTop.back(); host.frames.game(true); /* what is only hidden on the screen */ host.stop(); SwlPadBar.inst = undefined;
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { var r:Array = SwlPadCfg.HUD[h]; if (r[5] != undefined && _root[r[5]] != undefined) _root[r[5]]._visible = Boolean(DistributedValue.GetDValue(r[4][0])); }
         host.root._visible = false; SwlPadBar.say("mode: the game's own controls, " + n + " of its settings put back"); DistributedValue.SetDValue("SwlPadSmall", true); DistributedValue.SetDValue("SwlPadBar", false); // the last line may be the last thing this clip does
     }

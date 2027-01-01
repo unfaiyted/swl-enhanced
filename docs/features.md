@@ -18,6 +18,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 - Moving and resizing the parts of the screen, sizes for menus and text, hiding the game's own displays
 - Addons in Lua or as DLLs, which reload while the game runs, with a window of their own that explains every setting ([addons.md](addons.md))
 - Playing without a controller: `/padmode` gives you the game's own screen, keys and mouse, and leaves only the addons, with a small button that opens them ([native.md](native.md))
+- The game's menu line at the top can hide while you play and come with our main menu or the pointer; the compass has a switch of its own ([hud.md](hud.md#the-top-menu-and-the-compass))
 - The controller in the game's launcher
 - Rumble in the menus (addon, off at first; [rumble.md](rumble.md))
 

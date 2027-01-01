@@ -10,7 +10,7 @@ class SwlPadCfg {
         ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],
         ["Weapon gauges", "HUD.WeaponGauges", "h", 1, ["left_weaponstatus", "right_weaponstatus"]], ["Shading behind the bars", "HUD.Backdrop", "h", 1, ["combat_background"]],
         ["The game's health display, if ours is off", "HUD.PlayerInfo", "h", 1, ["player_info"]], ["The game's target display, if ours is off", "HUD.TargetInfo", "h", 1, ["target_info"]], ["The game's cast bars, if ours are off", "HUD.CastBars", "h", 1, ["player_cast_bar", "target_cast_bar"]],
-        ["Team window, if ours is off", "HUD.Team", "h", 1, ["team_window"]], ["The game's experience bar, if ours is off", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu and compass", "HUD.TopMenu", "h", 1, ["main_menu"]],
+        ["Team window, if ours is off", "HUD.Team", "h", 1, ["team_window"]], ["The game's experience bar, if ours is off", "HUD.XpBar", "h", 1, ["hud_xp_bar"]], ["Top menu", "HUD.TopMenu", "e", 1, ["Only in menus", "Always", "Never"]], ["Compass", "HUD.Compass", "b", 1], /* see SwlPadTop */
         ["Mission tracker", "HUD.Missions", "h", 1, ["mission_tracker_visibility"], "missiontracker"], ["Waypoints", "HUD.Waypoints", "h", 1, ["screen_waypoints"]], ["Envelope and other notices", "HUD.Envelope", "h", 1, ["anima_wheel_link"]],
         ["Use our shop window", "Settings.OurShop", "b", 1], ["Use our bank window", "Settings.OurBank", "b", 1], ["Reticle in the middle", "HUD.Reticle", "b", 1], ["Conversations with the controller", "Settings.OurTalk", "b", 1], ["Answer the game's questions here", "Settings.OurPrompts", "b", 1], ["Login and character list with the controller", "Settings.FrontEnd", "b", 1],
         ["Buttons instead of keys in the game's hints", "Settings.ButtonHints", "b", 1],
@@ -89,7 +89,7 @@ class SwlPadCfg {
     static function room(key:String, k:Number):Number { var v:Object = Stage["visibleRect"]; return key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k; }
     static function back(key:String, a:Number):Number { var k:Number = whole(); return k > 1 && Math.abs(a) > room(key, k) ? a : a / k; } // the other way round: the setting for which at() gives a
     static function slot(i:Number, p:Number):String { var v:String = values[slotKey(i, p)]; return v == undefined ? "NONE" : v.toUpperCase(); }
-    static function change(key:String, v:String):Void { values[key] = v; nums = {}; SwlPadSizes.change(values, key, v, queue); dirty = true; age = 0; }
+    static function change(key:String, v:String):Void { SwlPadTop.pair(key, values, queue); values[key] = v; nums = {}; SwlPadSizes.change(values, key, v, queue); dirty = true; age = 0; }
     static function flush():Void {
         if (!dirty) return; dirty = false;
         for (var k:String in queue) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "set " + seq + " " + k + "=" + queue[k]); }
@@ -108,7 +108,7 @@ class SwlPadCfg {
         ADDONS.splice(0); defs = {}; SwlPadChat.LIST = []; SwlPadChat.PEOPLE = []; SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
         var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); var t:Object = c.attributes; if (t.t != undefined) ADDONS.push(t.y == undefined ? [t.t, t.k, "b", 0, 0, 0, 0, "", Number(t.r), t.i] : ["      " + t.t, t.k, t.y, Number(t.d), Number(t.a), Number(t.b), Number(t.s), ""]); } else if (c.attributes.n != undefined) SwlPadChat.LIST.push({name:c.attributes.n, help:c.attributes.h}); else if (c.attributes.e != undefined) SwlPadChat.PEOPLE.push({id:Number(c.attributes.e), name:c.attributes.t, group:c.attributes.w == "2", why:c.attributes.h == undefined ? "" : c.attributes.h});
         for (var q:String in queue) v[q] = queue[q]; // not sent yet
-        values = v; nums = {}; SwlPadSizes.take(v); SwlPadFinds.want(num("Addons.perf") != 0 && num("Addon.perf.Notices") != 0); return true;
+        SwlPadTop.carry(v); values = v; nums = {}; SwlPadSizes.take(v); SwlPadFinds.want(num("Addons.perf") != 0 && num("Addon.perf.Notices") != 0); return true;
     }
     static function action(key:String):Array { for (var i:Number = 0; i < ACTIONS.length; i++) if (ACTIONS[i][0] == key) return ACTIONS[i]; return undefined; }
 }

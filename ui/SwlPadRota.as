@@ -5,7 +5,7 @@ class SwlPadRota {
     static var REST:Number = 15; static var FIGHT:Number = 30; static var BLIND:Number = 3; static var AWAKE:Number = 1000; // steps between two looks at rest; without the client's list of windows; ms
     static var VARS:Array = ["bank_window", "ItemUpgradeWindow", "claim_window", "pvp_spoils_window", "tradepost_window", "dressingRoom_window", "guild_window", "groupFinder_window", "friends_window", "achievement_lore_window", "dailyLogin_window", "challengeJournal_window", "agentSystem_window"];
     static var mc:MovieClip; static var host:SwlPadBar; static var L:Array = []; static var heard:Array = []; static var step:Number = 0; static var until:Number = 0; static var made:Number; static var many:Number; static var fight:Boolean = false; static var all:Boolean = true;
-    static var ear:Object = {}; static var aimAt:Number = -9999; // when the player was last seen aiming: the game's windows end that
+    static var ear:Object = {}; static var aims:Boolean = false; static var aimAt:Number = -9999; // when the player was last seen aiming: the game's windows end that
 
     // o[what](), and o.rests(): true while nothing is going on. safe: also between two servers, when there is no character. always: in every step, it knows itself when there is little to do
     static function add(b:SwlPadBar, name:String, o:Object, safe:Boolean, what:String, always:Boolean):Void {
@@ -22,7 +22,7 @@ class SwlPadRota {
     static var spare:SwlPadMadeUp = new SwlPadMadeUp();
     static function run():Void {
         if (spare.is() && host.shown == 0) return; step++; var n:Number = getTimer(); var S:Object = _global.GUIFramework.SFClipLoader; var a:Number = S.m_NextClipID; var b:Number = S.s_TopLevelClips.length; if (a !== made || b !== many) { made = a; many = b; var w:String = windows(S.s_TopLevelClips); if (w !== there) { there = w; wake(); } }
-        if (CharacterBase.IsInReticuleMode()) aimAt = n; if (step % 15 == 0) fight = host.character.IsInCombat() == true; all = n < until; var every:Number = a > 0 && b > 0 ? fight ? FIGHT : REST : BLIND; var gone:Boolean;
+        aims = CharacterBase.IsInReticuleMode() == true; if (aims) aimAt = n; if (step % 15 == 0) fight = host.character.IsInCombat() == true; all = n < until; var every:Number = a > 0 && b > 0 ? fight ? FIGHT : REST : BLIND; var gone:Boolean;
         for (var i:Number = 0; i < L.length; i++) {
             var e:Object = L[i]; if (e.always) { e.o[e.what](); continue; } if (!all && !e.busy && (step + i) % every != 0) continue; if (!e.safe) { if (gone == undefined) gone = host.gone(); if (gone) continue; }
             e.o[e.what](); e.busy = !e.o.rests();
