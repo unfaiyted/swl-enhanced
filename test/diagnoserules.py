@@ -12,7 +12,8 @@ def said(tree): # {where: all texts, a line each}
     c = lambda *g: [f for x in g for f in sorted(glob.glob(os.path.join(tree, x)))]; quoted = lambda fs: [u for f in fs for t in forms.texts(f) for u in t.replace('\\"', '"').replace("\\'", "'").replace('\\r', '').split('\\n') if u.strip()]
     log = quoted([f for f in c('src/*.h', 'src/*.cpp', 'addons/*/*.h', 'addons/*/*.cpp', 'ui/SwlPadBig.as') if os.path.basename(f) not in NOLOG]); rep = quoted(c(*('src/' + n for n in REPORT))); raw = [re.sub(r'\$\((?:[^()]|\([^()]*\))*\)|\$\{?\w+\}?', '7', x) for f in c('install.ps1', 'get.sh') for x in open(f, encoding='utf-8').read().split('\n')]
     raw = [w for x in raw for w in [x] + re.findall(r'["\'`]([^"\']*)["\']', x)]; s = open(os.path.join(tree, 'src/phrases.h'), encoding='utf-8').read() if os.path.exists(os.path.join(tree, 'src/phrases.h')) else ''; phr = [a + (' 7' if n == 'true' else '') for a, n in re.findall(r'\{"[^"]*", "([^"]*)", (true|false)\}', s)]
-    return {'log': '\n'.join(x for t in log for x in filled(t)), 'report': '\n'.join([x for t in rep for x in filled(t)] + raw), 'phrases': '\n'.join(phr)}
+    ui = quoted(c('ui/*.as'))
+    return {'ui': '\n'.join(ui), 'log': '\n'.join(x for t in log for x in filled(t)), 'report': '\n'.join([x for t in rep for x in filled(t)] + raw), 'phrases': '\n'.join(phr)}
 def lost(tree): # [(what is wrong, pattern)]
     t = said(tree); out = []
     for p, where, until, soon in D.SAYS:

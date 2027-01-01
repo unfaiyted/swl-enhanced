@@ -409,7 +409,7 @@ function Save-Logs {
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad.ini.bak', 'swlpad.ini.bak.new', 'swlpad.ini.new', 'swlpad.ini.damaged', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad.ini.bak', 'swlpad.ini.bak.new', 'swlpad.ini.new', 'swlpad.ini.damaged', 'swlpad.ini.older', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'SwlPadDesk.swf', 'SwlPadMove.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'marks.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $names = @('follow', 'looks', 'notes', 'perf', 'remind', 'rumble', 'sprint', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
@@ -666,9 +666,11 @@ $say = @(
     'a report: swlpad_update\.exe did not star',
     'addon ',
     'addons: [-+0-9a-fx. ]{1,20} found',
+    'addons: a file hangs, so they are stoppe',
     'after [-+0-9a-fx. ]{1,20} s: [-+0-9a-fx. ]{1,20} pictures, the last [-+0-9a-fx. ]{1,20} ms ago, n',
     'an update is running',
     'an update was not finished',
+    'another game has the files of this folde',
     'another game runs from this folder: this',
     'another launcher, nothing is done here: ',
     'another version of the launcher \([-+0-9a-fx. ]{1,20}\): noth',
@@ -691,6 +693,7 @@ $say = @(
     'chat: line [-+0-9a-fx. ]{1,20} was not taken, so it goes th',
     'chat: line [-+0-9a-fx. ]{1,20} went straight to the game, o',
     'chat: listening',
+    'chat: no Enter for a line of ours',
     'chat: no thread for its files, so our ch',
     'chat: our window covers [-+0-9a-fx. ]{1,20},[-+0-9a-fx. ]{1,20} to [-+0-9a-fx. ]{1,20},[-+0-9a-fx. ]{1,20} of 10000',
     'chat: tab ''',
@@ -868,6 +871,7 @@ $say = @(
     'settings: not saved: ',
     'settings: saved with try [-+0-9a-fx. ]{1,20}, after [-+0-9a-fx. ]{1,20} ms',
     'settings: swlpad\.ini can be read again',
+    'settings: swlpad\.ini is much shorter tha',
     'settings: swlpad\.ini is too long, only i',
     'settings: swlpad\.ini: ',
     'so our part is left out this time, and t',
@@ -887,6 +891,7 @@ $say = @(
     'swlpad\.ini could not be changed',
     'swlpad\.ini was not changed: ',
     'swlpad_update\.exe did not start',
+    'test: the disk answers again',
     'the UI''s memory is cleaned up while you ',
     'the UI''s memory: a clean-up was asked fo',
     'the UI''s memory: the place of the full c',
@@ -912,7 +917,7 @@ $say = @(
     'the line is copied',
     'the line is offered',
     'the other button',
-    'the other game has ended: this one has t',
+    'the other game has ended or does not ans',
     'the panel in the launcher: ',
     'the press was dropped',
     'the program that updates could not be st',
@@ -968,11 +973,12 @@ $sayUi = @(
     'buy: no answer yet',
     'cabal: ',
     'camera: the game does not move it any mo',
-    'chat: a line was not sent, its receiver ',
+    'chat: a line was not sent, ',
     'chat: command ',
     'chat: lines are sent ',
     'chat: lines go ',
     'chat: no word about a line, so it is not',
+    'chat: no word about an Enter, so its lin',
     'chat: sent ',
     'chat: the game brought its window back, ',
     'chat: the typing bar does not answer, so',

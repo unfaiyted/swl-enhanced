@@ -6,8 +6,9 @@
 | The controller does nothing in Funcom's launcher | `swlpad_launcher.log` in the game's folder says why, also when our part was not loaded at all. `Launcher=0` in `swlpad.ini` switches this part off |
 | Our panel is gone from the launcher | If the launcher crashes, stands still or gets slow in our part, the next start goes without us, and after the second time our part stays out until there is another version. Our game part says so once, at the top of the screen. `/padlauncher` in the game's chat lets it in again |
 | "Your settings could not be saved" | The line says why. Close the editor that has `swlpad.ini` open, or take the write protection off that file |
-| Your settings are gone or wrong | Close the game. `swlpad.ini.bak` in the game's folder is how they were when the last game began: delete `swlpad.ini` and give the copy that name. What was damaged is in `swlpad.ini.damaged` |
-| "Another game runs from this folder" | Two games at once share our files, so only the first has our windows and saves settings. Close one |
+| Your settings are gone or wrong | Close the game. `swlpad.ini.bak` in the game's folder is how they were when the last game began: delete `swlpad.ini` and give the copy that name. What was damaged is in `swlpad.ini.damaged`. If you made the file much shorter yourself, what was in the copy before is in `swlpad.ini.older` |
+| You want the usual settings back | In the game: `/pad`, "Back to the usual settings". Or close the game and delete both `swlpad.ini` and `swlpad.ini.bak`: if only the first one is gone, your settings come back from the copy. Then install again |
+| "Another game runs from this folder" | Two games at once share our files, so only the first has our windows and saves settings. Close one. If the other one hangs, this one takes over by itself after about 20 seconds |
 | No hotbar or menus, but the controller moves you | Restart the game completely once; a new part of the UI is only read at the start |
 | The game stutters badly | On Linux the install line with `directx` at its end, or `./install-directx.sh` in this repository: Proton's own shader compiler cannot build this game's shaders |
 | Very slow on a computer with two graphics chips | Make the game use the fast one. Launch options for NVIDIA: `DRI_PRIME=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json prime-run %command%` |

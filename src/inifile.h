@@ -27,8 +27,9 @@ static inline Found read(const char* path, std::string* t) {
     char b[4096]; DWORD r = 0; bool ok; while ((ok = ReadFile(h, b, sizeof b, &r, 0)) && r) t->append(b, r); CloseHandle(h); return ok ? WHOLE : BUSY;
 }
 static inline bool write(const char* path, const std::string& t, bool flush) { DWORD w = 0; HANDLE h = CreateFileA(path, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return false; bool ok = WriteFile(h, t.data(), (DWORD)t.size(), &w, 0) && w == t.size() && (!flush || FlushFileBuffers(h)); return CloseHandle(h) && ok; }
+static inline bool ofThisGame(const char* path) { FILETIME born, x; WIN32_FILE_ATTRIBUTE_DATA a; return !GetProcessTimes(GetCurrentProcess(), &born, &x, &x, &x) || (GetFileAttributesExA(path, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &born) >= 0); } // written since it was started
 static inline void keep(const char* path, const std::string& t) { // the file as it was before the first change since the game started, beside it as addon.ini.bak
-    std::string b = std::string(path) + ".bak"; FILETIME born, x; WIN32_FILE_ATTRIBUTE_DATA a; if (t.empty() || !GetProcessTimes(GetCurrentProcess(), &born, &x, &x, &x) || (GetFileAttributesExA(b.c_str(), GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &born) >= 0)) return;
+    std::string b = std::string(path) + ".bak"; if (t.empty() || ofThisGame(b.c_str())) return;
     std::string was, n = b + ".new"; if (withKeys(t, "Settings", {}) != t || (read(b.c_str(), &was) != NONE && t.size() * 2 < was.size())) return; // a file that is cut off never replaces a good copy
     if (!write(n.c_str(), t, true) || !MoveFileExA(n.c_str(), b.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileA(n.c_str());
 }

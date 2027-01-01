@@ -98,11 +98,11 @@ static bool settle() { // nobody waits any longer: what is not the right one goe
     EnterCriticalSection(&g_desk); for (auto& x : g_stand) if (x.state == WAITING || x.state == RIPE) { if (x.cost || x.state == RIPE) empty_(x); else done(x); }
     for (int i = 0; i < 100; i++) { results(); if (!g_waiting) break; frame::post(JOB, work); frame::done(JOB, 10); } bool ok = !g_waiting; LeaveCriticalSection(&g_desk); return ok;
 }
-static void forgetAll() { EnterCriticalSection(&g_desk); EnterCriticalSection(&g_slot.lock); g_built = 0; while (g_slot.state != IDLE && g_thread) Sleep(1); std::vector<Way>().swap(g_ways); g_rules.clear(); LeaveCriticalSection(&g_slot.lock); LeaveCriticalSection(&g_desk); } // the reader may still be at one that took too long
+static void forgetAll() { EnterCriticalSection(&g_desk); EnterCriticalSection(&g_slot.lock); g_built = 0; LeaveCriticalSection(&g_slot.lock); still(); std::vector<Way>().swap(g_ways); g_rules.clear(); LeaveCriticalSection(&g_slot.lock); LeaveCriticalSection(&g_desk); } // the reader may still be at one that took too long, and nobody who wants a shader waits behind us for that
 static void closed() { settle(); forgetAll(); } // our files are about to be closed. g_more is 0 already, so no new one comes
 static bool can(char* why, int size) { if (!shipping::can(why, size)) return false; if (!frame::find()) { snprintf(why, size, NOT_FOUND); return false; } snprintf(why, size, "from the next shader on that nobody knew of; needs \"ready\""); return true; }
 static bool set(bool on) {
-    if (!g_have_) { InitializeCriticalSection(&g_desk); if (!g_made) { InitializeCriticalSection(&g_slot.lock); InitializeCriticalSection(&g_turn); g_made = true; } g_have_ = true; }
+    if (!g_have_) { InitializeCriticalSection(&g_desk); ready_(); g_have_ = true; }
     if (on) { if (g_waiting && !settle()) return false; if (!frame::hold()) return false; memset((void*)&g_sum_, 0, sizeof g_sum_); g_never.clear(); g_trust = 1; g_hurry.urgent = urgent_; g_hurry.tick = tick; g_hurry.made = made; g_hurry.closed = closed; g_hurry.holds = holds; EnterCriticalSection(&g_slot.lock); g_bring = bring; g_stoodIn = stood; g_aside = aside; g_on = 1; LeaveCriticalSection(&g_slot.lock); g_hurry.on = true; if (g_wake) SetEvent(g_wake); return true; }
     EnterCriticalSection(&g_slot.lock); g_on = 0; g_aside = 0; LeaveCriticalSection(&g_slot.lock); bool ok = settle(); g_hurry.on = false; forgetAll(); ok = frame::done(JOB, 200) && ok; frame::g_due[JOB] = 0; return frame::drop() && ok;
 }
