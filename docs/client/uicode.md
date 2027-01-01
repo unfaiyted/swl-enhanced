@@ -221,7 +221,7 @@ What was changed after it, and what it does in the tests: [performance.md](../pe
 
 ### What the game's own displays do while we hide them
 
-Read in the game's sources and `Modules.xml`, 2027-01-01; **nothing of this is built, and none of it was timed.** Two ways of hiding differ much. A variable that stands in the `criteria` of a module unloads it: nothing is left. Made invisible, a clip goes on with all its timers, signals and texts.
+Read in the game's sources and `Modules.xml`, 2027-01-01; **only the first of them is built, as a trial that is off, and none of it was timed.** Two ways of hiding differ much. A variable that stands in the `criteria` of a module unloads it: nothing is left. Made invisible, a clip goes on with all its timers, signals and texts.
 
 | display | how we hide it | what goes on unseen | could it rest |
 |---|---|---|---|
@@ -235,7 +235,9 @@ Read in the game's sources and `Modules.xml`, 2027-01-01; **nothing of this is b
 
 Not hidden by us but at work in every step of a fight: each name over a head asks for its distance, and all are sorted (`NametagController.as`). That is seen, and not ours to stop.
 
-**In which order, if it is wanted:** first the effects of `playerinfo` and `targetinfo`, with a switch, and measured on the Deck with `/perf record` before and after; then, only if that helps, `ability_bar`.
+**Built, off until it is measured: the effects of `playerinfo` and `targetinfo`** (`HUD.RestHidden`, "Let hidden displays rest", `SwlPadFrames.lie`). While ours stand there, the list of each is empty: no timers, no signals, no pictures with a new target. The display fills its list through one call only, `SetCharacter`, for another target, after a death and when the game's setting for effects is switched. That call is covered on the clip itself with another of its own functions, one that only counts, so nothing of our UI is left behind in the client. Given back it is filled with whoever the display shows by then. That happens in the same step in which ours is switched off or our UI stops (a reload, a cutscene, another way to play), and in the next one when the displays are being arranged. Health, name and lock of the game's displays are not touched. Who else reads the list: in the client's sources nobody. Its size counts in two places only, both in `HUDController.Layout` and both only for a display that has no place yet: the standard place of the health display, and of the cast bar after it, is worked out from its width, effects included. Tested with a stand-in (scene `hidden`), never in the game.
+
+If that helps on the Deck, `ability_bar` would be next.
 
 ### The small interface
 
@@ -304,7 +306,7 @@ If subtitles are moved or resized (they are on this computer), `subtitles()` goe
 
 The DLL writes the file only when something has changed (`sendState` in `src/core.cpp`, at most 400 bytes, on our own thread). The UI cannot know that, so it loads it in every step: 2,431 samples (0x123E3DB, 0x134BE4A), of these 678 for taking the text apart and 1,491 or more for our `onState`, which turns a dozen texts into numbers and calls on although all is as before.
 
-**Repair.** A number in the file that goes up with every write; `onState` returns at once if it is the last one. Presses are counts already, so nothing is lost. The loading itself stays. Loading at every second step would save more, but adds up to 17 ms to every press: not recommended.
+**Repair.** A number in the file that goes up with every write; `onState` returns at once if it is the last one. Presses are counts already, so nothing is lost. The loading itself stays. Loading at every second step would save more, but adds up to 17 ms to every press: not recommended. How it could be done without loading it in every step: [presses.md](presses.md), a design only.
 **What could go wrong.** Code in `onState` that relies on being called in every step, such as counting down. Each line must be looked at first.
 
 ## P1 and P2: the Perf addon on the drawing thread

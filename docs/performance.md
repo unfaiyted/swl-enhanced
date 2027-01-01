@@ -644,9 +644,9 @@ Measured in the game with pre.11, [on battery, alone against up to six enemies](
 | a step, scene `work` | before: middle, one of ten over, one of a hundred over, largest | after |
 |---|---|---|
 | nothing happens | 87, 153, 295, 298 | 74, 116, 175, 193 |
-| a fight | 99, 193, 312, 531 | 81, 125, 297, 524 |
+| a fight | 99, 193, 312, 531 | 81, 126, 296, 343 |
 
-The largest step of that fight is a goal of a quest that moves on, with the lines of the quest list: it happens once in a while, and it has to be seen at once.
+The largest step of that fight is a goal of a quest that moves on. Asking the game for the quests and writing the lines of the list are now two steps, one after the other (524 calls in one before), and looking up what a new step of a quest is a third. So such news is written one or two steps later, 17 to 33 ms at 60 fps.
 
 | a second, scene `raid` | questions, before | after | calls, before (largest step) | after |
 |---|---|---|---|---|
@@ -671,7 +671,7 @@ Looks for the own character (each goes through a list in the client): 2.86 a ste
 - **Looking for the game's windows:** the question "pause this mission?" and the keypads and computers of the world are known only by going through all windows. While the client has opened none, the first is done twice a second instead of six times, the second a quarter of the windows at a time.
 - **The small map while you walk:** the place of each sign is reckoned without two calls each.
 
-**Left as it was:** `state.xml` is loaded in every step (0.33 ms a step on the Deck, twice 9 to 10 ms in 107 s). Every press comes this way. To get rid of it the DLL would have to hand over its news without a file, which needs work in the client and cannot be tried without the game.
+**Left as it was:** `state.xml` is loaded in every step (0.33 ms a step on the Deck, twice 9 to 10 ms in 107 s). Every press comes this way. To get rid of it the DLL would have to hand over its news without a file, which needs work in the client: [a design](client/presses.md).
 
 **What can come later than before:** energy, by a quarter of a second at most, should the game change it without its signal (its own display uses the same one); the count of a thing in a slot, by some steps with very full bags; the quest list and the facts for addons, by four steps after a long frame. Presses, casts, cooldowns, health, target and warnings: nothing.
 
