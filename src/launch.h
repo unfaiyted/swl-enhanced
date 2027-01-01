@@ -37,6 +37,15 @@ static const char* const asks[4] = {"m_QuitPrompt", "m_Options.m_ResetPrefsPromp
 static const Box askYes = {221,401,396,446}, askNo = {396,401,571,446}, notesText = {66,102,732,420};
 // Our own panel, over the dead advertising field below: from the lower edge of the launcher's box to the end of its Flash. Under the button for the controls lie two smaller ones, only while there is a newer version: to update, and what is new. At the right end of the line with the hints: "Update automatically", before it "Show news", and before that "Start by itself". Beside the name: "Report a problem". After a game that did not close properly its question takes the place of the newer version, until it is answered.
 static const Box ourPanel = {16, 549, 775, 675}, ourButton = {469, 587, 747, 610}, newsButton = {469, 614, 605, 635}, whatsButton = {611, 614, 747, 635}, autoButton = {585, 645, 747, 665}, pageButton = {470, 645, 575, 665}, startButton = {352, 645, 467, 665}, reportButton = {333, 565, 459, 585}, askButtons[3] = {{485, 614, 535, 635}, {541, 614, 631, 635}, {637, 614, 747, 635}}, adField = {33, 563, 760, 654};
+// What a click with the mouse is meant for: the button with all the room around it, up to half way to its neighbour. They touch and never overlap, and all lie on our panel, so nothing here can reach a button of the launcher.
+enum Hit { N_NONE, N_BUTTON, N_NEWS, N_WHATS, N_AUTO, N_PAGE, N_START, N_REPORT, N_YES, N_NOTNOW, N_NEVER, HITS };
+static const Box zones[HITS] = {{}, {466, 581, 760, 612}, {463, 612, 608, 640}, {608, 612, 760, 640}, {580, 640, 760, 675}, {468.5f, 640, 580, 675}, {340, 640, 468.5f, 675}, {325, 556, 466, 590}, {479, 612, 538, 640}, {538, 612, 634, 640}, {634, 612, 760, 640}};
+inline int hit(const Map& m, float x, float y, bool news, bool only, bool asks) { // x, y in the window. news: a newer version is offered, only: without the button to update; asks: the question about the last game stands there instead
+    for (int i = 1; i < HITS; i++) { if (i >= N_YES ? !asks : i == N_NEWS ? !news || only : i == N_WHATS && !news) continue; const Box b = m.box(zones[i]); if (x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1) return i; }
+    return N_NONE;
+}
+// The launcher puts its window in the middle of the whole screen and does not ask for the taskbar. On a laptop with 1920 x 1080 at 150 % there are 720 lines for a window of 692, and the taskbar lies over our lowest row. So the window goes up as far as needed; at the top 16 lines may go, the launcher's own buttons begin at 26.
+inline long lifted(long top, long freeTop, long freeBottom) { const long fits = freeBottom - H, most = freeTop - 16, to = fits > most ? fits : most; return to < top ? to : top; }
 static const float panelX = 43.15f, panelY = 80.9f;
 static const float nowhereX = 180, nowhereY = 527; // the bare grey left of the buttons: where a press is let go that must not count
 
@@ -123,6 +132,20 @@ public:
     }
 };
 
+// A click of the mouse on our panel: one click is one change, and what does not count has a reason for the log.
+class Click {
+    bool mine = false, other = false, again = false; int on = 0, last = 0; float px = 0, py = 0; uint32_t at = 0; const char* no = 0;
+public:
+    struct End { int press = 0, lost = -1; const char* why = 0; }; // press: this one counts; lost: this one does not (0: beside all of them), and why
+    bool ours() const { return mine; } bool theirs() const { return other; } // whose press is under way
+    void down(bool in, int zone, float x, float y, bool second, uint32_t now, const char* closed) { // second: Windows calls it the second half of a double click; closed: why this one cannot be meant
+        mine = in; other = !in; on = zone; px = x; py = y; no = closed; again = in && zone && zone == last && (now - at < SETTLE || (second && now - at < 2 * SETTLE)); if (again) at = now; }
+    End up(int zone, float x, float y, uint32_t now) {
+        End e; const bool was = mine; mine = other = false; if (!was) return e; const bool near_ = fabsf(x - px) <= 12 && fabsf(y - py) <= 12; // a hand moves a little, a touchpad more
+        e.why = !on ? "beside the buttons" : no ? no : again ? "the second of a double click" : zone != on && !near_ ? "let go elsewhere" : 0; if (e.why) { e.lost = on; return e; } last = e.press = on; at = now; return e; }
+    End gone() { End e; if (mine) { e.lost = on; e.why = "let go outside of the window"; } mine = other = false; return e; } // the pointer comes back without the button
+};
+
 // Shift, or L1 on the controller, held for two seconds: the game does not start by itself this time. Looked at from the start on by the controller's thread, also while the launcher stands still.
 class Hold {
     bool was = false, done = false; uint32_t since = 0;
@@ -182,7 +205,8 @@ public:
         return found;
     }
     int chosen() const { return choice; } bool placed() const { return known; }
-    bool may(uint32_t now) const { return known && ourScreen(was) && now - since >= SETTLE; } void did(uint32_t now) { since = now; armed = false; } // our button with the mouse: the same half a second
+    void did(uint32_t now) { since = now; armed = false; } // one of ours was pressed, also with the mouse: half a second before a button of the controller counts
+    static const char* name(int hit) { static const int c[HITS] = {-1, OURS, NEWS, WHATS, AUTO, OLDNEWS, STARTS, REPORT, ASKYES, ASKNOT, ASKNEVER}; return label(hit < 0 || hit >= HITS ? -1 : c[hit]); }
     static const char* label(int c) { return c == YES ? "yes" : c == NO ? "no" : c == OURS ? "our own button" : c == NEWS ? "the newer version" : c == WHATS ? "what is new" : c == AUTO ? "update automatically" : c == OLDNEWS ? "show news" : c == STARTS ? "start by itself" : c == REPORT ? "report a problem" : c == ASKYES ? "yes, a report" : c == ASKNOT ? "no report now" : c == ASKNEVER ? "never ask" : c >= ROW ? "a line of a list" : c >= 0 && c < CTLS ? ctls[c].name : "nothing"; }
 private:
     void go(const View& v, int c, float x, float y, Out& o) { phase = 1; tries = 0; target = c; goSig = v.sig; gx = x; gy = y; o.add(Act::MOVE, x, y); }
@@ -213,7 +237,7 @@ public:
         const bool agrees = in.given && v.pointer && fabsf(v.mx - (known ? map : v.own).backX(in.gx)) <= 1.5f && fabsf(v.my - (known ? map : v.own).backY(in.gy)) <= 1.5f;
         if (!known && (!in.pad || !shown) && v.laid && agrees && in.gx > 150 && in.gy > 150) { /* near the corner every scale would do */ map = v.own; known = true; sent = justSent = false; failed = missed = strayed = 0; hover = 2; armed = false; snprintf(o.note, sizeof o.note, "where things are, by the mouse: window x = %.4f x %+.1f, y = %.4f y %+.1f", map.sx, map.tx, map.sy, map.ty); }
         else if (known && in.given && v.screen && !phase) { if (agrees) strayed = 0; else if (++strayed >= 30) { strayed = 0; known = false; spot = 0; pics = -1; } }
-        v.ours = known && in.panel && ourScreen(v.screen); v.asks = v.ours && in.asks; v.news = v.ours && in.news && !in.asks; v.only = in.only; steps(v, in, o); o.able = known && v.ours; o.asleep = !shown; if (known) o.map = map, o.laid = true; else if (v.laid) o.map = v.own, o.laid = true;
+        v.ours = known && in.panel && ourScreen(v.screen); v.asks = v.ours && in.asks; v.news = v.ours && in.news && !in.asks; v.only = in.only; steps(v, in, o); o.able = in.panel; /* the mouse needs no more than what it sees: neither the launcher's page nor what its Flash says of the pointer */ o.asleep = !shown; if (known) o.map = map, o.laid = true; else if (v.laid) o.map = v.own, o.laid = true;
     }
 private:
     void steps(const View& v, const In& in, Out& o) {

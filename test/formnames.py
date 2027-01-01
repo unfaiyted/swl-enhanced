@@ -96,6 +96,10 @@ src/core.cpp: typing::g_why
 src/core.cpp: why
 src/keep.h: what
 src/launcher.cpp: c.what
+src/launcher.cpp: end.why
+src/launcher.cpp: launch::Brain::name(end.lost)
+src/launcher.cpp: launch::Brain::name(end.press)
+src/launcher.cpp: launch::Brain::name(on)
 src/launcher.cpp: n in "%s is at %.2f and not at"
 src/loader.cpp: dll
 src/loader.cpp: fn in "import %s!%s %s"
