@@ -15,6 +15,7 @@ src/addons.h: s->name
 src/addons.h: s.name
 # a number of ours, or a call without a text
 addons/perf/addon.cpp: tell
+src/classic.h: g_where
 src/launcher.cpp: WM_LBUTTONDOWN
 src/launcher.cpp: WM_LBUTTONUP
 src/launcher.cpp: WM_MOUSEMOVE
