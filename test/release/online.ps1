@@ -216,7 +216,11 @@ try {
     }
 
     $env:SWL_SOURCE = 'http://127.0.0.1:9'
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), ('a' * 400000))
     Ok 'removes by one line, without a network' (Enter-Line (With '-Remove')) 0
+    Ok 'the log of the last start stays, cut' ((Get-Item -LiteralPath (Join-Path $game 'swlpad/logs/0.log')).Length) (260KB + 7)
+    Ok 'and it says so' (Said 'still there') $true
+    Ok 'removes the logs, too' (Enter-Line (With '-Remove -All')) 0
     Ok 'and all is as before' (Get-State $game) $before
     Ok 'no folder of ours is left behind' (Get-Left) $left
     $asked = @(Get-Content -LiteralPath $log | Select-Object -Skip 1 | Where-Object { $_ -match '^/(releases|files)' } | ForEach-Object { ($_ -split ' \| ', 2)[1] } | Select-Object -Unique)

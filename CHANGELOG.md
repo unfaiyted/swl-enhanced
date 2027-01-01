@@ -2,6 +2,7 @@
 
 ## Not released
 
+- **After taking the mod out, the notes of its last starts stay,** in `swlpad/logs` in the game's folder, 3 MB at most: who removes it because something did not work can still make a report. They are never sent, and removing says where they are. `-Remove -All`, on Linux `remove all`, takes them as well.
 - **Our notes never hold the game up.** Each line of our log was written to the disk in the moment it was said, now and then also by the game's main thread; a slow disk or a virus scanner could make that a hitch. Now a thread of its own with low priority does it, and nobody waits for it.
 - The logs of the launcher's last five starts are kept, as those of the game were. Each log begins with the version, the date, the system and a number that the launcher and the game it started have in common.
 - **`-Logs` takes out more:** what you have written yourself (marks, names of chat tabs and styles, lines of your settings), all folders but the game's own, and the names of your accounts and characters. Of files that are not ours it names only the kind.

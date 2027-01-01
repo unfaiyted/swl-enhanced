@@ -9,7 +9,7 @@ This one file is used in two ways. Started by itself, it gets the newest version
     & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Pre
       -Pre               test versions too, from now on, also when you update with the short line. -Stable ends that
       -Version 0.1.0     this version, also an older one
-      -Remove            takes everything out again, your settings too. Downloads nothing
+      -Remove            takes everything out again, your settings too. Downloads nothing. The logs of the last starts stay, for a report; with -All behind it they go, too
       -Report            writes swlpad-report.txt into the folder you are in, to send to us
       -Logs              when nothing works any more: that report and the logs of the last starts as one zip on the desktop, to send to us
       -Native            the first time: the game's own controls, without the question in the game. /padmode switches
@@ -21,7 +21,7 @@ This one file is used in two ways. Started by itself, it gets the newest version
 It needs only what Windows 10 and 11 have. It writes into the game's folder and a temporary one, nowhere else, and changes no settings of Windows.
 What it downloads is one file of a release and its checksum, both from GitHub; nothing about you, the computer or the game is sent.
 #>
-param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Native, [switch]$Helper, [switch]$Report, [switch]$Logs, [switch]$Quiet, [switch]$Pre, [switch]$Stable, [string]$Version, [string]$Source = $env:SWL_SOURCE)
+param([string]$Game = $env:SWL_DIR, [switch]$Remove, [switch]$Native, [switch]$Helper, [switch]$Report, [switch]$Logs, [switch]$All, [switch]$Quiet, [switch]$Pre, [switch]$Stable, [string]$Version, [string]$Source = $env:SWL_SOURCE)
 & { # nothing in here stays in the window it was typed into
 $self = $PSCommandPath # empty when the text itself was run, as the one line does
 if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
@@ -40,6 +40,7 @@ $address = 'https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/instal
 if (-not $Source) { $Source = 'https://api.github.com/repos/unfaiyted/swl-enhanced' }
 $ui = 'Data/Gui/Custom/Flash/SwlPad'
 $mark = 'made by swl-controller'
+$keepLogs = -not $All # the one place that says whether the logs outlive taking the mod out; install.sh has the same
 $say = 'If the ability bar or the chat of the game is still hidden, type in its chat: /setoption ability_bar_visibility true and /setoption chat_group_windows_force_off false'
 
 $lost = $(if ($online) { 'A virus scanner has probably taken it away: Windows Security > Protection history says so if it was Defender. This installer does not go around that. Nothing was changed.' }
@@ -368,6 +369,30 @@ function Install-Mod {
     } else { Write-Host 'Done. In Steam turn Steam Input off for the game (Properties > Controller), then start it.' }
 }
 
+# What the last starts have left, for a report when the mod is out already: swlpad/logs, 3 MB at most. The newest logs move in there under the number the loader would give them
+function Save-Logs {
+    $logs = Join-Path $Game 'swlpad/logs'
+    foreach ($m in @(@('swlpad.log', '0.log'), @('swlpad_launcher.log', 'launcher-0.log'), @('swlpad/update.log', 'update.log'))) {
+        $from = Join-Path $Game $m[0]
+        if (-not [IO.File]::Exists($from)) { continue }
+        [void][IO.Directory]::CreateDirectory($logs)
+        $b = [IO.File]::ReadAllBytes($from)
+        if ($b.Length -gt 300KB) { # its beginning and its end, as the loader does it (src/session.h)
+            $cut = New-Object byte[] (260KB + 7)
+            [Array]::Copy($b, 0, $cut, 0, 60KB)
+            [Array]::Copy([Text.Encoding]::ASCII.GetBytes("`r`n...`r`n"), 0, $cut, 60KB, 7)
+            [Array]::Copy($b, $b.Length - 200KB, $cut, 60KB + 7, 200KB)
+            $b = $cut
+        }
+        [IO.File]::WriteAllBytes((Join-Path $logs $m[1]), $b)
+        [IO.File]::Delete($from)
+    }
+    if (-not [IO.Directory]::Exists($logs)) { return }
+    $sum = 0
+    foreach ($f in @(Get-ChildItem -LiteralPath $logs -File | Sort-Object LastWriteTime -Descending)) { $sum += $f.Length; if ($sum -gt 3MB) { $f.Delete() } }
+    Remove-IfEmpty $logs
+}
+
 function Remove-Mod {
     $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
@@ -384,10 +409,13 @@ function Remove-Mod {
     $files += @($files | ForEach-Object { "$_.new" }) # of an installation that was cut short
     Wait-Game
     Assert-Free $files
+    if ($keepLogs) { Save-Logs }
     foreach ($f in $files) { if ([IO.File]::Exists($f)) { [IO.File]::Delete($f) } }
-    foreach ($d in "$ui/maps", "$ui/maps.new", "$ui/maps.old", 'swlpad/updating', 'swlpad/logs', 'swlpad/reports/last') { $d = Join-Path $Game $d; if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
+    foreach ($d in @("$ui/maps", "$ui/maps.new", "$ui/maps.old", 'swlpad/updating', 'swlpad/reports/last') + @('swlpad/logs' | Where-Object { -not $keepLogs })) { $d = Join-Path $Game $d; if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
     foreach ($d in @($addons) + $run + $scripts + (Join-Path $Game 'swlpad/reports') + (Join-Path $Game 'swlpad/addons') + (Join-Path $Game 'swlpad') + (Join-Path $Game $ui)) { Remove-IfEmpty $d }
     Write-Host 'Removed.'
+    $logs = Join-Path $Game 'swlpad/logs'
+    if ([IO.Directory]::Exists($logs)) { Write-Host "The mod's notes of the last starts are still there, in case something did not work: $logs`nThey are never sent. Delete that folder if you do not want them, or use -Remove -All." }
     Write-Host $say
 }
 
