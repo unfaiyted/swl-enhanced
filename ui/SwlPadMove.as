@@ -60,8 +60,9 @@ class SwlPadMove {
     }
     function drop():Void { if (held != undefined) drag(_root._xmouse, _root._ymouse); /* the last bit of the way */ var h:Object = held; held = undefined; if (h == undefined || h.how == "box" || !h.moved) return; if (h.how == "size") inside(h.t); h.t.done(); remember([[h.t, h.keep]]); look(); redraw(); }
     function wheel(d:Number):Void {
-        if (over || held != undefined || !(d != 0) || onBox(_root._xmouse, _root._ymouse) || covered()) return; var t:SwlPadMovePart = at(_root._xmouse, _root._ymouse); if (t != sel) { write(); choose(t); } if (t == undefined || !t.scales()) return; if (due == undefined) before = t.keep(); due = getTimer() + 500; grow(t, t.scale() + (d > 0 ? STEP : -STEP));
+        if (over || held != undefined || !(d != 0) || onBox(_root._xmouse, _root._ymouse) || covered()) return; var t:SwlPadMovePart = at(_root._xmouse, _root._ymouse); if (t != sel) { write(); choose(t); } if (t == undefined || !t.scales()) return; if (due == undefined) before = t.keep(); due = getTimer() + 500; unread(); grow(t, t.scale() + (d > 0 ? STEP : -STEP));
     }
+    function unread():Void { var t:Number = getTimer() + 1500; var D:Object = SwlPadMovePart.desk(); if (host.waits < t) host.waits = t; if (D.waits < t) D.waits = t; } // the settings are not read again while something is moved or sized that is not written yet: the old value would come back
     function covered():Boolean { // a window of the game lies over it, and the wheel is meant for that. Its displays do not count, some of which are in a layer above ours
         var M:Object = _global.Mouse; if (M.getTopMostEntity == undefined) return false; var t:MovieClip = M.getTopMostEntity(_root._xmouse, _root._ymouse, false); if (t == undefined) return false; var L:Array = [mc, SwlPadPlaces.module("MainMenu")]; var i:Number; for (i = 0; i < parts.length; i++) if (parts[i].kind == "game") L.push(parts[i].module()); for (; t != undefined; t = t._parent) for (i = 0; i < L.length; i++) if (L[i] != undefined && t == L[i]) return false; return true;
     }
@@ -79,7 +80,7 @@ class SwlPadMove {
         if (s == said) return false; said = s; return true;
     }
     function frame():Void {
-        tick++; if (over) return; if (due != undefined && getTimer() > due) write(); var f:Boolean = fight(); if (f && !fights) { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit("A fight: what you have moved is kept", 0); shut(); return; } fights = f;
+        tick++; if (over) return; if (held != undefined || due != undefined) unread(); if (due != undefined && getTimer() > due) write(); var f:Boolean = fight(); if (f && !fights) { _global.com.GameInterface.Chat.SignalShowFIFOMessage.Emit("A fight: what you have moved is kept", 0); shut(); return; } fights = f;
         var v:Object = Stage["visibleRect"]; if (v.width != wide || v.height != high) { held = undefined; due = undefined; turned = undefined; before = undefined; past = []; /* places of another screen: the game has put its own displays back by itself */ look(); redraw(); return; } if (tick % 10 == 0 && held == undefined && due == undefined) { quiet(true); if (look()) { redraw(); return; } } if (dirty) { dirty = false; for (var i:Number = 0; i < parts.length; i++) if (parts[i].seen) { if (parts[i] == sel) sel.a = sel.area(); draw(parts[i]); } tell(); }
     }
 

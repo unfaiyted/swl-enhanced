@@ -70,6 +70,8 @@
 - "Size of everything on the screen" says when your screen does not allow more, and how far it goes.
 - **With mouse and keyboard you can move the messages of the game, too:** subtitles, short messages, mission progress, hints, rewards, achievements and lore, and the line shown with the pointer. They are in "Move things on the screen"; the places count with the controller as well. Nothing is done for it while you have moved none.
 - **With an Xbox controller or on the Steam Deck the buttons are called right in the last places, too:** the question before a second press and the text about starting by itself, with mouse and keyboard, still named those of a PlayStation.
+- Moving things on the screen: a turn of the wheel shortly after dragging could be lost, and the size went back. It stays now
+- Moving things on the screen: on screens narrower than 1430 points the example of a hint for new players stood partly beyond the left edge. It stands on the screen now, and a hint you have moved comes up where its frame is
 
 ## 0.1.0-pre.11, 2027-01-01
 
