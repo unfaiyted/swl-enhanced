@@ -300,7 +300,7 @@ Pictures: `build/study/study-setup.png`, `study-questions.png`.
 
 4. Done. If a restart is needed for the keys, the window says so, once
 
-- Mouse and controller work in it, and Escape. Arrows and Enter are left out: the game hears them too, and Enter opens its chat. No question is lost with "Decide later": that means the game's own controls, and the button stays
+- Mouse and controller work in it, and Escape. Arrows and Enter are left out: the game hears them too, and Enter opens its chat. No question is lost with "Keep it as it is": that means the game's own controls, and the button stays
 - It belongs to the small UI, so it is there in every style and costs nothing once it is closed
 - **Why not in the character list:** our clip there has not been confirmed in the running game yet, and the settings a character keeps are probably not loaded there yet. It can move there later
 

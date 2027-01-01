@@ -21,6 +21,9 @@
 - **On real Windows Perf leaves the graphics driver's table alone for the lines about loading.** That count is only on under Linux now, unless `LoadCount=1` stands in `addon.ini` of Perf.
 - A change of a setting of Perf waits for up to 30 seconds until all is put back, not 8: before, the old and the new copy could be at work at the same time.
 
+- **`/padsetup` leaves your settings of Perf alone.** Whoever opened "How do you want to play?" again and went through to Done had every switch of Perf set back to what we recommend, without a word. Now they stay. If some are not as recommended, the window says how many, and a tick there changes them. The same holds for the first start: whoever closed the question, changed something in Perf and was asked again the next day keeps it, and Perf itself stays off if it was switched off.
+- "Decide later" in that window is now called "Keep it as it is", as that is what it does.
+
 ## 0.1.0-pre.11, 2027-01-01
 
 **Tested only outside the game:** its servers were down while this was made. Nothing on this list has been seen in the running game, apart from the Steam Deck as it says there. If something is odd, go back with the line for installing and `-Version 0.1.0-pre.10` ([docs/install.md](docs/install.md)), and please report it.

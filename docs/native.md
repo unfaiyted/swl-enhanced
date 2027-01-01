@@ -15,12 +15,13 @@
 
 ## The first start
 
-A first installation starts with `Mode=2` and `Setup=1`: the game's own controls, and the question "How do you want to play?" once somebody has been in the world for some seconds, out of a fight. There are three cards, controller, our hotbars and the game's own look, the last with a tick for extra hotbars; and one question: make the game run better (the addon Perf with its recommended settings, yes is chosen).
+A first installation starts with `Mode=2` and `Setup=1`: the game's own controls, and the question "How do you want to play?" once somebody has been in the world for some seconds, out of a fight. There are three cards, controller, our hotbars and the game's own look, the last with a tick for extra hotbars; and one question: make the game run better (the addon Perf; yes is chosen, unless it was switched off).
+- **Settings of Perf that are there already stay.** Ours begin as recommended, so what is different has been changed by the player. The window says how many there are, and changes them only with the tick below the question (Triangle).
 
 - **Whoever chooses in the launcher, with our button there, has answered as well** and is not asked. The question about Perf is then left out, too; it is on, and `/padsetup` has both
 - A cutscene closes the window; it asks again afterwards.
 - **Whoever has a `swlpad.ini` already is not asked** and keeps how they play: a file without `Setup` counts as chosen. The installers never write into a file that is there.
-- "Done" and "Decide later" write `Setup=0`. Closed with Escape or Circle, it asks again at the next start of the game. `/padsetup` and the button's list open it at any time.
+- "Done" and "Keep it as it is" write `Setup=0`. Closed with Escape or Circle, it asks again at the next start of the game. `/padsetup` and the button's list open it at any time.
 - Mouse and controller both work in it. At the first start, the first press of a controller chooses the controller's card. Triangle is the tick. The keyboard does only Escape: the game would hear the other keys as well, and Enter opens its chat.
 - Until then no controller is read, so the character list has to be used with the mouse the first time.
 - `SWL_MODE=native` or `SWL_MODE=controller` before `./install.sh` choose at a first installation without the question.
