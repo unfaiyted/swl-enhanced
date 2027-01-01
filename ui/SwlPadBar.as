@@ -67,7 +67,7 @@ class SwlPadBar {
     function mine():Void { gadgets = acts.gadgets; bag = acts.bag; quest = acts.quest; character = acts.character; me = acts.me; } // our windows ask here
     function alive():Void { acts.alive(); character = acts.character; }
     function stop():Void {
-        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
+        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); mouse.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop(); SwlPadRota.stop();
         acts.hear(false); acts.belongings(false); acts.potions(false);
     }
