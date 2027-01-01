@@ -527,11 +527,74 @@ function Install-Newest {
 }
 
 # ---------- a report for us, without names ----------
+# Folders can carry names: the game's own is <game>, of every other place only the file stays. The same rule as in src/sieve.h
+function Hide-Folders([string]$s) {
+    foreach ($g in @($Game, $Game.Replace('\', '/'), $Game.Replace('\', '\\')) | Where-Object { $_.Length -gt 3 } | Select-Object -Unique) { $s = [regex]::Replace($s, [regex]::Escape($g.TrimEnd('\', '/')) + '(?=$|[\\/"''\s,;:)])', '<game>', 'IgnoreCase') }
+    $m = [regex]::Match($s, '(?i)(?<![a-z0-9_])(?:[a-z]:[\\/]|\\\\)|(?<=^|[ "''=(])/[^/ "]+/')
+    if (-not $m.Success) { return $s }
+    $last = $s.Substring($s.LastIndexOfAny([char[]]'\/') + 1)
+    $word = [regex]::Match($last, '^[^ "''),;]*').Value
+    if (-not $word.Contains('.')) { $last = $last.Substring($word.Length) } # a folder as well
+    return $s.Substring(0, $m.Index) + '<folder>/' + $last
+}
+# The names of accounts and characters, as the game has folders called like that. Read only to take them out
+$script:hide = $null
+function Get-People {
+    $at = $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Funcom/SWL/Prefs' } else { '' })
+    if (-not $at -or -not (Test-Path -LiteralPath $at)) { return }
+    $one = @(Get-ChildItem -LiteralPath $at -Directory -ErrorAction SilentlyContinue)
+    @($one) + @($one | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Directory -ErrorAction SilentlyContinue }) | ForEach-Object { $_.Name } | Select-Object -First 400
+}
+# The first line of each log of ours, exactly as src/run.h writes it
+$headLine = '== run \d{6}-\d{6}-\d\d, (?:launcher|game|update|report), version (?:\d+\.\d+\.\d+(?:-pre\.\d+)?|own build), \d{4}-\d\d-\d\d \d\d:\d\d:\d\d, UTC[+-]\d\d:\d\d, (?:Wine as )?Windows [\d.]+, up \d+\.\d days$'
+# Behind these places of a line of ours stands what a person can have written: a mark, a name, a line of a settings file. Only a number stays there
+$open = @( # made by tools/forms.py ps1
+    'addon .{0,80}?: options\.ini, cannot read ',
+    'config: too many layers, skipping ',
+    'addon .{0,80}?: .{0,80}? could not be set to ',
+    '\[.{0,80}?\] not a usable command name: ',
+    'config: unknown section ',
+    'config: unknown setting ',
+    'config: unknown button ',
+    'config: unknown source ',
+    'stopped by an error: ',
+    'config: unknown key ',
+    '\[.{0,80}?\] chat command /',
+    '\[.{0,80}?\] no room for ',
+    'config: ignoring ',
+    'dev, no picture: ',
+    'Perf: marked as ',
+    'the UI refuses: ',
+    '\[follow\] start ',
+    'dev, refused: ',
+    'the recording ',
+    'addon .{0,80}?: .{0,80}?=',
+    'menu: .{0,80}?\..{0,80}?=',
+    'chat: tab ',
+    'game ui: ',
+    'refused: ',
+    'unknown: ',
+    'config: ',
+    'notice: ',
+    'NOTE: ',
+    'dev: ',
+    'mark '
+) # until here
+$openAt = New-Object regex ('^((?:\d\d:\d\d:\d\d\.\d{3} )?(?:\[[a-z0-9]+\] )?(?:' + ($open -join '|') + '))(.+)$')
+function Hide-Words([string]$s) {
+    $m = $openAt.Match($s)
+    if ($m.Success -and $m.Groups[2].Value -notmatch '^-?\d{1,9}(\.\d{1,9})?\s*$') { return $m.Groups[1].Value + '<text>' }
+    return $s
+}
+
 function Hide-Names([string]$s, [bool]$log = $false) {
+    $s = Hide-Folders $s
     $s = [regex]::Replace($s, '(?i)([\\/](?:users|home|documents and settings)[\\/])[^\\/"\r\n]+', '$1(you)')
-    foreach ($n in @($env:USERNAME, $env:COMPUTERNAME, $env:USERDOMAIN, $env:USER, $(if ($env:USERPROFILE) { Split-Path -Leaf $env:USERPROFILE }))) {
-        if ($n -and $n.Length -gt 1) { $s = [regex]::Replace($s, '(?i)(?<![\p{L}\p{N}])' + [regex]::Escape($n) + '(?![\p{L}\p{N}])', '(name)') }
+    if ($null -eq $script:hide) { # all of them at once: with hundreds of names one after the other this would take minutes
+        $n = @(@($env:USERNAME, $env:COMPUTERNAME, $env:USERDOMAIN, $env:USER, $(if ($env:USERPROFILE) { Split-Path -Leaf $env:USERPROFILE })) + @(Get-People) | Where-Object { $_ -and $_.Length -gt 1 } | Sort-Object Length -Descending | ForEach-Object { [regex]::Escape($_) })
+        $script:hide = New-Object regex $(if ($n.Count) { '(?<![\p{L}\p{N}])(?:' + ($n -join '|') + ')(?![\p{L}\p{N}])' } else { '(?!)' }), 'IgnoreCase'
     }
+    $s = $script:hide.Replace($s, '(name)')
     $s = [regex]::Replace($s, '[\w.+-]+@[\w-]+(\.[\w-]+)+', '(mail)')
     if ($log) { $s = [regex]::Replace($s, '(?<![\d.])\d{1,3}(\.\d{1,3}){3}(?![\d.])', '(address)') }
     return $s
@@ -539,10 +602,10 @@ function Hide-Names([string]$s, [bool]$log = $false) {
 
 # Of the log only kinds of lines that we know to be about the program. Whatever else is in it, such as chat, is counted and left out
 function Select-Log([string[]]$lines) {
-    $good = '^\d\d:\d\d:\d\d\.\d{3} (swlpad loaded|Windows \d|Wine \d|this is the game''s DirectX 9|import |DXGI factory|Present hooked|overlay: |client reported a crash|core: |config loaded|game focus: |pointer: |using |no XInput|addons: \d|addon [a-z0-9]+: |chat command /[a-z0-9]+ is not|menu: cannot read|menu: could not save|menu: swlpad\.ini not|bar\.xml not|addon\.xml not|new UI: |typing: ready|own controls|the game''s own controls|\[perf\] )'
+    $good = '^(?:' + $headLine + ')|^\d\d:\d\d:\d\d\.\d{3} (swlpad loaded|Windows \d|Wine \d|this is the game''s DirectX 9|import |DXGI factory|Present hooked|overlay: |client reported a crash|core: |config loaded|game focus: |pointer: |using |no XInput|addons: \d|addon (follow|looks|notes|perf|rumble|scenes|sprint|stage|status|watch): |chat command /[a-z0-9]+ is not|menu: cannot read|menu: could not save|menu: swlpad\.ini not|bar\.xml not|addon\.xml not|new UI: |typing: ready|own controls|the game''s own controls|\[perf\] )'
     $left = @()
     $out = 0
-    foreach ($l in $lines) { if ($l -match $good -and $l -notmatch 'is neither a switch') { $left += Hide-Names $l $true } else { $out++ } }
+    foreach ($l in $lines) { if ($l -match $good -and $l -notmatch 'is neither a switch') { $left += Hide-Names (Hide-Words $l) $true } else { $out++ } }
     if ($left.Count -gt 700) { $left = @($left[0..199]) + "... $($left.Count - 700) lines ..." + @($left[($left.Count - 500)..($left.Count - 1)]) }
     return $left + "($out lines of other kinds are left out)"
 }
@@ -629,7 +692,7 @@ function Read-Shared([string]$f) { # also while the game or the launcher writes 
 }
 function Select-Lines([string[]]$lines, [string]$good, [int]$most) {
     $private = '(?i)name\s*=|user|account|passw|session|token|cookie|ticket|command ?line|argument|chat|whisper|@'
-    $left = @($lines | Where-Object { $_ -match $good -and $_ -notmatch $private } | ForEach-Object { [regex]::Replace((Hide-Names $_ $true), '(?<![\w.])(\d{7,}|[0-9a-fA-F]{16,})(?![\w.])', '(number)') })
+    $left = @($lines | Where-Object { $_ -match $good -and $_ -notmatch $private } | ForEach-Object { [regex]::Replace((Hide-Names (Hide-Words $_) $true), '(?<![\w.])(\d{7,}|[0-9a-fA-F]{16,})(?![\w.])', '(number)') })
     $all = $left.Count
     if ($all -gt $most) { $head = [int]($most / 4); $left = @($left[0..($head - 1)]) + "... $($all - $most) lines ..." + @($left[($all - $most + $head)..($all - 1)]) }
     return $left + "($(@($lines).Count - $all) lines of other kinds are left out)"
@@ -644,18 +707,24 @@ function Write-Logs {
     try {
         try { Write-Report $dir } catch { $missed.Add((Hide-Names "swlpad-report.txt: $($_.Exception.Message)")) }
         $time = '^\d\d:\d\d:\d\d\.\d{3} '
-        $ours = $time + '(swlpad loaded|Windows \d|Wine \d|this is the game''s DirectX 9|import |DXGI factory|Present hooked|overlay: |client reported a crash|core: |config loaded|game focus: |pointer: |using |no XInput|addons: \d|addon [a-z0-9]+: |menu: |bar\.xml |addon\.xml |new UI: |typing: |own controls|the game''s own controls|login |login: |before the world|mouse: |look: |gone: |parked: |classic: |move: |notes: |DualSense|controller|no controller|the UI|clean-up of the UI|\[perf\] |\[looks\] (falls|names))'
+        $ours = "^(?:$headLine)|" + $time + '(swlpad loaded|Windows \d|Wine \d|this is the game''s DirectX 9|import |DXGI factory|Present hooked|overlay: |client reported a crash|core: |config loaded|game focus: |pointer: |using |no XInput|addons: \d|addon (follow|looks|notes|perf|rumble|scenes|sprint|stage|status|watch): |menu: |bar\.xml |addon\.xml |new UI: |typing: |own controls|the game''s own controls|login |login: |before the world|mouse: |look: |gone: |parked: |classic: |move: |notes: |DualSense|controller|no controller|the UI|clean-up of the UI|\[perf\] |\[looks\] (falls|names))'
         $old = Join-Path $Game 'swlpad/logs'
         Save 'swlpad.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad.log')); if ($l.Count) { Select-Lines $l $ours 1500 } }
         for ($i = 0; $i -le 5; $i++) {
             $n = $i
             Save "before-$n.log" { $l = @(Read-Shared (Join-Path $old "$n.log")); if ($l.Count) { Select-Lines $l $ours 800 } }
-            Save "crash-$n.txt" { Read-Shared (Join-Path $old "$n.crash.txt") }
+            Save "crash-$n.txt" { Read-Shared (Join-Path $old "$n.crash.txt") | ForEach-Object { Hide-Names $_ } }
             $box = Join-Path $old "$n.box"
             if (Test-Path -LiteralPath $box) { try { [IO.File]::Copy($box, (Join-Path $dir "end-$n.box")) } catch { $missed.Add("end-$n.box: in use") } }
         }
-        Save 'swlpad_launcher.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad_launcher.log')); if ($l.Count) { Select-Lines $l $time 800 } }
-        Save 'update.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad/update.log')); if ($l.Count) { Select-Lines $l '.' 300 } }
+        Save 'swlpad_launcher.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad_launcher.log')); if ($l.Count) { Select-Lines $l "^(?:$headLine)|$time" 800 } }
+        for ($i = 0; $i -le 5; $i++) { # the starts of the launcher before this one
+            $n = $i
+            Save "launcher-before-$n.log" { $l = @(Read-Shared (Join-Path $old "launcher-$n.log")); if ($l.Count) { Select-Lines $l "^(?:$headLine)|$time" 400 } }
+            $box = Join-Path $old "launcher-$n.box"
+            if (Test-Path -LiteralPath $box) { try { [IO.File]::Copy($box, (Join-Path $dir "launcher-end-$n.box")) } catch { $missed.Add("launcher-end-$n.box: in use") } }
+        }
+        Save 'update.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad/update.log')); if (-not $l.Count) { $l = @(Read-Shared (Join-Path $old 'update.log')) }; if ($l.Count) { Select-Lines $l '.' 300 } }
         Save 'launcher-funcom.txt' { $l = @(Read-Shared (Join-Path $Game 'Patcher.log')); if ($l.Count) { Select-Lines $l '\[(Main|Patcher|HTTPManager|RDBManager|ResourceManager|LocalRDBSource|BugReport)\]' 400 } }
         Save 'game-errors.txt' { $l = @(Read-Shared (Join-Path $Game 'ClientLog.txt')); if ($l.Count) { Select-Lines $l '(ERROR|IMPORTANT|FATAL): (Net|BassiNet[\w.]*|ResourceManager|Render\w*|Direct\w*|DX\w*|GUI\w*) ' 400 } }
         $said = 'SwlPad\w* - (started, |small: |login screens: |controller link|the interface was built|the parts of the windows|mode: |screen \d|window \d+ was closed|front \d|set \d+ Settings\.(Mode|Setup)=|press \d+ |watch: our screen|data \d+ (uistart|zoneid|level)=)|(ERROR|WARNING|IMPORTANT): (?!.*SwlPad\w* - ).*(SwlPad|Modules\.b?xml|\.swf)|FlowControl - |(ERROR|IMPORTANT|FATAL): (Net|BassiNet[\w.]*) '
@@ -672,9 +741,10 @@ function Write-Logs {
                 $p = Join-Path $Game $f
                 if (Test-Path -LiteralPath $p) { $i = Get-Item -LiteralPath $p -Force; "$f  $($i.Length) bytes  $($i.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))  $(Get-Sum $p)" } else { "${f}: not there" }
             }
-            foreach ($d in 'swlpad', 'Data/Gui/Custom') { # other changes of the game's windows too: names of files only
+            $known = '^[\\/](swlpad[\\/]((addons[\\/](follow|looks|notes|perf|rumble|scenes|sprint|stage|status|watch)|logs|updating|run)[\\/])?|Data[\\/]Gui[\\/]Custom[\\/]Flash[\\/]SwlPad[\\/])[\w.-]+$|^[\\/]Data[\\/]Gui[\\/]Custom[\\/](Hotkeys\.xml|README\.\w+)$'
+            foreach ($d in 'swlpad', 'Data/Gui/Custom') { # other changes of the game's windows too. Of a file that lies elsewhere than ours and the game's only the kind is said: folders can carry names
                 $p = Join-Path $Game $d
-                if (Test-Path -LiteralPath $p) { Get-ChildItem -LiteralPath $p -Recurse -Force | Where-Object { -not $_.PSIsContainer -and $_.FullName -notmatch '[\\/](maps|Sources|reports)[\\/]' } | Select-Object -First 600 | ForEach-Object { Hide-Names "$($_.FullName.Substring($Game.Length))  $($_.Length)  $($_.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))" } }
+                if (Test-Path -LiteralPath $p) { Get-ChildItem -LiteralPath $p -Recurse -Force | Where-Object { -not $_.PSIsContainer -and $_.FullName -notmatch '[\\/](maps|Sources|reports)[\\/]' } | Select-Object -First 600 | ForEach-Object { $q = $_.FullName.Substring($Game.TrimEnd('\', '/').Length); if ($q -notmatch $known) { $q = "$d/(not ours)/*$($_.Extension)" }; Hide-Names "$($q.TrimStart('\', '/'))  $($_.Length)  $($_.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))" } }
             }
         }
         if ($env:windir) {
