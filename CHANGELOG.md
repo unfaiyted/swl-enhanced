@@ -30,6 +30,7 @@
 - **Buying another place for a build,** when all are used. It shows the price and what you have, asks, and then the game asks once more. Not tried in the game yet
 - **Names, signs or fight numbers that suddenly fill the screen** can be tracked down now. It happens rarely, probably without our mod too, and the cause is not proven. When something is bigger than the game ever makes it, a line about it goes into `swlpad.log`, without names or chat. If you see it, mark the moment: `/perf mark big`, or "Mark this moment" on a slot, also with Perf off. Then all sizes on the screen are written down
 - **"Fight text and names never fill the screen"**, a setting of the addon Looks, off at first: names and signs are drawn flat, without the game's extra camera, and a wrong size is put back within a quarter of a second. Nothing is hidden. Not tried in the game yet
+- **The Secret World's mouse: a click uses things.** Doors, people, loot and whatever else can be used, with the left button or a short click with the right one, if you are near enough; otherwise it says that it is too far away. The game itself only chooses with its pointer up, so nothing happened. Enemies and players are only chosen, never attacked. F uses what is near in front of you. Not tried in the game yet
 
 ## 0.1.0-pre.8, 2026-12-31
 

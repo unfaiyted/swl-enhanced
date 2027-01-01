@@ -8,7 +8,7 @@ PROVEN: run as the client's own code in a copy of the client, or by our tests. L
 
 - The pointer is always there. No Alt mode. Windows stay open while you walk and fight
 - Left button held: the camera goes round you. Right button held: the camera and you turn. Both held: you run
-- A click on somebody chooses them. A click without a drag also talks, opens and picks up, as the game does it with its pointer up. A short right click does the same (`ClassicTap`)
+- A click on somebody chooses them. A click without a drag also talks, opens and picks up, if it is near enough. That part is ours: the game itself only chooses with its pointer up, see "Using what is clicked". A short right click does the same (`ClassicTap`)
 - Abilities and the dodge work without the reticle, and go to the chosen target. An enemy behind you stays chosen but is not hit, see below
 - A and D turn you, and step aside while the right button is held (`ClassicTurn`)
 - Back: the same switch, `/padmode mouse` (hotbars stay), or `/padmode game` (everything). The next step, or Alt, then brings the reticle back
@@ -38,13 +38,13 @@ Sources: the [manual of 2012](https://eaassets-a.akamaihd.net/eahelp/manuals/the
 | Tab, Shift+Tab | next and previous enemy | the same |
 | F1 to F5 | yourself and the group | as Legends has them |
 | Attack | slots 1 to 7 at the target | our hotbars at the target |
-| F | assist | in Legends "use what is under the reticle", which has no meaning without one |
+| F | assist | uses what is near you in front of the camera, as the game picks it while aiming. What you have chosen does not count |
 
 ## What the client does
 
 The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the mode at +0x18): 0 pointer, 1 camera, 2 camera and character, 3 the making of a character, 4 a circle on the ground, 5 aiming. The first three are The Secret World's own, still there and still in use while the pointer is up with Alt. In the program they are called Default, CameraLook, CharacterLook, CharCreationRotate, GroundTargetting and Targeting.
 
-- LIKELY: in mode 0 the left button takes whoever is under the pointer as target and goes to mode 1; let go without a move, the default action follows (talk, open). The right one goes to mode 2. In 1 and 2 the pointer is hidden and afterwards back where it was (0xAAF000, 0xAB5DA0 to 0xAB6790)
+- LIKELY: in mode 0 the left button takes whoever is under the pointer as target and goes to mode 1; let go without a move, it only stays chosen: the function that would do something is empty, see "Using what is clicked". The right one goes to mode 2. In 1 and 2 the pointer is hidden and afterwards back where it was (0xAAF000, 0xAB5DA0 to 0xAB6790)
 - **Mode 2 does not turn the character any more, in spite of its name.** That was the fault of the first trial. PROVEN with the client's own code: with the same camera the character follows in mode 5 and stays as it is in mode 2. Read in the program: the mouse turns only the camera, in mode 1 (0xAB60D0) as in mode 2 (0xAB6600, through 0x9C54C0; the call to the character in there, +0x1C0, only asks for its target, and the answer is thrown away). The character follows in the movement code (0xA2E830), if a mark there says so (local 0x23, set at 0xA2E9CE). It is set in mode 5, or if the character has a certain state of its own (0xD7), and nowhere is mode 2 asked for
 - With the mark, walking: the character turns to the camera at once (0xA2F750) and the camera's own angle becomes 0, so the view stands still. Standing: only from an angle on that the game calls `CameraRMBStartRotationAngle`, or if a turn is marked as not finished (0x2564FE1; the client does that when an ability starts), at the character's own speed (+0x184), and never more than a quarter turn behind
 - That angle becomes 0 only if the byte +0x52 of the mode's object is 0. Alt makes it 1, every way into aiming makes it 0
@@ -99,6 +99,25 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 3. Built: abilities and dodge without the reticle
 4. After the trial: turning to the target when an ability starts (the client has `AutofacingTarget` of its own, off; what it does is OPEN), a key for "use" in place of F, Q and E as steps aside, how the camera follows while you walk
 
+## Using what is clicked
+
+In the first trial a click on a door did nothing. Why:
+
+- PROVEN, run in a copy of the client: at the end of a click without a move (0xAB6250) the client works out what the click should do and hands it to a function that does nothing (0xAAF740). All five modes looked at have that empty one. So in Legends nothing is ever used with the pointer up
+- PROVEN in its code: only the click while aiming (0xAB2500) and the key F (`ActionModeTargeting_Use`, connected only while aiming) use something, both through 0xAB33C0
+
+What we do: at the end of a click without a move we call 0xAB33C0 for what was under the pointer when the button went down, as the client itself picks it (0x532950). Before that, in this order: you are alive, it is no player, its default action is no attack, the client's rules allow the use (0x55F6B0), and it is near enough.
+
+- The distance is the client's own (0x5F9EE0): 4 m for most things, 3 m for some, 5 m for somebody with a mission. Further away nothing is sent, and "This is too far away" is on the screen
+- PROVEN with the client's own functions, with things made up by us: a door, a person, a bag of loot and somebody with a mission are used once; an enemy, a player, something far away, a drag, and a click while dead use nothing
+- LIKELY: signs, mailboxes and things of a mission are objects like a door and go the same way. Not tried one by one
+- What is in the way is only known from the camera: what the pointer cannot reach is not picked. OPEN: whether the server refuses more. It has the last word
+- The client takes the smallest movement for a drag. For the left button we allow as much as for a short right click
+- F asks the client's own finder (0xAB0880), once for a press, with the key the game has for it
+- PROVEN in its code: over something usable the client already changes its pointer, with another one for too far away (0xA712B0). OPEN: whether that is seen in this mode. Nothing was added
+- `swlpad.log` has a line for each of the first 20 clicks and uses of a start: `classic: left click, kind 51320, 2.3 m away: used`. Kinds: 50000 somebody, 51320 an object, 51322 loot. "used" means that the client was asked to; not that the server agreed
+- If one of these places is not found in the client, a click only chooses, the log says so, and the rest still works
+
 ## Open
 
 - Does the server accept an ability at a target at the side? What does the client say when the enemy is behind you?
@@ -106,7 +125,6 @@ The client has six modes of the mouse (ActionModeController, `[0x2573F5C]`, the 
 - How fast you turn while standing, and whether it looks right to others
 - Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`), which turns the character only where the client does, and with the client's own code for turning (`test/wine.sh findchat`): both buttons, a short right click, drags that end over a window, a quick jerk, a button whose end is missed
 - An ability with a circle on the ground: does the left click set it down, and is the pointer there afterwards?
-- What does the default action do on an enemy: nothing, or attack?
 - Conversations, loot, keypads: the game closes them when it aims again, which never happens here. Do they close when you walk away?
 - Mounts and vehicles, cutscenes, two screens: nothing was changed for them
-- PROVEN in its code: the client counts the smallest movement as a drag (0xAB6179), so a left click that moves by one point chooses but does not talk. The right click allows a little. Is that enough?
+- A left click may now move as far as a short right click. Is that enough, and does it ever use something at the end of a small turn of the camera?
