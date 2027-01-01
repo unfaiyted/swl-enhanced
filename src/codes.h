@@ -17,6 +17,7 @@
     X(207, "A part of ours could not put everything back in time when it was switched off or replaced.") \
     X(208, "Several starts in a row ended badly.") \
     X(209, "The game crashed in a part of ours.") \
+    X(210, "The stack of the game ran full, probably because an overlay and our loader called each other in a circle.") \
     X(301, "No controller was found.") \
     X(302, "The same controller comes twice, probably through Steam Input and directly.") \
     X(303, "A controller is there, but none of its buttons has done anything.") \

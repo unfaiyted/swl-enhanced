@@ -72,7 +72,7 @@ What looks at the computer (the check of ourselves, other programs hooked in, Wi
 | our part in the launcher | 102, 103, 104 | with a click, and after 5, 20 and 60 s; 104 only after three clicks in a row beside by the same, or one if Windows gives the launcher other lines than the screen has |
 | core | 207 (an addon), 302, 403; 301, 303, 304, 401 | `src/selfcheck.h`, once a second in the controller's thread, only in the world: no controller for 60 s, 303 only with proof: on a Steam Deck, where no keyboard is, keys or mouse buttons were down for 20 s while the controller said nothing for 2 minutes; elsewhere somebody may simply play with mouse and keyboard, so there is only a line and a note, "the controller has said nothing yet"; one while the game was never in front for 2 minutes, an interface that has said nothing for 60 s in front (it repeats its numbers every 20; behind other windows nobody listens) |
 | Perf | 502, 503, 504, 505, 506, 207 | after a loading screen, with each count of the addresses, when the helper for the shaders fails |
-| the report | 105, 201, 202, 203, 208, 209, 402, 501 | only to be known afterwards, or from files that nobody should read in play |
+| the report | 105, 201, 202, 203, 208, 209, 210, 402, 501 | only to be known afterwards, or from files that nobody should read in play |
 
 - 601, 701 and 506 are often there and do no harm: the report names them only after a bad end, and the reader has them as a note otherwise.
 - **501** needs a lost connection or a server that cannot be reached, with no later line that the client asks for a server. "the connection broke" alone is not enough: the client may write that at an ordinary logout, too. 204 needs a file that is missing now.

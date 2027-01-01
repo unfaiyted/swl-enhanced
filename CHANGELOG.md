@@ -6,6 +6,7 @@ This version changes the loader, the one file that the launcher itself keeps ope
 
 - **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
 
+- **A crash at the start on Windows, seconds after the first picture, is repaired.** It came now and then with Steam's overlay on: when the game set up its screen twice while starting, the overlay and our loader called each other in a circle. It now ends before it begins. If something like it should ever come back, the problem report names it (SWL-210).
 - **If our panel ever breaks the launcher, it now stays out also when the launcher tidies up after its own crash.** Until now only a launcher that vanished without a word counted. `/padlauncher` in the game and a new installation bring the panel back, also while the launcher is still open.
 - **The installer works twice in one window of PowerShell,** and a virus scanner that still holds a temporary file no longer makes it say that the installation failed.
 

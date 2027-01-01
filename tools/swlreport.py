@@ -53,7 +53,7 @@ def load(path):  # raises ValueError and whatever zipfile raises for a damaged o
             l = data.decode('utf-8-sig', 'replace').splitlines()
             if n.startswith('perf/') and len(l) > 20000: l = l[:10000] + l[-10000:]  # a table of Perf can have hundreds of thousands of rows
             if len(l) > MOST_LINES: raise ValueError('it has more lines than any report of ours')
-            files[n] = [plain(x) for x in l]
+            files[n] = [plain(x, 4000 if n.startswith('crash/') else MOST_LINE) for x in l]  # the way through a stack is long
     if old:
         net = [p for p in (phrase(x, 'CLIENT') for x in files.get('client.txt', []) + (files.get('client-errors.txt', []) if not any(phrase(x, 'CLIENT') for x in files.get('client.txt', [])) else [])) if p]
         files['client.txt'] = [x for x in files.get('client.txt', []) if not phrase(x, 'CLIENT')] + net; files['launcher.txt'] = [p for p in (phrase(x, 'LAUNCHER') for x in files.get('launcher.txt', [])) if p]

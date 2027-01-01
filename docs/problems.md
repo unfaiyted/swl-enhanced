@@ -46,6 +46,7 @@ Reports name what they think they have found. A code is a hint and no proof. `re
 | SWL-207 | A part of ours could not put everything back in time when it was switched off or replaced. | Restart the game once. If it comes again, please a report |
 | SWL-208 | Several starts in a row ended badly. | Start once without the mod (`-Remove`, your logs stay for a report), or go back to the version that worked: [install.md](install.md) |
 | SWL-209 | The game crashed in a part of ours. | Our fault: please a report. Until it is repaired, the version before |
+| SWL-210 | The stack of the game ran full, probably because an overlay and our loader called each other in a circle. | Update: 0.1.0-pre.12 ends the circle. Before that, switch off Steam's overlay for this game |
 | SWL-301 | No controller was found. | See "The controller does nothing" above |
 | SWL-302 | The same controller comes twice, probably through Steam Input and directly. | Steam Input off for the game, or on and nothing else |
 | SWL-303 | A controller is there, but none of its buttons has done anything. | Another layout in Steam, or Steam Input off |

@@ -34,7 +34,7 @@ The question holds "Start by itself" up for ten seconds and no longer, and comes
 
 ## The note about a crash
 
-`src/crashnote.h` writes `swlpad/logs/0.crash.txt`: the kind of crash, the place as DLL + offset, the registers, places on the stack that are return addresses, the DLLs with their versions, and where the other threads were. Never a piece of memory.
+`src/crashnote.h` writes `swlpad/logs/0.crash.txt`: the kind of crash, the place as DLL + offset, the registers, places on the stack that are return addresses, how much of the stack was used, each return address on the whole of it once with how often it is there (a circle of calls is one large number), the DLLs with their versions, and where the other threads were. Never a piece of memory.
 
 The program is broken at that moment, so:
 
