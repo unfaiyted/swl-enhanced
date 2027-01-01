@@ -28,7 +28,8 @@ for h in report quiet kill dialog caught; do FAKE_FAULT=crash:2500 FAKE_HANDLER=
 for h in "" quiet; do FAKE_FAULT=thread:2500 FAKE_HANDLER=$h; counts "a thread of ours crashes (handler: ${h:-none})"; done; for f in abort fast stack; do FAKE_FAULT=$f:2500 FAKE_HANDLER=quiet; counts "our part: $f"; done
 for h in "" report quiet dialog caught; do FAKE_FAULT=crash:23000 FAKE_HANDLER=$h; M=30000 counts "our part crashes after 23 s (handler: ${h:-none})"; done; for f in thread abort; do FAKE_FAULT=$f:23000 FAKE_HANDLER=quiet; M=27000 counts "after 23 s: $f"; done
 FAKE_ENDS=crash:2500 FAKE_HANDLER=quiet; counts "the launcher's own crash in the first 20 s, as nobody can tell whose it is"; FAKE_ENDS=outside:2500; counts "ended from outside in the first 20 s"; FAKE_ENDS=abort:2500; counts "the launcher gives up by itself in the first 20 s"
-for e in crash thread abort outside; do FAKE_ENDS=$e:23000 FAKE_HANDLER=quiet; M=27000 not "after 23 s, the launcher's own: $e"; done
+# after 20 s the launcher counts as sound, which is in the file about a second later: 21 s on a computer with nothing else to do. 30 s, so that a busy one gets there, too
+for e in crash thread abort outside; do FAKE_ENDS=$e:30000 FAKE_HANDLER=quiet; M=34000 not "after 30 s, the launcher's own: $e"; done
 for e in exit exit1 self; do FAKE_ENDS=$e:2000; not "an ordinary end, three times within 2 s: $e" x 3; done
 printf '#!/bin/sh\n"$1" "$2"; sleep 7\n' > $T/both.sh; chmod +x $T/both.sh; export TOGETHER=./both.sh; FAKE_ENDS=again:2000; not "it starts itself anew, as after an update of it, three times" x 3; unset TOGETHER
 fresh; FAKE_FAULT=crash:2500 FAKE_HANDLER=quiet; run; touch -d "2026-02-02" $T/ClientPatcher.exe; back; ck "the launcher was updated after a crash: tried at once" "$there"
