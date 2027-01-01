@@ -390,6 +390,6 @@ The user said yes to all five on 2026-12-30.
 - Whether our slots can take items dragged from the game's bags
 - What the middle UI costs
 - Everything on a real Windows
-- `MouseCombat`, `UseNewMouseFunc` and `MouseOverTargeting` stand in the game's `CharPrefs.xml`, but the program does not contain their names. They do nothing
+- `MouseCombat` and `UseNewMouseFunc` stand in the game's `CharPrefs.xml`, but neither the program nor its scripts contain their names. They do nothing. `MouseOverTargeting` beside them is different: the scripts of the group's list read it, and it works, see [targeting.md](targeting.md#healing-by-pointing)
 
 The pictures are drawn with our own code; their source lies beside them in `build/study`, which is not in the repository.

@@ -169,8 +169,9 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 9. An ability with a circle on the ground, then a left click. Is it set down, and is the pointer still there? A short right click must not set it down
 10. Num Lock: do you run on, and does W end it? Alt+Tab and back; a mount; a teleport: is the pointer there afterwards?
 11. Click another window, then back into the game with the pointer on a door or on empty ground: nothing is used, and your target stays. The next click counts. Hold 1 while you change windows with Alt+Tab, come back still holding it: nothing may be used
-12. Press Tab and an ability at once after it, several times: does it always go to the new one?
-13. `/padmode mouse`, one step: is everything as Legends has it?
+12. In a group: `/pad`, Hotbars, "Your group", switch on "Point at somebody of your group to heal them". Point at somebody in the game's list and press a heal: does it reach them? Is your former friend the target again when the pointer leaves, and is your enemy chosen all the time? Turn the camera with a button that went down beside the list: nothing may change. Switch it off: pointing does nothing
+13. Press Tab and an ability at once after it, several times: does it always go to the new one?
+14. `/padmode mouse`, one step: is everything as Legends has it?
 
 ## Sprint by itself, and the slots to follow
 

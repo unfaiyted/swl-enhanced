@@ -10,6 +10,7 @@
 | Something looks wrong after an update | `/reloadui`, or Main menu > System > "Reload the UI" |
 | One of our windows misbehaves | Most can be switched off one by one in the settings; the game's own window then opens again |
 | The game's ability bar or chat stays hidden after removing | `/setoption ability_bar_visibility true` and `/setoption chat_group_windows_force_off false` in the chat |
+| The mod was removed after a crash, and pointing at somebody in the group's list still makes them your target | `/setoption MouseOverTargeting 0` in the chat |
 
 The installation itself fails: run it again with `-Report` on Windows, see [install.md](install.md#test-versions). What Windows may say about our files: [README.txt of the download](../release/README.txt).
 
