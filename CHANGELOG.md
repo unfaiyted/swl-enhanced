@@ -7,6 +7,7 @@ This version changes the loader, the one file that the launcher itself keeps ope
 - **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
 
 - **If our panel ever breaks the launcher, it now stays out also when the launcher tidies up after its own crash.** Until now only a launcher that vanished without a word counted. `/padlauncher` in the game and a new installation bring the panel back, also while the launcher is still open.
+- **Linux and Steam Deck: the game no longer asks at the start whether you want a newer graphics driver.** It cannot know your driver there, and in the Deck's gaming mode nobody could tick the question away. `SkipDriverQuestion=0` in `swlpad.ini` brings it back; on Windows nothing is changed.
 - **The installer works twice in one window of PowerShell,** and a virus scanner that still holds a temporary file no longer makes it say that the installation failed.
 
 **New**

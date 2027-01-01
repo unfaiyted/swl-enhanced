@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include "driverask.h"
 #include "chatfiles.h"
 #include "updater.h"
 #include "host.h"
@@ -53,12 +54,12 @@ static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
     return oPresent(sc, i, fl);
 }
 static HRESULT STDMETHODCALLTYPE hCreateSC(IDXGIFactory* f, IUnknown* d, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** out) {
-    HRESULT h = oCreateSC(f, d, desc, out);
+    HRESULT h = oCreateSC(f, d, desc, out); driverask::tell(logf_);
     if (SUCCEEDED(h) && out && *out) if (void* o = patchPtr(&(*(void***)*out)[8], (void*)hPresent)) { oPresent = (PresentFn)o; logf_("Present hooked"); came(session::GRAPHICS); }
     return h;
 }
 static HRESULT WINAPI hCreateFac(REFIID r, void** out) {
-    session::fine(g_box, parts::GRAPHICS);
+    session::fine(g_box, parts::GRAPHICS); driverask::start(g_dir, logf_);
     HRESULT h = oCreateFac(r, out);
     if (SUCCEEDED(h) && out && *out) if (void* o = patchPtr(&(*(void***)*out)[10], (void*)hCreateSC)) { oCreateSC = (CreateSCFn)o; logf_("DXGI factory hooked"); }
     return h;

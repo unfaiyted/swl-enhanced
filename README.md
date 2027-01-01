@@ -121,7 +121,7 @@ Install the game in Steam and start it once. Then close it and its launcher.
 curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
 ```
 
-What this line does, how to read it first, test versions, installing by hand or building it yourself: [docs/install.md](docs/install.md). On a Steam Deck installing and the controls work with a "Gamepad" layout in Steam; playing there is still to be tried: [docs/steam-deck.md](docs/steam-deck.md).
+What this line does, how to read it first, test versions, installing by hand or building it yourself: [docs/install.md](docs/install.md). On Linux and the Steam Deck the game's question about old graphics drivers is left out. On a Steam Deck installing and the controls work with a "Gamepad" layout in Steam; playing there is still to be tried: [docs/steam-deck.md](docs/steam-deck.md).
 
 **Update:** the same line again, or "Update now" in our panel in the game's launcher. Your settings are kept.
 

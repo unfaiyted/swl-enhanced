@@ -14,6 +14,7 @@
 | Updating | The button in the launcher and "Update automatically" need no terminal, so they should work in the gaming mode. Not tried. The line to paste, shown if an update fails, needs the desktop mode |
 | The built-in controls | **Work with a "Gamepad" layout**, see below. In the world still to be tried |
 | Buttons in our pictures | By themselves they fit the controller, so A, B, X and Y are expected on the Deck; not seen yet. To choose: Controller > Buttons > "Pictures of the buttons", or `ButtonPictures=2` (Xbox) in `swlpad.ini`. PlayStation shapes there mean that the mod does not see the Deck as an Xbox-style controller |
+| The question about old graphics drivers | The game asks it there at every start, and it needs a mouse. With the mod it does not come (`SkipDriverQuestion=0` in `swlpad.ini` brings it back). Not seen on a Deck yet |
 | Speed | The switches in Perf were measured on a desktop computer only |
 
 ## Steam Input: on, for the built-in controls
