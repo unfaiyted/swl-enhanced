@@ -2,9 +2,10 @@
 #include <xinput.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 // scripted pad: left stick up + right stick right throughout, one button step every 150 ms
 extern "C" DWORD WINAPI XInputGetState(DWORD i, XINPUT_STATE* s) {
-    if (i) return ERROR_DEVICE_NOT_CONNECTED;
+    static const DWORD pads = [] { char n[8]; return GetEnvironmentVariableA("FAKE_PADS", n, sizeof n) ? (DWORD)atoi(n) : 1; }(); if (i >= pads) return ERROR_DEVICE_NOT_CONNECTED; // FAKE_PADS: so many of them, all pressed alike
     static DWORD t0 = GetTickCount(), last = t0; DWORD now = GetTickCount(); static bool plain = !GetEnvironmentVariableA("FAKE_PAD", 0, 0) && !GetEnvironmentVariableA("FAKE_DO", 0, 0);
     if (plain) { DWORD who = 0; GetWindowThreadProcessId(GetForegroundWindow(), &who); static bool front; if (!front) { front = who == GetCurrentProcessId(); t0 = now; } else if (now - last > 50) t0 += now - last - 50; } // headless.sh: starts with the game in front, and waits when nobody asked for a while, so a busy computer cannot swallow a press
     last = now; DWORD n = (now - t0) / 150;

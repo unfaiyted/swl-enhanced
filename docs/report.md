@@ -104,7 +104,9 @@ The zip comes from strangers. It is read in memory, with limits; nothing is unpa
 | `test/logcost.sh` | nobody who logs waits, also with a slow disk; no line is lost without being counted |
 | `test/report.sh` | the program given to players in a made-up game's folder full of private words; giant and damaged logs, a full disk, a folder for reading only, no desktop; then `tools/report`, also with damaged and hostile zips |
 | `test/diagnose.py` (part of `./build.sh test`) | `tools/diagnose`: the seven cases players really had, some forty others, healthy ones, old zips, damaged and hostile ones |
+| `test/diagnoserules.py` (part of `./build.sh test`) | every line `tools/diagnose` looks for is still in the sources |
 | `test/diagnose.sh` | the same with the real program for the report, after starts that really went wrong |
+| `test/diagnoseplay.sh` | what players had, played in the stand-ins: a launcher that stands still or is not recognised, clicks beside the pointer or on nobody, a long loading screen, controllers, and the published pre.10 and pre.11 after 47 days. About 7 minutes. [What stays made up](logging.md) |
 | `test/logs.sh [pwsh]` | `get.sh logs` and `install.ps1 -Logs` without our program: nothing private, and both the same |
 | `test/reportwindow.sh` | the window, with the controller and the mouse, and each button once |
 | `test/reportgame.sh` | `/padreport` in the real DLL, by the chat and by our typing bar |

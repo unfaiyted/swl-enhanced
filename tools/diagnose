@@ -6,7 +6,7 @@ The zip comes from strangers: tools/swlreport.py reads it. What a player has wri
 import datetime, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); sys.path[:0] = [os.path.join(ROOT, 'tools')]; import swlreport as R, swlbox as B; from swlreport import plain
 DRIVER = re.compile(r'nvwgf2um|nvd3dum|nvldumd|nvoglv|atidxx|atiumd|aticfx|amdxx|amdxc|amdvlk|igd|igc32|iglhxg', re.I); FIXED = (0, 1, 0, 1, 12)  # the clock was repaired in 0.1.0-pre.12
-OURS = ('faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll')
+OURS = re.compile('swlpad|faultrep', re.I)
 
 def order(v):  # versions in their order; None: not one
     m = re.fullmatch(r'(\d{1,5})\.(\d{1,5})\.(\d{1,5})(?:-pre\.(\d{1,5}))?', v or ''); return m and (int(m[1]), int(m[2]), int(m[3]), 0 if m[4] else 1, int(m[4] or 0))
@@ -26,7 +26,7 @@ class Start:  # of the game or of Funcom's launcher: box, log and note of a cras
         b = s.box or {}; s.there = bool(s.box or s.log); s.version = b.get('version') if order(b.get('version')) else s.head[3] if s.head else ''; s.exe = b.get('exe', '')
         s.up = (b['started'] - b['boot']) / 864e9 if b.get('started', 0) > b.get('boot', 0) > 0 else float(s.head[8]) if s.head else None; s.seconds = b.get('alive', 0) / 1000; s.zone = b.get('zone', 0); s.track = s.box['track'] if s.box else []
         said = section(z.lines('report.txt'), 'How the last starts of the launcher' if launcher else 'How the last games'); m = next((m for m in (re.match(r'%d: \d{4}-\d\d-\d\d \d\d:\d\d:\d\d (.*?), after \d+ s' % n, l) for l in said) if m), None)
-        s.how = m[1] if m else s.judge(); s.running = s.how == 'is running'; s.bad = not s.running and bool(re.match(r'crashed|ended itself|ended by itself|stood still|ended while', s.how)) and not s.how.endswith('while it was closing'); s.open = s.pending(); note = next((l for l in s.crash if l.startswith('at ')), ''); w = re.search(r'Windows noted: in ([\w.+-]+)', s.how); s.place = note[3:] if note else w[1] if w else ''
+        s.how = m[1] if m else s.judge(); s.running = bool(RUNS.search(s.how)); s.bad = not s.running and bool(CRASHED.search(s.how) or ITSELF.search(s.how) or STILL.search(s.how)) and not CLOSING.search(s.how); s.open = s.pending(); note = next((l for l in s.crash if l.startswith('at ')), ''); w = re.search(r'Windows noted: in ([\w.+-]+)', s.how); s.place = note[3:] if note else w[1] if w else ''
     def judge(s):  # as session::judge and report::start, without what only that computer knows
         b = s.box
         if not b: return 'not known, there is no box' if s.log else ''
@@ -60,11 +60,18 @@ class Facts:
     def log(f, rx, most=3): return [l for s in f.games[:2] for l in s.find(rx, most)][:most]
 
 # ---------- the rules ----------
+# Whatever a rule looks for in a file of a report goes through says(), one pattern after the other. test/diagnoserules.py holds each of them against the texts in the sources as they are now: who changes a line of a log that a rule needs gets a failed test, not a rule that never fits again. Each has to fit one text by itself, so a line that is put together from several is looked at in pieces.
+SAYS = []  # (pattern, where, until, soon)
+def says(*patterns, where='log', until='', soon=''):  # where: log, ui (the client's log), phrases (src/phrases.h), report (what report.txt says). until: only that version and older ones say so. soon: no source says it yet, and who will
+    for p in patterns: SAYS.append((p, where, until, soon))
+    return re.compile(patterns[0] if len(patterns) == 1 else '|'.join('(?:%s)' % p for p in patterns))
+def own(pattern): return re.compile(pattern, re.I)  # names of files and numbers, which no text of ours can change
 RULES = []
 def rule(code, rank, question='', sentence=''):  # rank: the largest is the likely cause. 0 to 9 only a note. The function gives the lines it rests on, or (lines, more rank); nothing: it does not fit
     def put(fn): RULES.append((code, rank, sentence or B.CODES[code], question, fn)); return fn
     return put
 
+EXPECTED = says('the launcher is as expected')
 @rule(105, 90, 'When was the computer last restarted (not shut down and switched on: with "fast start" that does not count)?')
 def clock(f):
     out = []
@@ -74,63 +81,73 @@ def clock(f):
     if not out and not any(s.head or order(s.version) and not older(s.version) for s in f.both()):
         for who, days, l in f.ticks:
             if days > 24.85: out.append('the copy of our %s: its name holds the clock of Windows, %.1f days (%s)' % ('launcher part' if who == 'launcher' else who, days, l.split()[0])); break
-    if out and f.launcher and f.launcher.log and not f.launcher.find('the launcher is as expected|our panel: there'): out += ['the launcher part found the window and then did nothing more:'] + ['  ' + l for l in f.launcher.log[-2:]]
+    if out and f.launcher and f.launcher.log and not f.launcher.find(EXPECTED): out += ['the launcher part found the window and then did nothing more:'] + ['  ' + l for l in f.launcher.log[-2:]]
     return out
+PANELFILE = own(r'swlpad_launcher\.dll(?::|  )'); OURFILE, OURDLL = own(r'(?:swlpad/)?(?:faultrep|swlpad_core|swlpad_launcher|swlpad_update)\.\w+: '), own(r'(?:faultrep|swlpad_core|swlpad_launcher)\.dll(?::|  )'); GONE = says(': (?:NOT|not) there', where='report')
+TAKEN = says('A virus scanner may have taken it'); STOPPED = says('took a file of ours', 'did not allow a file of ours', where='report')
 @rule(204, 88, 'What does Windows Security > Protection history (or the history of another virus scanner) say about files called swlpad or faultrep?')
 def taken(f):
-    gone = [l for l in f.files if re.match(r'(?:swlpad/)?(?:faultrep|swlpad_core|swlpad_launcher|swlpad_update)\.\w+: (?:NOT|not) there', l)]; here = [l for l in f.files if re.match(r'(?:faultrep|swlpad_core|swlpad_launcher)\.dll(?::|  )', l) and 'there' not in l]
-    return (gone if gone and here else []) + [l for s in f.both() for l in s.find('A virus scanner may have taken it|None of our|given up after')] + [l for l in section(f.rep, 'What Windows or ') if re.search(r'stopped|took a file|did not allow|code integrity, event|Defender, threat', l)]
+    gone = [l for l in f.files if OURFILE.match(l) and GONE.search(l)]; here = [l for l in f.files if OURDLL.match(l) and not GONE.search(l)]
+    return (gone if gone and here else []) + [l for s in f.both() for l in s.find(TAKEN)] + [l for l in section(f.rep, 'What Windows or ') if STOPPED.search(l)]
+MIXED, PACKAGE = says('core: version mismatch'), says('ANOTHER one than in this package', where='report')
 @rule(205, 80)
-def mixed(f): return f.log('core: version mismatch') + list(dict.fromkeys(l for l in f.files if 'ANOTHER one than in this package' in l))
+def mixed(f): return f.log(MIXED) + list(dict.fromkeys(l for l in f.files if PACKAGE.search(l)))
+NOTLOADED = says('our part is not loaded', 'so our part is left out this time', 'so our part stays out until', soon='clock12')
 @rule(101, 75, 'Is there a file swlpad_launcher.log in the folder of the game?')
 def panel(f):
     l = f.launcher
-    if not l: return ['the launcher has run (launcher.txt), but our part has left no log'] if f.z.lines('launcher.txt') and any('swlpad_launcher.dll' in x and 'there' not in x for x in f.files) else []
-    out = l.find('our part is not loaded|our part stays out'); b = l.box or {}
+    if not l: return ['the launcher has run (launcher.txt), but our part has left no log'] if f.z.lines('launcher.txt') and any(PANELFILE.match(x) and not GONE.search(x) for x in f.files) else []
+    out = l.find(NOTLOADED); b = l.box or {}
     if l.has('PANELDLL', B.FAILED): out.append('%s: our part could not be loaded' % l.name())
     elif l.open and l.open[1] & 0x3FFF == B.NUMBER['PANELDLL'] and not l.log: out.append('%s: loading our part began and never ended' % l.name())
     if b.get('part') == 3: out.append('our part was left out after %d bad starts in a row' % b['bad'])
     return out
+ANOTHER = says('another launcher, nothing is done', 'another version of the launcher', 'this launcher is not as expected')
 @rule(102, 70)
-def other_launcher(f): return f.launcher and (f.launcher.find('another launcher, nothing is done|another version of the launcher|this launcher is not') + (['the check of the launcher failed'] if f.launcher.has('KNOWN', B.FAILED) else []))
+def other_launcher(f): return f.launcher and (f.launcher.find(ANOTHER) + (['the check of the launcher failed'] if f.launcher.has('KNOWN', B.FAILED) else []))
+DREW, WAITS, MUTE = says(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago'), says('still waiting after', 'the last start of the launcher with our part did not end well', soon='clock12'), says('does not answer Windows')
 @rule(103, 72, 'Does the launcher still move at all, and does it react when our part is off (Launcher=0 in swlpad.ini)?')
 def stands(f):
     l = f.launcher; out = []
-    for x in l.find(r'after \d+ s: \d+ pictures|still waiting after|did not end well', 6) if l else []:
-        m = re.search(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago', x)
-        if not m or int(m[3]) >= 5000 or int(m[2]) == 0 or 'does not answer Windows' in x: out.append(x)
+    for x in l.find(DREW, 6) + l.find(WAITS, 6) if l else []:
+        m = DREW.search(x)
+        if not m or int(m[3]) >= 5000 or int(m[2]) == 0 or MUTE.search(x): out.append(x)
     return out[-3:]
+LINES, CLICK, NOCLICK = says(r'it has (\d+) lines for the launcher and (\d+) in truth'), says(r'a click on .* at (-?\d+), (-?\d+), the pointer at (-?\d+), (-?\d+)'), says('pressed where ')
 @rule(104, 74, 'What does the setting "Scale" under Display say, for each screen, and is anything ticked on the page "Compatibility" of ClientPatcher.exe?')
 def beside(f):
     out = []
-    for x in f.launcher.find(r'it has \d+ lines for the launcher|a click on |pressed where', 12) if f.launcher else []:
-        m = re.search(r'it has (\d+) lines for the launcher and (\d+) in truth', x); k = re.search(r'at (-?\d+), (-?\d+), the pointer at (-?\d+), (-?\d+)', x)
+    for x in f.launcher.find(LINES, 12) + f.launcher.find(CLICK, 12) + f.launcher.find(NOCLICK, 12) if f.launcher else []:
+        m = LINES.search(x); k = CLICK.search(x)
         if m and abs(int(m[1]) - int(m[2])) > 2: out.append(x)
         elif k and max(abs(int(k[1]) - int(k[3])), abs(int(k[2]) - int(k[4]))) > 8: out += [x, 'so the click landed %d to the side and %d up or down' % (int(k[1]) - int(k[3]), int(k[2]) - int(k[4]))]
-        elif 'pressed where' in x: out.append(x)
+        elif NOCLICK.search(x): out.append(x)
     return out[:4]
 @rule(None, 71, 'Which language has the launcher, and does it look as usual apart from our panel?', "Our part ran in the launcher but never found the launcher's own buttons, so there is no panel.")
 def blind(f): l = f.launcher; return l and l.seconds >= 20 and l.has('WINDOW') and not l.has('FLASH') and not l.has('PANEL') and l.box['whole'] and ['%s: the window was there, and in %.0f s no button was found' % (l.name(), l.seconds)] + ['%s: %s' % (l.file, x) for x in l.log[-1:]]
+NINE = says("this is the game's DirectX 9 program")
 @rule(206, 60)
-def dx9(f): return f.game and (f.game.find("this is the game's DirectX 9 program") or (['the program was SecretWorldLegends.exe'] if f.game.exe.lower() == 'secretworldlegends.exe' else []))
+def dx9(f): return f.game and (f.game.find(NINE) or (['the program was SecretWorldLegends.exe'] if f.game.exe.lower() == 'secretworldlegends.exe' else []))
+HELD = 'CORE', 'ADDON', 'SWITCH'; GOESIN = says('goes in now', soon='perf12'); CUT = says('its last start was cut short', 'did not survive its last two starts')
 @rule(201, 86, 'Does it start when the part named here is off (the same name =0 in swlpad.ini or in swlpad/addons/perf/addon.ini)?')
 def switching(f):
     s = f.bad; out = []
     if s:
-        if s.open and s.open[1] & 0x3FFF in (B.NUMBER[k] for k in ('CORE', 'ADDON', 'SWITCH')): out.append('%s: %.1f s %s, and it never ended' % (s.name(), s.open[0] / 1000, B.say(s.open[1], s.open[2], B.names())))
-        last = [l for l in s.log if CLOCK.match(l)][-4:]; into = [l for l in last if 'goes in now' in l]
+        if s.open and s.open[1] & 0x3FFF in (B.NUMBER[k] for k in HELD): out.append('%s: %.1f s %s, and it never ended' % (s.name(), s.open[0] / 1000, B.say(s.open[1], s.open[2], B.names())))
+        last = [l for l in s.log if CLOCK.match(l)][-4:]; into = [l for l in last if GOESIN.search(l)]
         if into and not (s.box and s.box['picture'] and s.seconds > 60): out.append('%s: one of its last lines: %s' % (s.name(), into[-1]))
-    return out + f.log('its last start was cut short|did not survive its last two starts')
+    return out + f.log(CUT)
 @rule(202, 84, 'Which version has the driver of the graphics card, and was it changed shortly before this began?')
 def in_driver(f): return f.bad and DRIVER.match(f.bad.place) and ['%s crashed at %s' % (f.bad.name(), f.bad.place)]
 @rule(209, 85)
-def in_ours(f): return f.bad and re.match('swlpad|faultrep', f.bad.place, re.I) and ['%s crashed at %s; tools/report gives the name of the function' % (f.bad.name(), f.bad.place)]
+def in_ours(f): return f.bad and OURS.match(f.bad.place) and ['%s crashed at %s; tools/report gives the name of the function' % (f.bad.name(), f.bad.place)]
 @rule(None, 63, 'What did you do in the last seconds before it?', 'The game crashed in a place that is neither ours nor the graphics driver.')
-def elsewhere(f): return f.bad and f.bad.place and not DRIVER.match(f.bad.place) and not re.match('swlpad|faultrep', f.bad.place, re.I) and ['%s %s, at %s; tools/report says what is known of that place' % (f.bad.name(), f.bad.how, f.bad.place)]
+def elsewhere(f): return f.bad and f.bad.place and not DRIVER.match(f.bad.place) and not OURS.match(f.bad.place) and ['%s %s, at %s; tools/report says what is known of that place' % (f.bad.name(), f.bad.how, f.bad.place)]
+ITSELF = says('^ended by itself', '^ended itself', '^ended while', where='report'); CRASHED, RUNS = says('^crashed', where='report'), says('^is running$', where='report'); CLOSING, STILL = says('while it was closing', where='report'), says('^stood still', where='report')
 @rule(203, 55, 'Did a window with a message appear before it was gone?')
-def itself(f): return f.bad and re.match('ended by itself|ended itself|ended while', f.bad.how) and ['%s %s, after %.0f s' % (f.bad.name(), f.bad.how, f.bad.seconds)]
+def itself(f): return f.bad and ITSELF.search(f.bad.how) and ['%s %s, after %.0f s' % (f.bad.name(), f.bad.how, f.bad.seconds)]
 @rule(None, 12, '', 'The game crashed while it was closing. That costs nothing, but it should not happen.')
-def closing(f): return f.game and f.game.how.endswith('while it was closing') and ['%s %s%s' % (f.game.name(), f.game.how, ', at ' + f.game.place if f.game.place else '')]
+def closing(f): return f.game and CLOSING.search(f.game.how) and ['%s %s%s' % (f.game.name(), f.game.how, ', at ' + f.game.place if f.game.place else '')]
 @rule(208, 40)
 def again(f):
     n = 0
@@ -138,93 +155,110 @@ def again(f):
         if not s.bad: break
         n += 1
     good = next((s for s in f.ended if not s.bad and s.version), None); return n > 1 and ['the last %d starts of the game ended badly%s' % (n, '; the last good one was with version ' + good.version if good else '')]
+LOST, NEVER, ASKS, NOFUNCOM = says('broke', 'is lost', 'took too long', 'was too slow', where='phrases'), says('cannot be reached', where='phrases'), says('asks for the server', where='phrases'), says('cannot be reached', 'could not', r'result (?!0$)\d', where='phrases')
 @rule(501, 65, 'Can others play at that time, and does the game work with the mod taken out?')
 def servers(f):
     out = []; lost = -1
     for i, l in enumerate(f.net):
-        if re.search('broke|cannot be reached|is lost|took too long|was too slow', l): lost = i; out.append('client.txt: ' + l)
-        elif 'asks for the server' in l and lost >= 0 and 'cannot' not in f.net[lost]: out = []; lost = -1  # it came back
-    out = out[-3:] + ['launcher.txt: ' + l for l in f.z.lines('launcher.txt') if re.search(r'cannot be reached|could not|result (?!0$)\d', l)][-2:]
+        if LOST.search(l) or NEVER.search(l): lost = i; out.append('client.txt: ' + l)
+        elif ASKS.search(l) and lost >= 0 and not NEVER.search(f.net[lost]): out = []; lost = -1  # it came back
+    out = out[-3:] + ['launcher.txt: ' + l for l in f.z.lines('launcher.txt') if NOFUNCOM.search(l)][-2:]
     return out + (['%s: the connection was lost' % f.game.name()] if f.game and f.game.has('CONNECTION') else [])
-def loadings(f):  # the two lines of Perf about a loading screen that took long: the parts of it in seconds
+LOADING = says(r'loading \d+: '), says(r', ([\d.]+) s, '), says(r'\((.*)\)\. Sums: ')
+CAUSES = {502: says('^disk$', '^unpacking$'), 504: says('^driver$'), 501: says('^server$'), 0: says('^downloading$')}  # the names of the causes in that line; each second of a loading screen goes to one of them, while the sums behind it overlap
+SECONDS = own(r'\d+\.\d$')
+def loadings(f):  # the line of Perf about a loading screen that took long, how long, and what most of it went to: (line, seconds, cause or None, its seconds)
     for l in reversed(f.perf):
-        m = re.search(r'loading \d+: .*?, ([\d.]+) s, .*Sums: downloads \d+, [\d.]+ MB, open ([\d.]+) s.*?; disk \d+ reads, \d+ MB, ([\d.]+) s.*?unpacking ([\d.]+) s; driver ([\d.]+) s.*?; (\d+) compiled.*?server ([\d.]+) s', l)
-        if m and float(m[1]) >= 20: return l, float(m[1]), {'downloads': float(m[2]), 'disk': float(m[3]), 'unpacking': float(m[4]), 'driver': float(m[5]), 'server': float(m[7])}, int(m[6])
+        if not LOADING[0].search(l) or not (m := LOADING[1].search(l)) or float(m[1]) < 20 or not (c := LOADING[2].search(l)): continue
+        parts = {}
+        for x in c[1].split(', '):
+            sec, _, name = x.partition(' '); k = next((k for k, rx in CAUSES.items() if rx.search(name)), None)
+            if SECONDS.match(sec) and k is not None: parts[k] = parts.get(k, 0) + float(sec)
+        top = max(parts, key=parts.get, default=None); return l, float(m[1]), top if top is not None and parts[top] >= float(m[1]) * .35 else None, parts.get(top, 0)
     return None
-def slow(name):
-    def f_(f):
-        q = loadings(f)
-        if not q: return []
-        l, all_, parts, made = q; top = max(parts, key=parts.get); return parts[top] >= all_ * .35 and top in name and [l, '%s: %.1f of %.1f s' % (top, parts[top], all_)]
-    return f_
-rule(502, 45, 'Is the game on a hard disk or on an SSD, and was something else busy with it?')(slow(('disk', 'unpacking')))
-rule(504, 44)(slow(('driver',))); rule(None, 43, 'Was it the first visit to that place, and how fast is the connection?', 'Downloads took most of a loading screen.')(slow(('downloads',))); rule(501, 42)(slow(('server',)))
+def slow(code): return lambda f: (q := loadings(f)) and q[2] == code and [q[0], '%.1f of %.1f s' % (q[3], q[1])] or []
+rule(502, 45, 'Is the game on a hard disk or on an SSD, and was something else busy with it?')(slow(502))
+rule(504, 44)(slow(504)); rule(None, 43, 'Was it the first visit to that place, and how fast is the connection?', 'Downloads took most of a loading screen.')(slow(0)); rule(501, 42)(slow(501))
 @rule(None, 30, '', 'A loading screen took long, and no single part of it explains why.')
-def loading_(f): q = loadings(f); return q and max(q[2].values()) < q[1] * .35 and [q[0]]
+def loading_(f): q = loadings(f); return q and q[2] is None and [q[0]]
+FREE, LOWMEM = says(r'memory: \d+ MB, (\d+) MB free', where='report'), says(r'memory free (\d+) of \d+ MB')
 @rule(503, 46)
 def memory(f):
-    m = re.search(r'memory: \d+ MB, (\d+) MB free', '\n'.join(f.rep)); out = ['report.txt: ' + m[0]] if m and int(m[1]) < 700 else []
+    m = FREE.search('\n'.join(f.rep)); out = ['report.txt: ' + m[0]] if m and int(m[1]) < 700 else []
     for l in f.perf:
-        m = re.search(r'memory free (\d+) of \d+ MB', l)
+        m = LOWMEM.search(l)
         if m and int(m[1]) < 700: out = [l]
     return out
+PIECE = says(r'largest free piece is below \d+ MB now: (\d+) MB', soon='perf12'), says(r'addresses free \d+ MB, largest piece (\d+) MB', soon='perf12')
 @rule(505, 48, 'How long had the game run, and through how many zones?')
 def addresses(f):
-    low = [(int(m[1]), l) for m, l in ((re.search(r'largest (?:free )?piece (?:is below \d+ MB now: )?(\d+) MB', l), l) for s in f.ended[:2] + f.games[:1] for l in s.find(r'largest (free )?piece', 40)) if m]
+    low = [(int(m[1]), l) for m, l in ((rx.search(l), l) for rx in PIECE for s in f.ended[:2] + f.games[:1] for l in s.find(rx, 40)) if m]
     if not low: return []
     mb, l = min(low); return mb < 256 and ([l, 'the largest free piece of addresses was %d MB: %s' % (mb, 'a crash is to be expected' if mb < 128 else 'a crash is possible')], 40 if mb < 128 and f.bad and f.bad.seconds > 600 else 0)
+READY = says('nothing done: ', 'stopped making them: ', 'its file cannot be written now'), says('another game or program has the file', r'variants\.bin cannot be written now', r'the second process \w+\. Shaders', 'the second process ended by itself', soon='perf12'); TOPIC = says('ready: ')
 @rule(506, 20)
-def ready(f): return [l for l in f.perf if re.search(r'ready: (nothing done|stopped making|another game or program|its file cannot|the second process|variants\.bin cannot)', l)][-3:]
+def ready(f): return [l for l in f.perf if TOPIC.search(l) and any(rx.search(l) for rx in READY)][-3:]
+PUTBACK = says(r'not everything was put back within \d+ s', soon='perf12')
 @rule(207, 47)
-def putback(f): return f.log(r'not everything was put back within \d+ s')
+def putback(f): return f.log(PUTBACK)
+INI = says(r'swlpad\.ini not usable', r'could not save swlpad\.ini'); INISOON = says(r'settings: swlpad\.ini: ', 'settings: not saved', soon='core12'); INILAUNCHER = says(r'swlpad\.ini could not be changed')
 @rule(403, 58, 'Did you change swlpad.ini yourself, and with which program?')
-def settings(f): return f.log(r'swlpad\.ini(?: is)? not usable|settings: swlpad\.ini: |settings: not saved|could not save swlpad\.ini') + [l for s in f.both() for l in s.find('swlpad.ini could not be changed')]
+def settings(f): return f.log(INI) + f.log(INISOON) + [l for s in f.both() for l in s.find(INILAUNCHER)]
+STRANGE = says('this client is not as expected')
 @rule(701, 35)
-def client(f): return f.log(r'this client is not as expected', 4)
+def client(f): return f.log(STRANGE, 4)
+INWORLD, NATIVE, DUAL, XPAD = says('in the world'), says("the game's own controls: no controller is read"), says('DualSense opened'), says(r'controller (\d+) connected'); GONEPAD, SECOND, ANY = says('disconnected'), says('is there, too, and not used', soon='core12'), says('a controller is there'); NOXINPUT = says('no XInput available'); FOCUS = says(r'game focus: (\d)')
+USED = says(r'menu opened \((?!.*for the mouse)', 'dodge: (?:sent|not sent), ', r'bar: page \d', 'zoom: from ', 'look: the right stick ', r'look: \d+ frames with the stick', 'hotbar: a key for slot', 'autorun: ', 'typing: bar opened', 'a button of the controller was pressed')  # only what somebody did; most of these words also begin lines every start has, and the pointer mode goes on and off at each login
 def controllers(f):  # the lines about controllers of the last game that was played with one
-    g = f.game; return g and f.mode in (0, None) and (g.seconds >= 60 or g.find('in the world')) and not g.find("the game's own controls: no controller is read") and g
+    g = f.game; return g and f.mode in (0, None) and (g.seconds >= 60 or g.find(INWORLD)) and not g.find(NATIVE) and g
 @rule(302, 57, 'Is Steam Input on for the game, and are the controller and another program for controllers (DS4Windows) running?')
 def twice(f):
     g = controllers(f)
     if not g: return []
-    a, b = g.find('DualSense opened', 1), g.find(r'controller \d connected', 9); slots = {m[1] for m in (re.search(r'controller (\d) connected', x) for x in b) if m}; return g.find('is there, too, and not used') or (a and b and a + b[-1:]) or (len(slots) > 1 and not g.find('disconnected') and b) or []
+    a, b = g.find(DUAL, 1), g.find(XPAD, 9); slots = {m[1] for m in (XPAD.search(x) for x in b) if m}; return g.find(SECOND) or (a and b and a + b[-1:]) or (len(slots) > 1 and not g.find(GONEPAD) and b) or []
 @rule(301, 56, 'Is the controller connected by cable or by Bluetooth, and does it work in another game? On a Steam Deck: is the layout "Gamepad" chosen?')
 def none(f):
     g = controllers(f)
-    if not g or g.find(r'DualSense opened|controller \d connected|a controller is there') or g.has('CONTROLLER'): return []
-    return (g.find('no XInput available') or ['%s: the mode is the controller, and in %.0f s none was seen' % (g.name(), g.seconds)]) if g.log else []
+    if not g or g.find(DUAL) or g.find(XPAD) or g.find(ANY) or g.has('CONTROLLER'): return []
+    return (g.find(NOXINPUT) or ['%s: the mode is the controller, and in %.0f s none was seen' % (g.name(), g.seconds)]) if g.log else []
 @rule(304, 52)
 def front(f):
     g = controllers(f)
     if not g: return []
-    x = g.find(r'game focus: \d', 200); return x and x[-1].endswith(': 0') and len(x) <= 2 and g.seconds >= 60 and [x[-1], 'and it never came back to the front']
+    x = g.find(FOCUS, 200); return x and FOCUS.search(x[-1])[1] == '0' and len(x) <= 2 and g.seconds >= 60 and [x[-1], 'and it never came back to the front']
 @rule(303, 51, 'Which layout has Steam for the game, and does the pointer or the camera move with the sticks?')
 def unused(f):
-    g = controllers(f); return g and g.seconds >= 120 and g.find('in the world') and g.find(r'DualSense opened|controller \d connected', 1) and not g.find(r'menu opened|dodge: |bar: page|pointer mode: on|zoom: |look: |hotbar: |autorun: |typing: |a button of the controller') and g.find(r'DualSense opened|controller \d connected', 1) + ['and no line about any use of it in %.0f s' % g.seconds] or []
+    g = controllers(f); return g and g.seconds >= 120 and g.find(INWORLD) and (g.find(DUAL, 1) + g.find(XPAD, 1)) and not g.find(USED) and (g.find(DUAL, 1) + g.find(XPAD, 1)) + ['and no line about any use of it in %.0f s' % g.seconds] or []
+UI = own(r'ui: |SwlPad\w* - started')
 @rule(401, 53, 'Do you see our hotbar or the small button with our sign, and does /reloadui bring it?')
-def silent(f): g = f.game; return g and g.seconds >= 60 and g.find('in the world') and f.z.lines('client.txt') and not [l for l in f.z.lines('client.txt') if re.search(r'ui: |SwlPad\w* - started', l)] and not g.has('UI') and g.find('in the world', 1) + ['client.txt: not one line of our interface']
+def silent(f): g = f.game; return g and g.seconds >= 60 and g.find(INWORLD) and f.z.lines('client.txt') and not [l for l in f.z.lines('client.txt') if UI.search(l)] and not g.has('UI') and g.find(INWORLD, 1) + ['client.txt: not one line of our interface']
+THEIRS = own(r'(?!.*Test01).*\.swf\b'); NOTOURS = says('not ours', where='report')
 @rule(402, 9, 'Which other changes of the game\'s windows are installed, and is it the same without them?')
-def windows(f): return [l for l in f.files if re.search(r'not ours\)?[:/].*\.swf', l) and 'Test01' not in l][:3]
+def windows(f): return [l for l in f.files if NOTOURS.search(l) and THEIRS.match(l)][:3]
+PRESSED, NOBODY, WHOLE, NEAR = says('classic: pressed at '), says(r'picked: kind (\d+)'), says('missing:;'), says(r'the person nearest to the ray ([\d.]+) degrees')
 @rule(None, 54, 'Was it with everybody or only with some, and did the sign above their head show that they can be talked to?', 'Clicks in the world find nobody under the pointer.')
 def nobody(f):
-    x = f.game.find(r'classic: pressed at .*', 40) if f.game else []; miss = [l for l in x if 'picked: kind 0' in l or not re.search(r'missing: *; ', l)]; near = [l for l in miss if (m := re.search(r'nearest to the ray ([\d.]+) degrees', l)) and float(m[1]) < 4]
+    x = f.game.find(PRESSED, 40) if f.game else []; miss = [l for l in x if (k := NOBODY.search(l)) and k[1] == '0' or not WHOLE.search(l)]; near = [l for l in miss if (m := NEAR.search(l)) and float(m[1]) < 4]
     return len(miss) >= 3 and len(miss) * 2 > len(x) and ['%d of %d clicks found nobody, at %d of them somebody stood straight under the pointer' % (len(miss), len(x), len(near)), miss[-1]] or []
+HANG = says(r'no picture for ([\d.]+) s')
 @rule(None, 62, 'What was on the screen at that moment: a fight, a loading screen, a window being opened?', 'The game stood still for a while.')
 def stood(f):
     out = []
     for s in f.games[:2]:
         if s.box and s.box['stood'] >= 5000: out.append('%s: %.1f s without a picture, %.0f s after the start, zone %d' % (s.name(), s.box['stood'] / 1000, s.box['stoodAt'] / 1000, s.box['stoodZone']))
-        elif s.how.startswith('stood still'): out.append('%s %s' % (s.name(), s.how))
-    return out + ['perf/hang.txt: ' + l for l in f.z.lines('perf/hang.txt') if (m := re.search(r'no picture for ([\d.]+) s', l)) and float(m[1]) >= 5][-2:]
+        elif STILL.search(s.how): out.append('%s %s' % (s.name(), s.how))
+    return out + ['perf/hang.txt: ' + l for l in f.z.lines('perf/hang.txt') if (m := HANG.search(l)) and float(m[1]) >= 5][-2:]
+BIGVIEW, WILD = says('big view'), says(r'wild=(\d+)')
 @rule(None, 46, 'Which addons are on, and does it stay with the addon Looks off?', 'Numbers or signs in the world were drawn far too large.')
-def giant(f): return f.game and [l for l in f.game.find(r'\[looks\] .*big view', 40) if (m := re.search(r'wild=(\d+)', l)) and int(m[1])][-2:]
+def giant(f): return f.game and [l for l in f.game.find(BIGVIEW, 40) if (m := WILD.search(l)) and int(m[1])][-2:]
+GUESTS = says('programs inside of this one: ([^;]*);'); HOOKS = own(r'(dxgi|d3d11|d3d9|dinput8|version|winmm|opengl32|reshade)[\w.]*(?:dll|ini|asi)')
 @rule(601, 9, 'Which overlays, recorders and similar programs run beside the game?')
 def hooked(f):
     out = []
-    for l in (l for s in f.both() for l in s.find('programs inside of this one: ', 1)):
-        names = l.split('this one: ', 1)[1].split(';')[0]
+    for l in (l for s in f.both() for l in s.find(GUESTS, 1)):
+        names = GUESTS.search(l)[1]
         if [n for n in names.split(', ') if n.lower() not in ('gameoverlayrenderer.dll', 'none that we know')]: out.append(l)
-    dll = [l for l in section(f.rep, 'Other DLLs') if re.match(r'(dxgi|d3d11|d3d9|dinput8|version|winmm|opengl32|reshade)[\w.]*(?:dll|ini|asi)', l, re.I)]; return (out + ["in the game's folder: " + l for l in dll], 21 if f.bad else 0) if out or dll else []
+    dll = [l for l in section(f.rep, 'Other DLLs') if HOOKS.match(l)]; return (out + ["in the game's folder: " + l for l in dll], 21 if f.bad else 0) if out or dll else []
 
 def judged(f):  # [(rank, code, sentence, question, lines)], the likeliest first
     out = []
