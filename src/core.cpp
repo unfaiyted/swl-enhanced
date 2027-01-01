@@ -674,8 +674,8 @@ static bool unhook() { // everything we have put into the client is taken out ag
     return addons::stop() && idle && left;
 }
 static bool coreStop() {
-    g_quit = 1; if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0 || g_stuck) return false;
-    bool ok = unhook(); g_painter.release(); CloseHandle(g_thread); return ok; // the loader has already stopped calling present
+    g_quit = 1; if (WaitForSingleObject(g_thread, 6000) != WAIT_OBJECT_0) { logf_("core: its controller thread does not end, so nothing of it can be taken out"); return false; } // at its end it waits itself for a driver and for the disk, 3.1 s at most. The loader's thread stands here, none of the game's
+    const bool ok = unhook(); g_painter.release(); CloseHandle(g_thread); if (g_stuck) logf_("core: a file or a driver hangs, so its code stays loaded; everything else of it is out"); return ok && !g_stuck; // whatever hangs: the hooks and the addons go in any case, or the next core would be put on top of them. The loader has already stopped calling present
 }
 #ifdef SWLPAD_VERSION
 #define OF_VERSION ", version " SWLPAD_VERSION

@@ -23,7 +23,7 @@ enum File { BAR, SAY, ADDON, FILES };
 struct Out { std::string path, data; LONG asked = 0; DWORD failed = 0, next = 0; bool told = false; };
 static void (*say)(const char*, ...); static char g_ini[MAX_PATH + 16], g_bak[MAX_PATH + 24], g_bad[MAX_PATH + 32], g_why[160];
 static SRWLOCK g_lock = SRWLOCK_INIT; static std::vector<pad::Change> g_list; static std::string g_last; static Out g_out[FILES]; // held for moments only, long texts change hands inside without being copied, so that nobody waits who must not. g_list: what waits to be written. g_last: the text that counts
-static volatile LONG g_serial, g_ready, g_words, g_quit, g_landed[FILES], g_second; static HANDLE g_go, g_thread, g_turn; static FILETIME g_seen; static DWORD g_since; static plaintext::Spell g_spell; static bool g_soon;
+static volatile LONG g_serial, g_ready, g_words, g_quit, g_landed[FILES], g_second; static HANDLE g_go, g_thread, g_turn; static FILETIME g_seen; static DWORD g_since; static plaintext::Spell g_spell; static bool g_soon; static volatile bool g_left; // left: nobody has waited for this thread to the end, as it hung in a file. The next core has the files: when this one wakes up it touches none of them any more
 struct Hold { Hold() { AcquireSRWLockExclusive(&g_lock); } ~Hold() { ReleaseSRWLockExclusive(&g_lock); } };
 
 // ---- for the other threads ----
@@ -46,16 +46,16 @@ using settingsfile::read;
 static bool stamp(FILETIME* t) { WIN32_FILE_ATTRIBUTE_DATA a; if (!GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a)) return false; *t = a.ftLastWriteTime; return true; }
 static void tell(int w, const char* why = 0) { if (why) { Hold h; snprintf(g_why, sizeof g_why, "%s", why); } InterlockedOr(&g_words, w); }
 static void counts(std::string t) { { Hold h; g_last.swap(t); InterlockedIncrement(&g_serial); } InterlockedExchange(&g_ready, 1); }
-static bool put(const std::string& t, DWORD* why) { return settingsfile::put(g_ini, t, why); }
+static bool put(const std::string& t, DWORD* why) { if (g_left) { *why = ERROR_CANCELLED; return false; } return settingsfile::put(g_ini, t, why); }
 static bool restore(plaintext::State s) { // the last good text, from this game or from the copy, goes back into the file
-    std::string good; { Hold h; good = g_last; } DWORD why = 0; if (good.empty() && read(g_bak, &good, true) != plaintext::GOOD) return false;
+    std::string good; { Hold h; good = g_last; } DWORD why = 0; if (good.empty() && read(g_bak, &good, true) != plaintext::GOOD) return false; if (g_left) return true;
     if (!g_ready) counts(good); // whatever becomes of the file, they play with this
     if (g_second || (s != plaintext::MISSING && !CopyFileA(g_ini, g_bad, FALSE)) || !put(good, &why)) { say("settings: swlpad.ini: %s, and it cannot be put back (%lu). The last good settings count until the game ends", plaintext::said(s), why ? why : GetLastError()); tell(UNREADABLE, plaintext::said(s)); return true; }
     say("settings: swlpad.ini: %s. Its last good text was put back%s", plaintext::said(s), s == plaintext::MISSING ? "" : ", what was in it is in swlpad.ini.damaged"); tell(HEALED, plaintext::said(s)); g_soon = true; return true;
 }
 static void look(DWORD now) { // is there anything new in the file?
     FILETIME t = {}; std::string text; const bool there = stamp(&t); if (there && g_ready && g_spell.is == plaintext::GOOD && !g_soon && !CompareFileTime(&t, &g_seen)) return; g_soon = false; DWORD why = 0;
-    const plaintext::State s = there ? read(g_ini, &text, now - g_spell.since >= SETTLES && g_spell.is == plaintext::BUSY, &why) : plaintext::MISSING; const bool was = g_spell.told; const unsigned ms = g_spell.lasts(s, now);
+    const plaintext::State s = there ? read(g_ini, &text, now - g_spell.since >= SETTLES && g_spell.is == plaintext::BUSY, &why) : plaintext::MISSING; if (g_left) return; const bool was = g_spell.told; const unsigned ms = g_spell.lasts(s, now);
     if (s == plaintext::GOOD) { g_seen = t; if (was) say("settings: swlpad.ini can be read again"); if (text.size() > plaintext::MOST) say("settings: swlpad.ini is too long, only its first %d letters count", (int)plaintext::MOST); counts(text); return; }
     if (ms < SETTLES || (s == plaintext::BUSY && !g_ready && ms < TRIES_FOR) || g_spell.told) return;
     settingsfile::Turn turn(g_ini, 0); if (!turn.ours) return; if (s != plaintext::BUSY && read(g_ini, &text, false) != s) { g_soon = true; return; } g_spell.once(); // our part of the launcher may have put a good one there just now: looked at again at the next round
@@ -65,12 +65,12 @@ static void look(DWORD now) { // is there anything new in the file?
 }
 static void save(DWORD now) { // one try for all that waits
     std::vector<pad::Change> todo; { Hold h; todo = g_list; } if (todo.empty()) { g_since = 0; return; } static int tries; if (!g_since) { g_since = due::stamp(now); tries = 0; } tries++;
-    bool last = now - g_since >= (g_quit ? 300u : (DWORD)TRIES_FOR); DWORD why = 0; std::string t; settingsfile::Turn turn(g_ini, 0); const plaintext::State s = turn.ours ? read(g_ini, &t, now - g_since >= SETTLES, &why) : plaintext::BUSY; const char* said = turn.ours ? plaintext::said(s) : "the launcher is changing them"; // its turn is not waited for, but tried again
+    bool last = now - g_since >= (g_quit ? 300u : (DWORD)TRIES_FOR); DWORD why = 0; std::string t; settingsfile::Turn turn(g_ini, 0); const plaintext::State s = turn.ours ? read(g_ini, &t, now - g_since >= SETTLES, &why) : plaintext::BUSY; const char* said = turn.ours ? plaintext::said(s) : "the launcher is changing them"; if (g_left) return; // its turn is not waited for, but tried again
     if (g_second) { last = true; said = "another game from this folder has the settings"; }
     else if (s == plaintext::GOOD) {
         static char text[plaintext::MOST + 1]; bool fits = t.size() <= plaintext::MOST; if (fits) { memcpy(text, t.c_str(), t.size() + 1); for (auto& c : todo) fits = fits && pad::setIni(text, sizeof text, c.sec, c.key, c.val); }
         if (!fits) { last = true; said = "swlpad.ini is too long"; }
-        else if (put(text, &why) || (last && why != ERROR_WRITE_PROTECT && settingsfile::inPlace(g_ini, text))) {
+        else if (put(text, &why) || (last && !g_left && why != ERROR_WRITE_PROTECT && settingsfile::inPlace(g_ini, text))) {
             std::string now_ = text; { Hold h; for (auto& c : todo) for (size_t k = 0; k < g_list.size(); k++) if (!strcmp(g_list[k].sec, c.sec) && !strcmp(g_list[k].key, c.key) && !strcmp(g_list[k].val, c.val)) { g_list.erase(g_list.begin() + k); break; } now_.swap(g_last); } // as it is now, so that number() is right between this and the next look
             for (auto& c : todo) say("menu: %s.%s=%s", c.sec, c.key, c.val); if (tries > 1) say("settings: saved with try %d, after %lu ms", tries, now - g_since); g_since = 0; g_soon = true; return;
         } else { said = settingsfile::said(why); if (why == ERROR_WRITE_PROTECT) last = true; }
@@ -81,7 +81,7 @@ static void save(DWORD now) { // one try for all that waits
 static bool files(DWORD now) { // false: something has to be tried again
     bool all = true; for (int i = 0; i < FILES; i++) {
         std::string path, data; LONG n; { Hold h; auto& o = g_out[i]; if (o.asked == g_landed[i]) continue; if (o.next && !due::at(now, o.next)) { all = false; continue; } path = o.path; data.swap(o.data); n = o.asked; }
-        if (g_second) { InterlockedExchange(&g_landed[i], n); continue; } const std::string tmp = path + ".new"; const bool ok = inifile::write(tmp.c_str(), data, false) && MoveFileExA(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING); const DWORD e = GetLastError(); auto& o = g_out[i]; const char* name = strrchr(path.c_str(), '\\'); name = name ? name + 1 : path.c_str();
+        if (g_second) { InterlockedExchange(&g_landed[i], n); continue; } const std::string tmp = path + ".new"; const bool ok = inifile::write(tmp.c_str(), data, false) && !g_left && MoveFileExA(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING); const DWORD e = GetLastError(); if (g_left) return true; auto& o = g_out[i]; const char* name = strrchr(path.c_str(), '\\'); name = name ? name + 1 : path.c_str();
         if (ok) { if (o.told) say("%s: written at last", name); o.told = false; o.failed = 0; InterlockedExchange(&g_landed[i], n); continue; }
         all = false; { Hold h; if (o.asked == n) o.data.swap(data); } if (!o.failed) o.failed = due::stamp(now); o.next = due::in(now, now - o.failed > 5000 ? 1000 : TROUBLE); if (!o.told && now - o.failed > 300) { o.told = true; say("%s cannot be written (%lu), trying on", name, e); }
     } return all;
@@ -93,11 +93,14 @@ static void turn(DWORD now) { // is another game running from this folder? The n
     g_turn = m; if (InterlockedExchange(&g_second, 0)) { say("the other game has ended: this one has the files now"); g_soon = true; InterlockedIncrement(&g_serial); }
 }
 static void keepCopy() { // once in a game, as the file is when it starts
-    static bool done; if (done || !g_ready || g_second || g_spell.is != plaintext::GOOD) return; std::string t, b; if (read(g_ini, &t, false) != plaintext::GOOD) return; done = true; if ((read(g_bak, &b, true) != plaintext::GOOD || b != t)) inifile::keep(g_ini, t);
+    static bool done; if (done || !g_ready || g_second || g_spell.is != plaintext::GOOD) return; std::string t, b; if (read(g_ini, &t, false) != plaintext::GOOD) return; done = true; if ((read(g_bak, &b, true) != plaintext::GOOD || b != t) && !g_left) inifile::keep(g_ini, t);
 }
 static DWORD WINAPI run(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); DWORD at = 0;
-    for (;;) { DWORD now = GetTickCount(); turn(now); const bool all = files(now); if (!at || due::at(now, at) || g_soon || g_spell.is != plaintext::GOOD) { look(now); at = due::in(now, LOOK); } keepCopy(); save(now); if (g_soon) { look(now); } // what was just saved is read back at once
+#ifdef CORE_HANGS // for test/reload.sh: a disk that stands, just when the core is to go
+    while (!g_quit) { const DWORD now = GetTickCount(); turn(now); files(now); look(now); Sleep(50); } Sleep(CORE_HANGS); say("test: the disk answers again");
+#endif
+    for (;;) { DWORD now = GetTickCount(); if (g_left) return 0; turn(now); const bool all = files(now); if (g_left) return 0; if (!at || due::at(now, at) || g_soon || g_spell.is != plaintext::GOOD) { look(now); at = due::in(now, LOOK); } keepCopy(); save(now); if (g_soon) { look(now); } // what was just saved is read back at once
         const bool waits = !all || g_since || (g_spell.is != plaintext::GOOD && !g_spell.told) || !g_ready; static DWORD end; if (g_quit) { if (!end) end = due::stamp(now); if (!waits || now - end > 600) return 0; }
         WaitForSingleObject(g_go, waits ? TROUBLE : LOOK); }
 }
@@ -105,7 +108,7 @@ static bool start(const char* ini, void (*log)(const char*, ...)) { // from the 
     say = log; snprintf(g_ini, sizeof g_ini, "%s", ini); snprintf(g_bak, sizeof g_bak, "%s.bak", ini); snprintf(g_bad, sizeof g_bad, "%s.damaged", ini); std::string t; FILETIME f; g_soon = true; if (stamp(&f) && read(g_ini, &t, false) == plaintext::GOOD) { g_seen = f; g_soon = false; counts(t); } turn(GetTickCount());
     g_go = CreateEventA(0, FALSE, FALSE, 0); g_thread = g_go ? CreateThread(0, 0, run, 0, 0, 0) : 0; return g_thread != 0;
 }
-static bool stop() { // what still waits is written first. false: it hangs in the disk, so this DLL has to stay
-    if (!g_thread) return true; InterlockedExchange(&g_quit, 1); SetEvent(g_go); if (WaitForSingleObject(g_thread, 1500) != WAIT_OBJECT_0) return false; CloseHandle(g_thread); CloseHandle(g_go); if (g_turn) CloseHandle(g_turn); g_thread = g_go = g_turn = 0; return true;
+static bool stop() { // what still waits is written first. false: it hangs in the disk, so this DLL has to stay, and with it all that the thread uses: its handles, its texts and the loader's log
+    if (!g_thread) return true; InterlockedExchange(&g_quit, 1); SetEvent(g_go); if (WaitForSingleObject(g_thread, 1500) != WAIT_OBJECT_0) { g_left = true; return false; } CloseHandle(g_thread); CloseHandle(g_go); if (g_turn) CloseHandle(g_turn); g_thread = g_go = g_turn = 0; return true;
 }
 }
