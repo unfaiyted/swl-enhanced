@@ -9,6 +9,7 @@
 #include "host.h"
 #include "copies.h"
 #include "crashnote.h"
+#include "guard.h"
 
 static char g_dir[MAX_PATH];
 static FILE* g_log;
@@ -130,15 +131,22 @@ static void about() { // for whoever reads the log
     HMODULE n = GetModuleHandleA("ntdll.dll"); if (auto wine = (const char*(__cdecl*)())GetProcAddress(n, "wine_get_version")) { logf_("Wine %s", wine()); return; }
     OSVERSIONINFOW v = {}; v.dwOSVersionInfoSize = sizeof v; if (auto f = (LONG(WINAPI*)(OSVERSIONINFOW*))GetProcAddress(n, "RtlGetVersion"); f && !f(&v)) logf_("Windows %lu.%lu.%lu", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber);
 }
-// Funcom's launcher: the controller there is a DLL of its own. Without it, with one that does not load, or with Launcher=0 nothing happens, and nobody is told.
+// Funcom's launcher: our part there is a DLL of its own. All on a thread of ours, nothing of the launcher waits for it. Is it left out, the launcher is as without us, and swlpad_launcher.log says why; whether it may go in, after a start that ended badly, is decided in guard.h.
 static DWORD WINAPI launcherThread(void*) {
-    char p[MAX_PATH + 32]; snprintf(p, sizeof p, "%sswlpad.ini", g_dir); if (!GetPrivateProfileIntA("Settings", "Launcher", 1, p)) return 0;
-    copies::sweep(g_dir); snprintf(p, sizeof p, "%sswlpad_launcher.dll", g_dir); if (GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES) return 0;
-    char name[64], live[MAX_PATH + 80]; snprintf(name, sizeof name, "swlpad_launcher_%lu_%lx_0.dll", GetCurrentProcessId(), GetTickCount()); char id[run::ID]; run::fresh(id); g_born = GetTickCount(); if (session::turn(g_dir, session::LAUNCHER)) g_box = session::begin(g_dir, "ClientPatcher.exe", id, session::LAUNCHER); // before our part is touched: whatever becomes of it, the box says how far it came
-    session::mark(g_box, steps::PANELDLL | steps::BEGINS); auto failed = [](DWORD why) { session::mark(g_box, steps::PANELDLL | steps::FAILED, why); return (DWORD)0; };
-    if (!copies::make(g_dir, p, name, live, sizeof live)) return failed(GetLastError()); // a copy here, too: an update can then be put in place while the launcher is open
-    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, 0); HMODULE m = LoadLibraryA(live); if (!m) { const DWORD why = GetLastError(); DeleteFileA(live); return failed(why); } // no box from Windows about a broken file
-    if (auto run = (void (*)(const char*))GetProcAddress(m, "swlpad_launcher")) { session::mark(g_box, steps::PANELDLL); run(g_dir); } else return failed(GetLastError()); return 0;
+    char p[MAX_PATH + 32], id[run::ID]; copies::sweep(g_dir); run::fresh(id); g_born = GetTickCount(); const bool alone = session::turn(g_dir, session::LAUNCHER); if (alone) g_box = session::begin(g_dir, "ClientPatcher.exe", id, session::LAUNCHER); // before our part is touched: whatever becomes of it, the box says how far it came
+    auto log = [&] { char l[MAX_PATH + 32]; snprintf(l, sizeof l, "%sswlpad_launcher.log", g_dir); g_log = fopen(l, alone ? "w" : "a"); run::head(g_log, g_dir, id, "launcher"); }; auto end = [] { if (g_log) fclose(g_log); g_log = 0; return (DWORD)0; }; // our part has not run, so the log is the loader's
+    snprintf(p, sizeof p, "%sswlpad.ini", g_dir); if (!GetPrivateProfileIntA("Settings", "Launcher", 1, p)) { log(); logf_("our part stays out, as Launcher=0 in swlpad.ini says"); return end(); }
+    session::mark(g_box, steps::PANELDLL | steps::BEGINS); auto failed = [&](DWORD why) { session::mark(g_box, steps::PANELDLL | steps::FAILED, why); session::code(g_box, 101); if (session::whole(g_box)) g_box->part = session::UNKNOWN; return end(); };
+    snprintf(p, sizeof p, "%sswlpad_launcher.dll", g_dir); WIN32_FILE_ATTRIBUTE_DATA a = {}; const bool there = GetFileAttributesExA(p, GetFileExInfoStandard, &a); DWORD why = GetLastError();
+    if (session::whole(g_box)) { session::Box w; const bool had = session::read(g_dir, 1, &w, session::LAUNCHER) && w.size >= sizeof w; g_box->partTime = (ULONGLONG)a.ftLastWriteTime.dwHighDateTime << 32 | a.ftLastWriteTime.dwLowDateTime; g_box->partSize = a.nFileSizeLow;
+        const guard::Before before = {had, had && w.partTime == g_box->partTime && w.partSize == g_box->partSize, had && session::running(w), w.end == session::CLOSED, w.part, w.bad, w.stage}; const guard::Now now = guard::next(before); g_box->bad = now.bad; g_box->part = now.load ? session::TRIED : session::LEFT; if (!now.load && !now.fell) g_box->asked = w.asked;
+        if (there && !now.load) { log(); if (now.fell) logf_("the last start of the launcher with our part did not end well (%s, where it was: %lu). That was number %lu in a row", w.part == session::BAD ? "it stood or was slow" : "it crashed or was ended from outside", w.stage, now.bad); logf_(now.bad < guard::TIMES ? "so our part is left out this time, and tried again at the next start" : "so our part stays out until there is another version, or /padlauncher in the game"); session::mark(g_box, steps::PANELDLL | steps::FAILED); session::code(g_box, 101); return end(); } }
+    if (!there) { log(); logf_("our part is not loaded: swlpad_launcher.dll is not there (%lu). A virus scanner may have taken it", why); return failed(why); }
+    char name[64], live[MAX_PATH + 80]; snprintf(name, sizeof name, "swlpad_launcher_%lu_%lx_0.dll", GetCurrentProcessId(), g_born);
+    if (!copies::make(g_dir, p, name, live, sizeof live)) { why = GetLastError(); log(); logf_("our part is not loaded: its copy in swlpad/run could not be made (%lu)", why); return failed(why); } // a copy here, too: an update can then be put in place while the launcher is open
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, 0); HMODULE m = LoadLibraryA(live); if (!m) { why = GetLastError(); DeleteFileA(live); log(); logf_("our part is not loaded: Windows refuses swlpad_launcher.dll (%lu)", why); return failed(why); } // no box from Windows about a broken file
+    auto run_ = (void (*)(const char*))GetProcAddress(m, "swlpad_launcher"); if (!run_) { why = GetLastError(); log(); logf_("our part is not loaded: swlpad_launcher.dll is another file than ours (%lu)", why); return failed(why); }
+    session::mark(g_box, steps::PANELDLL); run_(g_dir); return 0;
 }
 
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void* ends) {

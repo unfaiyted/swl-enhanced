@@ -671,6 +671,7 @@ function Write-Logs {
         }
         Save 'swlpad_launcher.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad_launcher.log')); if ($l.Count) { Select-Lines $l $time 800 } }
         Save 'update.log' { $l = @(Read-Shared (Join-Path $Game 'swlpad/update.log')); if ($l.Count) { Select-Lines $l '.' 300 } }
+        foreach ($i in 1..3) { $n = $i; Save "update-$n.log" { $l = @(Read-Shared (Join-Path $old "update-$n.log")); if ($l.Count) { Select-Lines $l '.' 300 } } }
         Save 'launcher-funcom.txt' { $l = @(Read-Shared (Join-Path $Game 'Patcher.log')); if ($l.Count) { Select-Lines $l '\[(Main|Patcher|HTTPManager|RDBManager|ResourceManager|LocalRDBSource|BugReport)\]' 400 } }
         Save 'game-errors.txt' { $l = @(Read-Shared (Join-Path $Game 'ClientLog.txt')); if ($l.Count) { Select-Lines $l '(ERROR|IMPORTANT|FATAL): (Net|BassiNet[\w.]*|ResourceManager|Render\w*|Direct\w*|DX\w*|GUI\w*) ' 400 } }
         $said = 'SwlPad\w* - (started, |small: |login screens: |controller link|the interface was built|the parts of the windows|mode: |screen \d|window \d+ was closed|front \d|set \d+ Settings\.(Mode|Setup)=|press \d+ |watch: our screen|data \d+ (uistart|zoneid|level)=)|(ERROR|WARNING|IMPORTANT): (?!.*SwlPad\w* - ).*(SwlPad|Modules\.b?xml|\.swf)|FlowControl - |(ERROR|IMPORTANT|FATAL): (Net|BassiNet[\w.]*) '

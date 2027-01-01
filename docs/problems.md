@@ -3,7 +3,8 @@
 | What you see | What helps |
 |---|---|
 | The controller does nothing | Is Steam Input off (on a Steam Deck: on, with a "Gamepad" layout)? Is the DualSense connected by USB? `swlpad.log` in the game's folder says which controller was found |
-| The controller does nothing in Funcom's launcher | `swlpad_launcher.log` in the game's folder says why. `Launcher=0` in `swlpad.ini` switches this part off |
+| The controller does nothing in Funcom's launcher | `swlpad_launcher.log` in the game's folder says why, also when our part was not loaded at all. `Launcher=0` in `swlpad.ini` switches this part off |
+| Our panel is gone from the launcher | If the launcher crashes, stands still or gets slow in our part, the next start goes without us, and after the second time our part stays out until there is another version. Our game part says so once, at the top of the screen. `/padlauncher` in the game's chat lets it in again |
 | No hotbar or menus, but the controller moves you | Restart the game completely once; a new part of the UI is only read at the start |
 | The game stutters badly | On Linux the install line with `directx` at its end, or `./install-directx.sh` in this repository: Proton's own shader compiler cannot build this game's shaders |
 | Very slow on a computer with two graphics chips | Make the game use the fast one. Launch options for NVIDIA: `DRI_PRIME=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json prime-run %command%` |
@@ -21,7 +22,7 @@ Reports name what they think they have found. A code is a hint and no proof. Not
 
 | Code | What it means | What helps |
 |---|---|---|
-| SWL-101 | Our part for the launcher is missing or was not loaded. | Install again with the same line. If a virus scanner has taken the file, its history says so |
+| SWL-101 | Our part for the launcher is missing or was not loaded. | `swlpad_launcher.log` says which. If it was left out after bad starts: `/padlauncher` in the game's chat. Otherwise install again with the same line. If a virus scanner has taken the file, its history says so |
 | SWL-102 | This is another version of the launcher than the one we know, so our part does nothing there. | Nothing to do: it comes back with a version of ours that knows this launcher |
 | SWL-103 | The launcher stopped drawing or stopped answering. | Close the launcher and open it again. If it stays, `Launcher=0` in `swlpad.ini` |
 | SWL-104 | Clicks in the launcher land beside what was clicked, probably because of the scaling of Windows. | `Launcher=0` in `swlpad.ini`, and please a report |

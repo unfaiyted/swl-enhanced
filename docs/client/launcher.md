@@ -54,6 +54,23 @@ Start sets a mark and closes the window (0x44B180). Then the loop ends, and only
 
 If the DirectX 11 program cannot be started, it tries the other one.
 
+## The guard
+
+Our part runs in somebody else's program, and a fault of ours would come back at every start. So each start leaves a note (the box `swlpad/logs/launcher-0.box`, [logging.md](../logging.md)), and the loader decides with that of the start before (`src/guard.h`, no Windows in it, tried start by start in `test/guard_test.cpp`; with the real loader in `test/guard.sh`):
+
+| The start before, with the same `swlpad_launcher.dll` | This start |
+|---|---|
+| ended in its own way, or is still open | with us |
+| crashed or was ended from outside before it had run well for 20 seconds, or later while its window was in our part | without us |
+| our part let go by itself, because the window stood in it or it was slow | without us |
+| was without us, after one bad start | with us again |
+| was without us, after two bad starts in a row | without us, until there is another version, or `/padlauncher` in the game |
+
+- **While it runs** the controller's thread looks at the launcher's. More than 2 seconds at the same place in our part, or five pictures within 10 seconds for which our part needed more than 50 ms each, and it lets go of everything as at the end. Pictures do not count while the whole computer was late, and neither does sleep. A launcher that stands in its own code is only noted in the log: letting go would not help.
+- **Closing it is never a bad start,** however soon. Ending it with the Task Manager or switching the computer off within the first 20 seconds does look like a crash; that costs one start without our panel, and a good one clears the count.
+- **The launcher's thread never waits for us.** It writes no file and starts no program: lines of the log and the work of our buttons go into memory, and a thread of ours does them. What it holds is a lock for copying one line.
+- After the second bad start the core says so once in the game, as the launcher has nothing of ours that could.
+
 ## Steam
 
 - The overlay draws where a program presents its picture. The launcher never does, so no overlay is to be expected over it. LIKELY
@@ -69,6 +86,7 @@ If the DirectX 11 program cannot be started, it tries the other one.
 | `src/launch.h` | which button is chosen, and when a press is given on. No Windows calls, so the tests run the same code |
 | `src/launchdraw.h` | the frame and our panel |
 | `src/launcherknown.h` | the one version of the launcher it was made for: addresses, bytes |
+| `src/guard.h`, `src/outside.h` | whether our part is loaded at all; what the player is told in the game |
 | `src/launcher.cpp` | the two entries, reading the Flash, the controller's thread, message boxes, the log `swlpad_launcher.log` |
 | `src/xpad.h` | finding XInput, shared with the core; the DualSense is read by `hidpad.h` and `dualsense.h` as they are |
 

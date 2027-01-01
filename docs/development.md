@@ -20,6 +20,7 @@ All are invisible and never touch the desktop's focus or pointer.
 |---|---|
 | `./build.sh test` | parsing, layers, tap/hold, bridge commands (native, with sanitizers) |
 | `test/release/linux.sh`, `test/release/windows.ps1` | the installers of a release, in an invented game folder, see [release.md](release.md) |
+| `test/guard.sh` | our part of the launcher crashes, stands still or is slow: does the launcher go on, and is the next start without us? |
 | `test/clock.sh` | the game, the launcher and the updater on computers that seem to have been on for 30 and 47 days, and while the clock turns around (`test/uptime.sh` runs any command that way). Times are only compared through `src/due.h`, and `test/clocks.py` looks that nobody does it by hand |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |

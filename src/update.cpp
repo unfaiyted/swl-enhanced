@@ -30,6 +30,8 @@ static bool wine() { HMODULE n = GetModuleHandleA("ntdll.dll"); return n && GetP
 static std::wstring wide(const std::string& s) { std::wstring r(s.size() + 1, 0); r.resize(MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &r[0], (int)r.size())); return r; }
 static void logf_(const char* f, ...) { if (!g_log) return; va_list a; va_start(a, f); vfprintf(g_log, f, a); va_end(a); fputc('\n', g_log); fflush(g_log); }
 static void say(const std::wstring& t) { logf_("%ls", t.c_str()); SendMessageW(g_wnd, SAY, 0, (LPARAM)t.c_str()); }
+static DWORD g_begunAt; static void over() { logf_("code %d, after %lu s", g_code, (GetTickCount() - g_begunAt) / 1000); logf_("end"); }
+static void keepLogs() { const fs::path d = g_game / "swlpad" / "logs"; CreateDirectoryW(d.c_str(), 0); for (int i = 3; i > 0; i--) MoveFileExW((i > 1 ? d / ("update-" + std::to_string(i - 1) + ".log") : g_game / "swlpad" / "update.log").c_str(), (d / ("update-" + std::to_string(i) + ".log")).c_str(), MOVEFILE_REPLACE_EXISTING); } // those of the last three times: one that did not work is looked at only after the next
 static void step(int percent) { PostMessageW(g_wnd, STEP, percent, 0); }
 static void check() { if (g_fixed) return; if (g_stop) throw Fail{L"Stopped.", false, updater::LATER}; if (g_auto && WaitForSingleObject(g_launcher, 0) != WAIT_TIMEOUT) throw Fail{L"The launcher was closed before the update was ready. It is tried again the next time.", false, updater::LATER}; }
 
@@ -161,7 +163,7 @@ static DWORD WINAPI worker(void*) {
     std::wstring end; bool line = false; auto failed = [&](const std::wstring& why, bool l) { g_code = updater::FAILED; if (g_changed) g_undone = back() && !g_lost; else if (!interrupted()) wipe(); g_fixed = false; line = l; // a plan that is still there is needed the next time
         end = why + (!g_undone ? L"\n\nNot everything could be put back. Close the game and everything of it, then start this program again: it settles that first." : interrupted() ? L"\n\nAn update that was stopped half way before is still not finished, and the mod may not work until it is. Start this program again for that." : g_changed || g_restored ? L"\n\nThe version you had is back, and everything is as it was." : L"\n\nNothing was changed.") + (g_waits && g_undone ? L" Start the game from Steam as always." : L""); };
     try { end = work(); } catch (const Fail& f) { failed(f.text, f.line); g_code = f.code; } catch (const Broken& e) { failed(L"It did not work: " + wide(e.what()) + L".", true); } catch (const std::bad_alloc&) { failed(L"There is not enough memory.", true); } catch (const std::exception& e) { failed(L"It did not work: something in the files is not as expected.", true); }
-    g_fixed = false; if (end.empty()) { logf_("end"); PostMessageW(g_wnd, LEAVE, 0, 0); } else { say(end); logf_("end"); PostMessageW(g_wnd, g_auto ? LEAVE : DONE, line, 0); } return 0;
+    g_fixed = false; if (end.empty()) { over(); PostMessageW(g_wnd, LEAVE, 0, 0); } else { say(end); over(); PostMessageW(g_wnd, g_auto ? LEAVE : DONE, line, 0); } return 0;
 }
 
 // ---------- the window ----------
@@ -211,7 +213,7 @@ int WINAPI wWinMain(HINSTANCE me, HINSTANCE, LPWSTR args, int) {
     { fs::path old = g_self; old.replace_extension(".old"); DeleteFileW(old.c_str()); }
     if (g_now || g_auto) { HANDLE began = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-began"); g_ready = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-ready"); g_go_ = g_auto ? OpenEventA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-go") : 0; if (!began || !g_ready || (g_auto && !g_go_)) return 1; /* the launcher has given up waiting and said so */ g_launcher = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)_wtoi(args + (g_auto ? 5 : 4))); if (g_auto && !g_launcher) return 1; SetEvent(began); CloseHandle(began); }
     if (g_auto) SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
-    if (there(g_game / "swlpad")) g_log = _wfopen((g_game / "swlpad" / "update.log").c_str(), L"w"); { char id[run::ID]; run::take(id); run::head(g_log, (g_game / "swlpad.version").c_str(), id, "update"); }
+    g_begunAt = GetTickCount(); if (there(g_game / "swlpad")) keepLogs(), g_log = _wfopen((g_game / "swlpad" / "update.log").c_str(), L"w"); { char id[run::ID]; run::take(id); run::head(g_log, (g_game / "swlpad.version").c_str(), id, "update"); logf_(g_auto ? "started by the launcher, by itself" : g_now ? "started by the launcher, after a click" : "started by hand"); }
 #ifdef STANDIN
     { char r[32]; if (GetEnvironmentVariableA("FAKE_ROOM", r, sizeof r)) gameparts::room = atoll(r); }
 #endif

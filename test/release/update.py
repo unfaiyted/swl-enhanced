@@ -12,7 +12,7 @@ p = lambda n: os.path.join(G, *n.split('/')); read = lambda n: open(p(n), 'rb').
 def write(n, d): os.makedirs(os.path.dirname(p(n)), exist_ok=True); open(p(n), 'wb').write(d)
 log = lambda: (read('swlpad/update.log') or b'').decode('utf-8', 'replace').replace('\r', '')
 OURS = 'swlpad/update.log', 'swlpad/swlpad_update.old', 'said.txt'
-def state(): return {os.path.relpath(os.path.join(d, f), G).replace(os.sep, '/'): hashlib.sha256(open(os.path.join(d, f), 'rb').read()).hexdigest() for d, _, n in os.walk(G) for f in n if os.path.relpath(os.path.join(d, f), G).replace(os.sep, '/') not in OURS}
+def state(): return {os.path.relpath(os.path.join(d, f), G).replace(os.sep, '/'): hashlib.sha256(open(os.path.join(d, f), 'rb').read()).hexdigest() for d, _, n in os.walk(G) for f in n if os.path.relpath(os.path.join(d, f), G).replace(os.sep, '/') not in OURS and not f.startswith('update-')}
 def differ(a, b): return ', '.join(sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))[:8])
 def publish(v, word): shutil.rmtree(os.path.join(at, v), ignore_errors=True); subprocess.run([sys.executable, '-I', here + '/again.py', zipf, v, at, word], check=True)
 server = subprocess.Popen([sys.executable, '-I', here + '/server.py', at, T + '/log'])

@@ -11,11 +11,11 @@ ST=$T/swlpad/started.txt; play() { fresh; mkdir -p "$T/swlpad"; [ -z "$1" ] || t
 play old "" 4000; ck "without start by itself the game notes nothing, and an old note goes" '[ ! -e $ST ]'; play "" 1 5000; ck "with it: a game that ended within a minute has left its note" '[ -e $ST ]'; play "" 1 68000; ck "one that ran longer has not" '[ ! -e $ST ] && grep -q "^frames " $O'
 # --- whatever is wrong with it, the launcher runs to its end
 cp "$T/fakelauncher.exe" "$T/ClientPatcher.exe"; run() { FAKE_MS=${ms:-2500} FAKE_PAD=f FAKE_EXE=ClientPatcher.exe ./test/headless.sh > /dev/null; }; whole='grep -q "time is up" $O && grep -q "^frames [1-9][0-9]" $O'; nothing="$whole"' && ! grep -qE "entries taken|click|something" $O'
-fresh; echo "1000 0 0" > "$T/pad.txt"; run; ck "without the DLL" "$nothing"
-fresh; head -c 60000 "$T/launcher_standin.dll" > "$LD"; run; ck "half a DLL" "$nothing && [ ! -e \$LL ]"
+fresh; echo "1000 0 0" > "$T/pad.txt"; run; ck "without the DLL, and the log says so" "$nothing && grep -q 'our part is not loaded: swlpad_launcher.dll is not there' \$LL"
+fresh; head -c 60000 "$T/launcher_standin.dll" > "$LD"; run; ck "half a DLL, and the log says so" "$nothing && grep -q 'Windows refuses swlpad_launcher.dll' \$LL && head -1 \$LL | grep -q '^== run .*, launcher,'"
 fresh; echo "not a program" > "$LD"; run; ck "something else under its name" "$nothing"
-fresh; cp "$T/xinput1_4.dll" "$LD"; run; ck "another DLL under its name" "$nothing"
-fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^\[Settings\]/[Settings]\nLauncher=0/' "$T/swlpad.ini"; run; ck "Launcher=0" "$nothing && [ ! -e \$LL ]"
+fresh; cp "$T/xinput1_4.dll" "$LD"; run; ck "another DLL under its name" "$nothing && grep -q 'another file than ours' \$LL"
+fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^\[Settings\]/[Settings]\nLauncher=0/' "$T/swlpad.ini"; run; ck "Launcher=0" "$nothing && grep -q 'as Launcher=0 in swlpad.ini says' \$LL && ! grep -q ready \$LL"
 fresh; cp "$T/launcher_standin.dll" "$LD"; run; L=$T/swlpad/logs; tools/swlbox.py $L/launcher-0.box > $T/box.txt; ck "a box of its own, closed, with the steps, and none of the game's" '[ ! -e $L/0.box ] && grep -q "^closed," $T/box.txt && grep -q "our part for the launcher" $T/box.txt && grep -q "buttons were found" $T/box.txt && head -1 $LL | grep -qE "^== run $(sed -n "1s/.*start \([0-9-]*\),.*/\1/p" $T/box.txt), launcher, version .* days"'
 run; ck "the next start keeps the log and the box of this one" '[ -s $L/launcher-1.box ] && grep -q "^== run .*, launcher," $L/launcher-1.log && [ "$(head -1 $L/launcher-1.log)" != "$(head -1 $LL)" ]'
 fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^Mode=.*//; s/^\[Settings\]/[Settings]\nMode=2/' "$T/swlpad.ini"; echo "1000 0 0" > "$T/pad.txt"; run; ck "the game's own controls: our panel, but no controller" "$whole && ! grep -qE 'click|frame around' \$O && grep -q 'our panel is there' \$O && grep -q 'no controller is read' \$LL && ! grep -q 'controller:' \$LL"
