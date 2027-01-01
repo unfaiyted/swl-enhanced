@@ -7,6 +7,11 @@
 - **The Windows installer never leaves a file out.** If its window was closed or the power failed in the wrong moment, a file of the mod could be missing, and with `-Pre` or `-Stable` even your settings. Now each file changes from old to new in one step. Ctrl+C puts everything back, too, and if that does not work the old files are kept and the installer says where.
 
 - **The mouse as in The Secret World: turning the camera no longer changes your target.** You were given a new target as soon as the left button went down on somebody, also if you only wanted to look around. Now a target is chosen, and a target let go, only by a click: a short press without a move, when the button goes up. A button held for longer uses nothing, either.
+- **There windows close when you walk away from what opened them,** as a talk does: loot, keypads, computers, looking at somebody, and the small menus. The loot stays in its bag on the ground. What you open with a key, such as your bags, stays open.
+- **There the click that brings the game back to the front does nothing else.** It used the door behind your pointer, or let your target go.
+- **Our hotbars with mouse and keyboard:** two quick presses both count, also of Tab; Tab goes on from the one you clicked, not from the one before; a click into the gap between two slots no longer goes to the world behind it; a key that you held while another window was in front does not use the game's own ability; and as soon as a text field has the keyboard, your keys are letters.
+- **Our part in the game presses keys only after you have pressed something.** Our windows ask it for that with a line in the game's log, and another addon for the game could have written such a line, too. Each of your presses now allows one.
+- **Following somebody ends when nobody can say any more whether you are in a fight,** for instance because the interface is being loaded again.
 
 ## 0.1.0-pre.11, 2027-01-01
 

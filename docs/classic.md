@@ -12,7 +12,8 @@ PROVEN: run as the client's own code in a copy of the client, or by our tests. L
 - Abilities and the dodge work without the reticle, and go to the chosen target. An enemy behind you stays chosen but is not hit, see below
 - A and D turn you, and step aside while the right button is held (`ClassicTurn`)
 - Tab goes through the enemies and then, while you do not fight, through people and players near you, see [targeting.md](targeting.md)
-- A talk ends when you walk away from where you stood (0.7 m), as in the game
+- What belongs to a place closes when you walk away from it (0.7 m), as in the game: a talk, loot, a keypad, a computer, looking at somebody, and the small menu of a player or of the group. Loot stays in its bag on the ground. A code you had half typed is gone. What you have opened with a key, such as your bags, stays
+- The click that brings the game back to the front does nothing in the world, nor does one within 0.3 s after it. The camera may already turn
 - Back: the same switch, `/padmode mouse` (hotbars stay), or `/padmode game` (everything). The next step, or Alt, then brings the reticle back
 
 | `[Style1]` | At first | |
@@ -164,7 +165,15 @@ What we do: at 0x53296C and 0x53285F the client's question is asked as ever. If 
 - PROVEN in the game's own scripts: F opens the talk and locks the window (`DialogueController.SlotOpenMissionWindow`). It closes with the signal `SignalCharacterEnteredReticuleMode` (`DialogueWindow.SlotEnteredReticuleMode`). The character is never held. LIKELY: the signal comes because each newly pressed walking key aims again (0xA2EB69). Here nothing aims, so it never came
 - `ui/SwlPadDeskTalk.as` hears of a talk, and once you have walked 0.7 m from where you stood it calls that function of that window. If you were still running when it opened: 4 m. Turning or jumping does not end it. Nothing is sent by it that the game does not send itself
 - `swlpad.log`: `talk: you walked away (0.8m), so the game's window is closed`
-- The same signal closes the window for loot, keypads, puzzles of a computer, the museum, and looking at somebody. Those still stay open here; they have their own button to close
+- The same signal closes the windows for loot, keypads, the puzzle of a computer, looking at somebody, and the small menus. `ui/SwlPadDeskAway.as` calls the function each of them has for it (`CloseLootbag`, `CloseButtonHandler`, `SlotCharacterEnteredReticuleMode`, `Close`, `CloseSelf` and `RemoveMenu`), at the same distance as for a talk. It looks at these few places six times a second, and asks where you are only while one of them is open. On something that moves you along, such as a tram, they close as well
+- **The museum is left out**, and so are the questions of a shop: what closes those also begins to aim, which would take the pointer away. They have their own button
+- `swlpad.log`: `away: you walked away (0.9m), so the game's window for loot was told to close`
+
+## Coming back from another window
+
+- PROVEN with our stand-in, LIKELY for the client (it has no answer of its own to `WM_MOUSEACTIVATE`): Windows brings the game to the front and lets the same click through. So a click meant for the window used a door, or let the target go
+- `src/classic.h` notes since when the game is in front. A press before that, or up to 0.3 s after, keeps nobody, uses nothing and lets nobody go; the client still turns its camera. In the log: `classic: this click brought the game to the front, and did nothing else`
+- A key that was held meanwhile goes on repeating without a new press. If it belongs to a slot, to Tab or to the game's bar that is out of sight, those repeats are kept from the game (`KeyMap::down` in `src/keymap.h`). It counts again once it is let go and pressed
 
 ## Open
 
@@ -173,6 +182,6 @@ What we do: at 0x53296C and 0x53285F the client's question is asked as ever. If 
 - How fast you turn while standing, and whether it looks right to others
 - Tested outside the game only with a stand-in for the client's modes (`test/classicmouse.sh`), which turns the character only where the client does, and with the client's own code for turning (`test/wine.sh findchat`): both buttons, a short right click, drags that end over a window, a quick jerk, a button whose end is missed
 - An ability with a circle on the ground: does the left click set it down, and is the pointer there afterwards?
-- Loot, keypads, computers: the game closes them when it aims again, which never happens here. Should they close when you walk away, as a talk does?
+- Do loot, keypads, computers, looking at somebody and the small menus close when you walk away, and is the next bag open again at once when you come back to it?
 - Mounts and vehicles, cutscenes, two screens: nothing was changed for them
 - A left click may now move as far as a short right click. Is that enough, and does it ever use something at the end of a small turn of the camera?
