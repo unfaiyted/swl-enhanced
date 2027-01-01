@@ -369,7 +369,7 @@ function Install-Mod {
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad.ini.bak', 'swlpad.ini.bak.new', 'swlpad.ini.new', 'swlpad.ini.damaged', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'SwlPadDesk.swf', 'SwlPadMove.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'marks.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $names = @('follow', 'looks', 'notes', 'perf', 'rumble', 'sprint', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay

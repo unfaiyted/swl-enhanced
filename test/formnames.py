@@ -93,8 +93,11 @@ addons/scenes/addon.cpp: kind(x.f.type)
 src/classic.h: what
 src/classic.h: with
 src/core.cpp: busy
-src/core.cpp: c[i].key
-src/core.cpp: c[i].sec
+src/store.h: c.key
+src/store.h: c.sec
+src/store.h: name
+src/store.h: plaintext::said(s)
+src/store.h: said
 src/core.cpp: menu.why
 src/core.cpp: pad::kGame[pad::nameOf(b) - 1].id
 src/core.cpp: typing::g_why

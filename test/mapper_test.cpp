@@ -24,6 +24,7 @@
 #include "../src/click.h"
 #include "../addons/follow/follow.h"
 #include "../addons/stage/photo.h"
+#include "../src/plaintext.h"
 #include <string>
 #include <vector>
 #include <stdarg.h>
@@ -590,5 +591,24 @@ int main(int, char** a) {
       ok("commands on a slot: their words", vkFromName("CMDMARK") == CMDMARK && vkFromName("CMDPERF") == CMDPERF && vkFromName("CMDCOST") == CMDCOST && vkFromName("CMDSPRINT") == CMDSPRINT && vkFromName("CMDFOLLOW") == CMDFOLLOW);
       { Pause p; ok("commands: a second press too soon does nothing, each for itself", p.may(0, 5) && !p.may(0, 2900) && p.may(1, 2900) && !p.may(0, 3004) && p.may(0, 3005) && !p.may(1, 12899) && p.may(1, 12900) && p.may(2, 0xFFFFFF00u) && !p.may(2, 0x100) && p.may(2, 0x2000)); }
       { Pause p; const int S = Pause::SPRINT, F = Pause::FOLLOWS; ok("commands: off never waits, on does, also after an off", p.may(S, 100) && !p.may(S, 200) && p.may(S, 300, true) && p.may(S, 310, true) && !p.may(S, 2309) && p.may(S, 2310)); ok("commands: sprint and follow rest each for itself", p.may(F, 2311) && !p.may(F, 2400) && p.may(F, 2400, true)); }
+    { // the text of swlpad.ini, src/plaintext.h
+      using namespace plaintext; auto wide = [](const char* s, bool big = false) { std::string o = big ? "\xFE\xFF" : "\xFF\xFE"; for (; *s; s++) { if (big) o += '\0'; o += *s; if (!big) o += '\0'; } return o; };
+      std::string a = "[Settings]\r\nMode=1\r\n", b = wide(a.c_str()), c = wide(a.c_str(), true); ok("ini: saved as Unicode it is the same text", clean(b) == GOOD && b == a && clean(c) == GOOD && c == a);
+      std::string u = std::string("\xFF\xFE", 2) + std::string("\xFC\x00\x3D\xD8\x00\xDE\xAC\x20", 8); ok("ini: with letters of all lengths", clean(u) == GOOD && u == "\xC3\xBC\xF0\x9F\x98\x80\xE2\x82\xAC");
+      std::string z(200, '\0'), m = a + std::string(3, '\0'), e, n = " \r\n\t"; ok("ini: zeros, also only at the end, and nothing at all are no settings", clean(z) == BROKEN && clean(m) == BROKEN && clean(e) == EMPTY && clean(n) == EMPTY); ok("ini: a good one stays as it is", clean(a) == GOOD && a == "[Settings]\r\nMode=1\r\n");
+      Spell s; ok("ini: how long it is wrong, and said once", s.lasts(EMPTY, 1000) == 0 && s.lasts(BROKEN, 1900) == 900 && s.once() && !s.once() && s.lasts(BUSY, 2000) == 0 && s.once() && s.lasts(GOOD, 2100) == 0 && s.lasts(EMPTY, 5000) == 0);
+      auto cut = [](std::string t) { whole(t); return t; }; ok("cut at a length: no half of a letter", cut("ab\xC3") == "ab" && cut("ab\xC3\xBC") == "ab\xC3\xBC" && cut("a\xE2\x82") == "a" && cut("a\xE2\x82\xAC") == "a\xE2\x82\xAC" && cut("\xF0\x9F\x98") == "" && cut("ab") == "ab" && cut("") == ""); }
+    { // what the UI is asked to do, all of it also when two come within a frame
+      Uses u; char v[48]; auto is = [&](const char* w) { u.before(v, sizeof v); char t[48]; unsigned a, b, c; if (sscanf(v, " v=\"%u %u %u\"", &a, &b, &c) != 3 || strlen(v) != 37) return false; snprintf(t, sizeof t, "%u %u %u", a, b, c); return !strcmp(t, w); };
+      ok("uses: nothing yet", is("0 0 0") && !u.count); u.add(8, 100); ok("uses: one", is("0 0 0") && u.last() == 8 && u.count == 1); u.add(4000000000u, 105); u.add(3, 110); u.add(3, 120); ok("uses: the three before, oldest first", is("8 4000000000 3") && u.last() == 3 && u.count == 4); u.add(5, 130); ok("uses: the oldest goes", is("4000000000 3 3")); u.add(6, 1115); ok("uses: what is older than a second is gone", is("0 3 5"));
+      Menu m; char s[460], o[540]; writeState(s, 460, 0, m, 1); u.before(v, sizeof v); int n = numbered(o, 540, s, 7, v); ok("uses: told to the UI, and the rest stays", n < 540 && strstr(o, "<S s=\"0000000007\" v=\"0000000000 0000000003 0000000005\" t=\"0\"")); }
+    { // closed for good: the UI hears of it, as something may lie under a question
+      Menu u; u.show(0, 12); u.setDeep(u.id, 1); u.update(0, 0, 0, 10); u.update(1u << 4, 0, 0, 20); ok("Options closes, and says so", !u.open && u.last[7] == 98 && u.count == 1); u.update(0, 0, 0, 30); u.show(0, 1); u.update(0, 0, 0, 400); u.update(1u << 13, 0, 0, 800); ok("Circle on the first page closes as ever", !u.open && u.count == 1);
+      u.update(0, 0, 0, 810); u.show(0, 1); u.setDeep(u.id, 1); u.update(0, 0, 0, 1200); bool open = true; for (unsigned t = 1210; t < 2200 && open; t += 10) { u.update(1u << 13, 0, 0, t); if (u.asked) u.answer(u.id, u.asked); open = u.open; } ok("a held Circle closes, and says so", !u.open && u.last[7] == 98); u.update(0, 0, 0, 2300);
+      unsigned n = u.count; u.show(0, Menu::WRITING); u.update(0, 0, 0, 2310); u.update(1u << 4, 0, 0, 2320); ok("the on-screen keyboard is only left", !u.open && u.count == n); }
+    { // what is held when the controller or the game comes back
+      Asleep a; ok("held: nothing asleep", a.pass(5) == 5); a.all(); ok("held when it comes back: nothing, until it is let go of", a.pass(5) == 0 && a.pass(5) == 0 && a.pass(4) == 0 && a.pass(5) == 1 && a.pass(0) == 0 && a.pass(4) == 4); a.all(); ok("one that hangs holds up no other", a.pass(1) == 0 && a.pass(3) == 2);
+      a.all(); ok("a DualSense that has not spoken yet has nothing pressed, and that is no letting go", a.pass(0, false) == 0 && a.pass(8) == 0 && a.pass(0) == 0 && a.pass(8) == 8);
+      ds::Silence s; uint8_t full[2] = {0x31}, brief[2] = {1}; ok("silence: none before it has spoken", !s.is(5000)); s.heard(full, true, 1000); ok("silence over Bluetooth: gone after half a second", !s.is(1500) && s.is(1501)); s.heard(full, true, 9000); ok("silence: over with the next report", !s.is(9100)); s.heard(brief, true, 9200); ok("silence: the short reports come only when something changes", !s.is(20000)); s.heard(brief, false, 9200); ok("silence: never by cable", !s.is(20000)); s.heard(full, true, 0xFFFFFF00u); ok("silence: when the clock begins anew", !s.is(0x50) && s.is(0x200)); }
     printf("%d checks, %d failed\n", checks, fails); return fails != 0;
 }

@@ -5,12 +5,12 @@
 #include <hidsdi.h>
 #include "dualsense.h"
 class HidPad {
-    HANDLE h = INVALID_HANDLE_VALUE; OVERLAPPED ov = {}; BYTE buf[128]; DWORD len = 0; bool pending = false, bt = false, got = false; ds::State st = {};
+    HANDLE h = INVALID_HANDLE_VALUE; OVERLAPPED ov = {}; BYTE buf[128]; DWORD len = 0; bool pending = false, bt = false, got = false; ds::State st = {}; ds::Silence still;
     OVERLAPPED wo = {}; BYTE out[1024]; DWORD outLen = 0; bool writing = false, writable = false, newer = false; BYTE count = 0; // rumble, the only thing we ever send
     static void again(OVERLAPPED& o) { HANDLE e = o.hEvent; o = {}; o.hEvent = e; ResetEvent(e); }
-    void take(DWORD n) { if (ds::parse(buf, n, bt, &st)) got = true; }
+    void take(DWORD n) { if (ds::parse(buf, n, bt, &st)) { got = true; still.heard(buf, bt, GetTickCount()); } }
 public:
-    void close() { if (h != INVALID_HANDLE_VALUE) { CancelIo(h); DWORD n; if (pending) GetOverlappedResult(h, &ov, &n, TRUE); if (writing) GetOverlappedResult(h, &wo, &n, TRUE); CloseHandle(h); } h = INVALID_HANDLE_VALUE; pending = got = writing = writable = false; st = {}; }
+    void close() { if (h != INVALID_HANDLE_VALUE) { CancelIo(h); DWORD n; if (pending) GetOverlappedResult(h, &ov, &n, TRUE); if (writing) GetOverlappedResult(h, &wo, &n, TRUE); CloseHandle(h); } h = INVALID_HANDLE_VALUE; pending = got = writing = writable = false; st = {}; still = {}; }
     bool open(void (*log)(const char*, ...)) {
         GUID g; HidD_GetHidGuid(&g);
         HDEVINFO set = SetupDiGetClassDevsA(&g, 0, 0, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE); if (set == INVALID_HANDLE_VALUE) return false;
@@ -51,9 +51,10 @@ public:
             else if (GetLastError() == ERROR_IO_INCOMPLETE) break;
             else { pending = false; close(); return false; }
         }
-        *out = st; return true;
+        *out = quiet() ? ds::State{} : st; return true; // after all that was waiting has been read, so a pause of our own is not taken for one of the controller
     }
     bool live() const { return got; }
+    bool quiet() const { return still.is(GetTickCount()); }
     bool canRumble() const { return isOpen() && writable; }
     // Never waits. 1: on its way, 0: the last one is not through yet, -1: refused.
     int rumble(BYTE low, BYTE high) {

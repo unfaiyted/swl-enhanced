@@ -26,6 +26,8 @@ inline bool parse(const uint8_t* r, unsigned n, bool bluetooth, State* s) {
     s->lx = axis(a[0] - 128); s->ly = axis(128 - a[1]); s->rx = axis(a[2] - 128); s->ry = axis(128 - a[3]);
     return true;
 }
+// Over Bluetooth a controller that was carried away or ran empty says nothing for seconds before the system gives it up, and what it said last, a stick pushed forward, would go on. The full reports come all the time, so half a second without one means that nobody is there. By cable the system says so at once, and the short reports of Bluetooth come only when something changes.
+struct Silence { enum { AFTER = 500 }; bool full = false; uint32_t at = 0; void heard(const uint8_t* r, bool bluetooth, uint32_t now) { at = now; full = bluetooth && r[0] == 0x31; } bool is(uint32_t now) const { return full && now - at > AFTER && now - at < 0x80000000u; } };
 // Which way of playing the motors the controller knows, from its feature report 0x20 (64 bytes, its number first): the version of its firmware, two bytes at 44. SDL's limit, the stricter of the two in use; the Edge always knows it.
 enum { VERSION = 0x20, VERSION_LEN = 64 };
 inline unsigned version(const uint8_t* r) { return r[0] == VERSION ? r[44] | r[45] << 8 : 0; }
