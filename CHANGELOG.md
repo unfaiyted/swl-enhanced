@@ -2,6 +2,9 @@
 
 ## Not released
 
+- **The mouse as in The Secret World: clicks find who is under the pointer.** They never found anybody: in Legends the game looks under its pointer only for the people who make it. Now a click chooses, talks, opens and picks up, and an enemy or a player is only chosen. Each of the first 30 clicks writes a line into `swlpad.log` that says why, if it still finds nobody. Not tried in the game yet
+- **There a talk ends when you walk away,** as in the normal game. Before, the window of somebody with a mission stayed open wherever you went. Not tried in the game yet
+- **There Tab reaches people and players, too:** first the enemies, then the nearest of the others. In a fight and in PvP enemies only. Not tried in the game yet
 
 ## 0.1.0-pre.10, 2026-12-31
 
