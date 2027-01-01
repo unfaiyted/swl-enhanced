@@ -2,7 +2,7 @@
 // put() and size() show it at once; done() then writes it down, once for a whole drag.
 import com.GameInterface.DistributedValue;
 class SwlPadMovePart {
-    static var SIZES:Object = {PvPMiniScoreboard:[300, 54], TargetInfo:[260, 60], SignupNotifications:[44, 44], AnimaWheelLink:[44, 44], Minimap:[215, 215]}; // about how large those are that are not there now
+    static var SIZES:Object = {TargetInfo:[260, 60], SignupNotifications:[44, 44], AnimaWheelLink:[44, 44], Minimap:[215, 215]}; // about how large those are that are not there now; more in SwlPadPlaces.RARE
     var host:Object; var kind:String; var p:Array; var q:Array; var n:Number; var id:Number; var name:String; var seen:Boolean; var asked:Boolean; var grew:Boolean; // host: the small UI (SwlPadSmall), in a clip of its own; asked: chosen from the list of what is not there now; kind: "game", "map", "bar", "dodge", "button" or "text"; p: the row of SwlPadPlaces; q: that of SwlPadMessages; n: which hotbar; id: for the names of its clips; seen: is it on the screen now?
     var a:Object; var box:MovieClip; var tag:MovieClip; var drawn:String; var wide:Number; var high:Number; var dx:Number; var dy:Number; var spot:Object; var room:Number; // for SwlPadMove: the area, its frame, its name with its size and where it stands, and as what it was drawn
     function SwlPadMovePart(h:Object, k:String, label:String) { host = h; kind = k; name = label; seen = true; }
@@ -23,14 +23,14 @@ class SwlPadMovePart {
     function area():Object {
         if (kind == "bar") { var r:Object = row(); var w:Number = r.width_() * r.k / 2; var h:Number = r.tall() / 2; return {xMin:r.x - w, xMax:r.x + w, yMin:r.y - h, yMax:r.y + h}; } if (kind == "dodge") return host.dodge.area(); if (kind == "button") return host.button.area(); if (kind == "map") return SwlPadPlaces.area(p); if (kind == "text") { var l:Object = host.texts.live(q); return l == undefined ? host.texts.area(q) : l; }
         var b:Object = extent(); if (b != undefined) return b;
-        var o:Object = pos(); var s:Array = SIZES[p[2]]; if (s == undefined) s = [200, 40]; var k:Number = SwlPadPlaces.num("GUIResolutionScale", 1) * scale() / 100; return {xMin:o.x, xMax:o.x + s[0] * k, yMin:o.y, yMax:o.y + s[1] * k};
+        if (SwlPadPlaces.RARE[p[2]] != undefined) return SwlPadPlaces.stand(p); var o:Object = pos(); var s:Array = SIZES[p[2]]; if (s == undefined) s = [200, 40]; var k:Number = SwlPadPlaces.num("GUIResolutionScale", 1) * scale() / 100; return {xMin:o.x, xMax:o.x + s[0] * k, yMin:o.y, yMax:o.y + s[1] * k};
     }
     function extent():Object { // of a display of the game: what the game itself takes for it, if it says so, as a display holds more than one sees. undefined: there is nothing of it now
         var e:MovieClip = module().m_EditModeMask; var b:Object = e._visible && e._width > 4 ? e.getBounds(_root) : SwlPadPlaces.area(p); return b.xMax - b.xMin > 4 && b.yMax - b.yMin > 4 && b.xMin < 100000 ? b : undefined;
     }
     function pos():Object { // its own point: whatever it is moved by, this moves by as much
         if (kind == "bar") return {x:row().x, y:row().y}; if (kind == "dodge") return {x:host.dodge.mc._x, y:host.dodge.mc._y}; if (kind == "button") return {x:host.button.mc._x, y:host.button.mc._y}; if (kind == "text") return {x:host.texts.get(q[0], "X"), y:host.texts.get(q[0], "Y")}; if (kind == "map") return {x:-SwlPadPlaces.num("MinimapRightOffset", 0), y:SwlPadPlaces.num("MinimapTopOffset", 25)};
-        var m:MovieClip = module(); if (m != undefined) return {x:m._x, y:m._y}; var v:Object = Stage["visibleRect"]; return {x:v.x + SwlPadPlaces.num(p[2] + "X", v.width / 2 - 150), y:v.y + SwlPadPlaces.num(p[2] + "Y", 30)}; // not loaded now: where the game will put it
+        var m:MovieClip = module(); if (m != undefined) return {x:m._x, y:m._y}; if (SwlPadPlaces.RARE[p[2]] != undefined) { var r:Object = SwlPadPlaces.stand(p); return {x:r.xMin, y:r.yMin}; } var v:Object = Stage["visibleRect"]; return {x:v.x + SwlPadPlaces.num(p[2] + "X", v.width / 2 - 150), y:v.y + SwlPadPlaces.num(p[2] + "Y", 30)}; // not loaded now: where the game will put it
     }
     function put(x:Number, y:Number):Void {
         if (kind == "bar") row().put(x, y); else if (kind == "dodge") { host.dodge.auto = false; host.dodge.put(x, y); } else if (kind == "button") host.button.put(x, y); else if (kind == "text") { text("X", x); text("Y", y); shift(); } else if (kind == "map") SwlPadPlaces.map(Math.max(0, y), Math.max(0, -x));
@@ -68,7 +68,7 @@ class SwlPadMovePart {
         for (i = 0; i < K.length; i++) o.push([K[i][0], V[K[i][0]] == undefined ? K[i][1] : V[K[i][0]]]); return o;
     }
     function back(o:Array):Void {
-        var i:Number; if (p != undefined) { for (i = 0; i < o.length; i++) DistributedValue.SetDValue(o[i][0], o[i][1]); if (kind == "map") SwlPadPlaces.map(o[1][1], o[2][1]); else _global.com.Utils.HUDController.Layout(); return; }
+        var i:Number; if (p != undefined) { for (i = 0; i < o.length; i++) DistributedValue.SetDValue(o[i][0], o[i][1]); if (kind == "map") SwlPadPlaces.map(o[1][1], o[2][1]); else SwlPadPlaces.again(p); return; }
         if (kind == "bar") { for (i = 0; i < o.length; i++) if (desk().values[o[i][0]] != o[i][1]) desk().set(o[i][0], o[i][1]); desk().apply(); return; } for (i = 0; i < o.length; i++) if (kind != "text" || (host.values[o[i][0]] == undefined ? (i == 2 ? "100" : "0") : host.values[o[i][0]]) != o[i][1]) host.change(o[i][0], o[i][1]); if (kind == "text") shift(); if (kind == "button") host.button.place();
     }
 }

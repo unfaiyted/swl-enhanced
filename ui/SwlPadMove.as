@@ -4,7 +4,7 @@
 import com.GameInterface.DistributedValue;
 import com.GameInterface.Game.Character;
 class SwlPadMove {
-    static var inst:SwlPadMove; static var left:Boolean; static var W:Number = 480; static var STEP:Number = 5; static var REACH:Number = 9;
+    static var inst:SwlPadMove; static var left:Boolean; static var W:Number = 620; static var STEP:Number = 5; static var REACH:Number = 9;
     var host:Object; var mc:MovieClip; var ground:MovieClip; var field:MovieClip; var names:MovieClip; var box:MovieClip; var tall:Number; var line:TextField; var parts:Array; var sel:SwlPadMovePart; var held:Object; var past:Array; var due:Number; var before:Array; var ear:Object; var tick:Number; var dirty:Boolean; var over:Boolean; var chips:String; var said:String; var wide:Number; var high:Number; var fights:Boolean; var boxAt:Object; var turned:Array;
     // held: what the pressed button does: {t: the part, how: "move", "size" or "box"}; past: for Undo, a list of [part, what it was] each; due: when the last turn of the wheel is written down; before: what was there before it; boxAt: where the player has put our panel; turned: the step for Undo that the wheel has made last
 

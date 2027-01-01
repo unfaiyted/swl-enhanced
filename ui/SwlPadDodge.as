@@ -8,5 +8,5 @@ class SwlPadDodge extends SwlPadDodgeBar {
     function away():Boolean { return host.frames.open; }
     function every():Boolean { return host.tick % 8 == 5; }
     function say(s:String):Void { SwlPadBar.say(s); }
-    function place():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width / 2 + SwlPadCfg.at("Dodge.X"); mc._y = v.y + v.height + SwlPadCfg.at("Dodge.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Dodge"); }
+    function place():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width / 2 + SwlPadCfg.at("Dodge.X"); mc._y = v.y + v.height + SwlPadCfg.at("Dodge.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Dodge"); SwlPadPlaces.inside(mc, LEFT, -11, W, 22); }
 }

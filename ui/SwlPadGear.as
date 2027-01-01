@@ -38,7 +38,7 @@ class SwlPadGear {
     static function fresh():Void { _global.com.GameInterface.SkillsBase.UpdateAllSkills(); } // the game's sheet asks for fresh values too
     // If the game asks something because of what we just did, its window needs the pad: get out of the way.
     function watchDialogs(v:Boolean):Void { var s:Object = _global.com.GameInterface.DialogIF.SignalShowDialog; if (s == undefined) return; s.Disconnect(onDialog, this); if (v) s.Connect(onDialog, this); }
-    function onDialog():Void { if (!open || host.tick - acted > 90) return; host.showScreen(0); SwlPadCfg.tap("NONE"); }
+    function onDialog():Void { if (SwlPadCfg.num("Settings.OurPrompts") != 0) return; /* then our screen for questions comes over this one and goes back to it */ if (!open || host.tick - acted > 90) return; host.showScreen(0); SwlPadCfg.tap("NONE"); }
 
     // ---- facts about items ----
     static function ldb(cat:String, token, other:String):String { var t:String = _global.com.Utils.LDBFormat.LDBGetText(cat, token); t = SwlPadQuestData.plain(t); return t == "" ? other : t; }

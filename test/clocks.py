@@ -18,7 +18,7 @@ for root in ('src', 'addons'):
             if not f.endswith(('.h', '.cpp')) or p == 'src/due.h': continue
             for i, l in enumerate(open(p, encoding='utf-8', errors='replace'), 1):
                 for what, found in look(l.split(' // ')[0]):
-                    if p == 'src/session.h' and 'GetTickCount64' in found: continue  # when Windows was started
+                    if p in ('src/session.h', 'src/run.h') and 'GetTickCount64' in found: continue  # when Windows was started
                     fail.append(p); print(f'FAIL {p}:{i}: {what}: {found}')
 if not fail: print('ok   the clock is only calculated with in src/due.h')
 sys.exit(bool(fail))

@@ -2,7 +2,8 @@
 # While aiming with a controller, the real mouse is neither moved, nor held, nor heard, and the right stick turns the camera all the same. Nor do its buttons do anything. FreeMouse=0 and IgnoreMouseButtons=0 leave everything to the game.
 cd "$(dirname "$0")/.."; T=build/test; bad=0
 go() { # name, FreeMouse and IgnoreMouseButtons, right stick, button
-    sed "s/^FreeCamera/FreeMouse=$2\nIgnoreMouseButtons=$2\nFreeCamera/" test/test.ini > "$T/swlpad.ini"; echo "${4:-0} 0 $3" > "$T/pad.txt"; FAKE_PAD=front FAKE_DO=aim FAKE_MS=5000 ./test/headless.sh > /dev/null
+    sed "s/^FreeCamera/FreeMouse=$2\nIgnoreMouseButtons=$2\nFreeCamera/" test/test.ini > "$T/swlpad.ini"; echo "0 0 $3" > "$T/pad.txt"; rm -f build/test/swlpad.log; FAKE_PAD=front FAKE_DO=aim FAKE_MS=5000 ./test/headless.sh > /dev/null & local H=$!
+    if [ -n "$4" ]; then until grep -q "game focus: 1" "$T/swlpad.log" 2> /dev/null || ! kill -0 $H 2> /dev/null; do sleep .05; done; sleep .4; echo "$4 0 $3" > "$T/pad.new"; mv "$T/pad.new" "$T/pad.txt"; fi; wait $H # what is held when the controller comes does nothing until it is let go of
     python3 -I - "$T" "$1" <<'P' || bad=1
 import re, sys
 t, n = sys.argv[1:]; o = open(t + '/out.txt').read(); log = open(t + '/swlpad.log').read(); bad = 0

@@ -13,6 +13,10 @@
 - **Not known:** how long the server keeps a character in the world who leaves without waiting.
 - More than three rows on a tab scroll.
 
+## Currencies (`ui/SwlPadWallet.as`, screen 36)
+
+The currencies of the game's own wallet (`GUI.Wallet.WalletWindow`) in its order, then the keys for dungeons, scenarios and lairs, and chests. Limits: `GetTokenCapTweakName(id)` gives the name of a tweak, `GetGameTweak` its value; for the keys as in the group finder (`SwlPadGroupData.keys`). The game's wallet has the line with the limit in its source, but not in use, so whether the client still fills it has to be seen in the game; without one the window only says how much you have. Weekly limits are left out for the same reason. It listens (`SignalTokenAmountChanged`) only while it is open. R3: `wallet_window`.
+
 ## Hotbar (`ui/SwlPadHotbar.as`, screen 34)
 
 On the first page of the main menu. Everything about the cross hotbar is here and nowhere else; Settings and Controller only have an entry that leads to it.

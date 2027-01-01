@@ -122,7 +122,7 @@ class SwlPadLinks {
     static function share(host:SwlPadBar, it:Object):String { // "" or why not. Only the name goes into the bar; the player writes the rest and sends it
         if (!can(it)) return "The game has no link for this."; var s:String = "[" + clean(it.m_Name) + "]"; var keys:Boolean = host.hand && host.log.ours; var W:SwlPadWrite = host.write; if (!keys && W.text.length + s.length + 2 > SwlPadWrite.MAX) return "There is no room for it in your line.";
         remember(s, code(it));
-        if (keys) { SwlPadLog.line("insert", s); return ""; } W.type((W.text == "" || W.text.charAt(W.text.length - 1) == " " ? "" : " ") + s + " "); host.showScreen(14); return "";
+        if (keys) { SwlPadLog.say("insert", s); return ""; } W.type((W.text == "" || W.text.charAt(W.text.length - 1) == " " ? "" : " ") + s + " "); host.showScreen(14); return "";
     }
     static function expand(s:String):String { // a finished line: the names that came from the bags become links, all others stay what they are
         var o:String = ""; var n:Number = 0; for (var i:Number = 0; i < s.length; i++) {

@@ -6,6 +6,10 @@ class SwlPadState {
         if (b.tick % 30 == 11) screen(b); if (a.r != undefined) SwlPadMode.told(b, a.r); if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
         chat(b); b.mouse.told(a.f); if (b.placing.up) b.placing.look(); return true;
     }
+    // Slots of the hotbar that the UI works for: u counts their presses, i is the latest. We look only every other frame, so there may have been more than one since: v has up to three before it, oldest first, 0 for none. Each is done once, in order. A DLL without v: only the latest, as ever
+    static function used(b:SwlPadBar, a:Object, u:Number):Void {
+        var was:Number = b.uses; b.uses = u; if (was == undefined || !(u > was)) return; var l:Array = u - was > 1 && a.v != undefined ? a.v.split(" ") : []; l.push(a.i); for (var i:Number = Math.max(0, l.length - (u - was)); i < l.length; i++) { var id:Number = parseInt(l[i], 10); if (id > 0) b.useItem(id); }
+    }
     static var wide:Number; static var high:Number; static function screen(b:SwlPadBar):Void { // another resolution, or the Deck on a television: everything takes its place, in the sizes that count there
         var v:Object = Stage["visibleRect"]; if (v.width == wide && v.height == high) return; var first:Boolean = wide == undefined; wide = v.width; high = v.height; if (first || SwlPadCfg.values["Settings.Mode"] == undefined) return; if (SwlPadSizes.put(SwlPadCfg.values)) SwlPadCfg.nums = {}; b.applyConfig();
     }
@@ -15,6 +19,6 @@ class SwlPadState {
         for (var v:String in SwlPadCfg.values) { b.applyConfig(); if (b.shown > 0) S[b.shown].redraw(); break; } // with the names in plain texts; not before the settings are there
     }
     static function away(o:Object):Void { for (var k:String in o) if (typeof(o[k]) == "movieclip" && o[k]._name == "swlpadmark") SwlPadHint.repaint(o[k]); }
-    static function hear(b:SwlPadBar, a:Object):Void { if (SwlPadHint.pads(a.b)) pictures(b); kept = {q:parseInt(a.q, 10), h:parseInt(a.h, 10), w:parseInt(a.w, 10), y:parseInt(a.y, 10)}; chat(b); }
+    static function hear(b:SwlPadBar, a:Object):Void { if (SwlPadHint.pads(a.b)) pictures(b); b.map.signs.news = a.mk; kept = {q:parseInt(a.q, 10), h:parseInt(a.h, 10), w:parseInt(a.w, 10), y:parseInt(a.y, 10)}; chat(b); }
     static function chat(b:SwlPadBar):Void { b.log.heard(kept.q); b.log.news(kept.h, kept.w); b.log.typed(kept.y); }
 }

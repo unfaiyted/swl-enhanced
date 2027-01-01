@@ -82,7 +82,6 @@ src/tell.h: l in ""
 src/update.cpp: end
 src/update.cpp: s.c_str()
 src/update.cpp: t.c_str()
-ui/SwlPadWrite.as: text
 # one of our own words from a table
 addons/follow/addon.cpp: y == follow::INPUT ? "you did something" : y == follow::GAME ? "the game ended it" : follow::WORDS[y]
 addons/looks/addon.cpp: falls::WORDS[f.why]
@@ -97,8 +96,11 @@ addons/scenes/addon.cpp: kind(x.f.type)
 src/classic.h: what
 src/classic.h: with
 src/core.cpp: busy
-src/core.cpp: c[i].key
-src/core.cpp: c[i].sec
+src/store.h: c.key
+src/store.h: c.sec
+src/store.h: name
+src/store.h: plaintext::said(s)
+src/store.h: said
 src/core.cpp: menu.why
 src/core.cpp: pad::kGame[pad::nameOf(b) - 1].id
 src/core.cpp: typing::g_why

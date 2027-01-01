@@ -59,7 +59,7 @@ class SwlPadBar {
         screens[30] = new SwlPadInspect(root.createEmptyMovieClip("inspect", 68), this);
         screens[31] = new SwlPadClaim(root.createEmptyMovieClip("claims", 44), this);
         screens[32] = new SwlPadAddons(root.createEmptyMovieClip("addons", 71), this);
-        SwlPadHotbar.add(this); screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
+        SwlPadHotbar.add(this); SwlPadWallet.add(this); screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; screens[SwlPadNotes.SCREEN] = new SwlPadNotes(root.createEmptyMovieClip("notes", 14), this); root.notes.steady = true; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); gains = new SwlPadGains(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); trail = new SwlPadFollow(root.createEmptyMovieClip("follow", 72), this); root.placing.steady = true; readConfig();
         idle = new SwlPadIdle(this); var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
         SwlPadOwn.start(this); later = new SwlPadLater(this, began); arrive = new SwlPadArrive(this);
@@ -67,7 +67,7 @@ class SwlPadBar {
     function mine():Void { gadgets = acts.gadgets; bag = acts.bag; quest = acts.quest; character = acts.character; me = acts.me; } // our windows ask here
     function alive():Void { acts.alive(); character = acts.character; }
     function stop():Void {
-        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
+        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); mouse.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop(); SwlPadRota.stop();
         acts.hear(false); acts.belongings(false); acts.potions(false);
     }
@@ -104,7 +104,7 @@ class SwlPadBar {
     function applyConfig():Void {
         if (SwlPadMode.leaves(this)) return;
         var v:Object = Stage["visibleRect"];
-        bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar");
+        bar._x = v.x + v.width / 2 + SwlPadCfg.at("Bar.X"); bar._y = v.y + v.height + SwlPadCfg.at("Bar.Y"); bar._xscale = bar._yscale = SwlPadCfg.size("Bar"); SwlPadPlaces.inside(bar, -WIDE / 2, -TALL / 2, WIDE, TALL);
         bar._visible = SwlPadCfg.num("Bar.Show") != 0 || editing;
         wake(); hide = []; for (var i:Number = 0; i < 16; i++) assign(slots[i], SwlPadCfg.slot(i)); drawPages();
         for (var h:Number = 0; h < SwlPadCfg.HUD.length; h++) { // only what swlpad.ini mentions; the rest stays as the game has it
@@ -147,13 +147,13 @@ class SwlPadBar {
         if (a.c != cfgId && SwlPadCfg.age > 60) { cfgId = a.c; readConfig(); } // not while a change of ours is still on its way
         chat.news(parseInt(a.o, 10)); SwlPadState.hear(this, a); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
-        if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
-        var esc:Boolean = presses != undefined && n > presses && a.k.substr(14, 2) == "99"; var under:Number = esc && shown == 10 ? screens[10].from : 0; if (n < presses) besides = undefined; // a new core
+        if (u != uses) SwlPadState.used(this, a, u);
+        var end:String = presses != undefined && n > presses ? a.k.substr(14, 2) : ""; var esc:Boolean = end == "99" || end == "98"; var under:Number = esc && shown == 10 ? screens[10].from : 0; if (n < presses) besides = undefined; // a new core
         var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; var e:Number = 0; while (e < echoes.length && echoes[e] != m) e++;
             if (e < echoes.length) { echoes.splice(0, e + 1); if (claim == m) claim = 0; }
             else if (m == 0 && claim > 0 && claim == shown && getTimer() - claimAt < 600) { claim = asked = 0; echoes = []; SwlPadCfg.ask(shown); } // it closed the screen before, and had not heard of this one yet
-            else { echoes = []; claim = 0; told = m; if (SwlPadStage.live) SwlPadStage.show(m); else { m = keys.take(m); if (m >= 0) showScreen(m); } } } if (esc) escaped(under); // screens may also switch among themselves while the DLL keeps the menu open
-        if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k >= SwlPadStage.MARK && k != 99) SwlPadStage.press(k - SwlPadStage.MARK, n - 7 + i); else { SwlPadTouch.press(n - 7 + i); if (k == CIRCLE) goBack(n - 7 + i); else if (k != 99) press(k); } } tellDeep(); }
+            else { echoes = []; claim = 0; told = m; if (SwlPadStage.live) SwlPadStage.show(m); else { m = keys.take(m); if (m >= 0) showScreen(m); } } } if (esc) escaped(under, end == "99"); // screens may also switch among themselves while the DLL keeps the menu open
+        if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k >= SwlPadStage.MARK && k < 98) SwlPadStage.press(k - SwlPadStage.MARK, n - 7 + i); else { SwlPadTouch.press(n - 7 + i); if (k == CIRCLE) goBack(n - 7 + i); else if (k < 98) press(k); } } tellDeep(); }
         presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) { slots[p % 16].push = 1; awake = true; } if (!isNaN(p)) hits = p; mouse.told(a.f); placing.told(a.a == "1"); if (placing.up) placing.look(); SwlPadStage.frame();
     }
 
@@ -164,10 +164,10 @@ class SwlPadBar {
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { while (i + 1 < RING.length && RING[i + 1] > 70 && !screens[RING[i + 1]].has()) i++; /* effects and signs only while there are some */ if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
 
-    // ---- Escape on the keyboard ----
-    // The DLL has closed the screen that had the pad. What waited under a question of the game goes the same way, as with Circle on its first page, and so does the map beside the game.
-    function escaped(under:Number):Void {
-        if (shown != 0) return; for (var i:Number = 1; i < screens.length; i++) { var s:Object = screens[i]; if (s.parked == true || (i == under && (i == 23 || i == 28))) { s.parked = false; s.open = true; s.show(false); } } if (map.open) map.close();
+    // ---- Escape on the keyboard (99), Options or a held Circle (98) ----
+    // The DLL has closed the screen that had the pad. What waited under a question of the game goes the same way, as with Circle on its first page, and with Escape so does the map beside the game. An older DLL does not say 98: then what waited comes up again.
+    function escaped(under:Number, all:Boolean):Void {
+        if (shown != 0) return; for (var i:Number = 1; i < screens.length; i++) { var s:Object = screens[i]; if (s.parked == true || (i == under && (i == 23 || i == 28))) { s.parked = false; s.open = true; s.show(false); } } if (all && map.open) map.close();
     }
     function tellBeside():Void { var v:Boolean = map.open == true; if (v === besides) return; besides = v; say("beside " + getTimer() + " " + (v ? 1 : 0)); } // so that the DLL knows whether Escape is ours
 

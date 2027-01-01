@@ -16,7 +16,8 @@ class SwlPadParty {
     function wake():Void { due = 0; fast = getTimer() + 600; } // a target was chosen: show it at once
     function shows():Boolean { return SwlPadCfg.num("Party.Show") != 0 && (trying || list.length > 1 || SwlPadCfg.num("Party.Alone") != 0); }
     function preview(v:Boolean):Void { trying = v; changed(); frame(); }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); mc._alpha = SwlPadCfg.num("Party.Opacity"); was = ""; changed(); }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); SwlPadPlaces.inside(mc, 0, 0, W, HEAD + H); mc._alpha = SwlPadCfg.num("Party.Opacity"); var b:Number = SwlPadCfg.num("Party.Back"); if (b !== ground) { ground = b; was = ""; } due = 0; } // who is in the group is no setting, so the list is not made for it
+    var ground:Number; // all that its rows are made for. Each setting that changes, also that the map is open, takes all settings in again, and forty rows made anew for it are ten thousand calls in one step
 
     // ---- who ----
     static function belongs(id:ID32):Boolean { var a:Array = order(); for (var i:Number = 0; i < a.length; i++) if (a[i].id.Equal(id)) return true; return false; } // you, your group or raid
@@ -35,7 +36,10 @@ class SwlPadParty {
         }
     }
     static function named(id:ID32):String { var a:Array = order(); for (var i:Number = 0; i < a.length; i++) if (a[i].id.Equal(id)) return a[i].el.m_Name; return undefined; }
-    function has(id:ID32):Boolean { for (var i:Number = 0; i < list.length; i++) if (list[i].id.Equal(id)) return true; return false; }
+    var askedIn:Array; var askedA:Number; var askedB:Number; var said:Boolean;
+    function has(id:ID32):Boolean { // asked in every step about the same one: gone through again only for another one or when the list was made anew
+        var a:Number = id.GetType(); var b:Number = id.GetInstance(); if (list === askedIn && a == askedA && b == askedB) return said; askedIn = list; askedA = a; askedB = b; said = false; for (var i:Number = 0; i < list.length && !said; i++) said = list[i].id.Equal(id); return said;
+    }
 
     // ---- how they are ----
     function role(c:Object, e:Object):Number { // 1 tank, 2 healer, 3 damage, 0 unknown. A buff says it in groups of the group finder
@@ -56,9 +60,12 @@ class SwlPadParty {
         return o;
     }
     static function thousands(n:Number):String { return SwlPadQuestData.number(n); }
+    static var tokens:Object = {}; static function token(id:Number):Boolean { // is this effect only a mark of the game? That is so or not for good, and forty effects are gone through with every new one, so each is asked about once
+        var v = tokens[id]; if (v == undefined) v = tokens[id] = SwlPadCfg.lib("Spell", "IsTokenState").IsTokenState(id) == true; return v;
+    }
     function buffs(r:Object):Array { // debuffs first; the game's own marks for states and roles are not buffs to a player
         var how:Number = SwlPadCfg.num("Party.Buffs"); if (how == 0 || r.who == undefined || r.small) return []; var B:Object = _global.Enums.BuffType; var bad:Array = []; var good:Array = []; var all:Object = r.who.m_BuffList;
-        for (var k:String in all) { var b:Object = all[k]; if (b == undefined || b.m_Icon == undefined || b.m_BuffId == DEAD || b.m_BuffId == roles[1] || b.m_BuffId == roles[2] || b.m_BuffId == roles[3] || SwlPadCfg.lib("Spell", "IsTokenState").IsTokenState(b.m_BuffId)) continue; var evil:Boolean = b.m_Hostile || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); if (evil) bad.push(b); else if (how == 2) good.push(b); }
+        for (var k:String in all) { var b:Object = all[k]; if (b == undefined || b.m_Icon == undefined || b.m_BuffId == DEAD || b.m_BuffId == roles[1] || b.m_BuffId == roles[2] || b.m_BuffId == roles[3]) continue; var evil:Boolean = b.m_Hostile || (B != undefined && (b.m_BuffType == B.e_BuffType_Debuff || b.m_BuffType == B.e_BuffType_TrueDebuff)); if ((!evil && how != 2) || token(b.m_BuffId)) continue; if (evil) bad.push(b); else good.push(b); }
         bad.sortOn("m_BuffId", Array.NUMERIC); good.sortOn("m_BuffId", Array.NUMERIC); var o:Array = []; var i:Number; for (i = 0; i < bad.length + good.length && i < ICONS; i++) { var x:Object = i < bad.length ? bad[i] : good[i - bad.length]; o.push({icon:SwlPadBar.path(x.m_Icon), bad:i < bad.length, n:x.m_Count > 1 ? x.m_Count : 0}); } return o;
     }
 
@@ -124,12 +131,15 @@ class SwlPadParty {
     function place():Object { // the room we take, with the icons beside the rows
         var k:Number = mc._xscale / 100; var small:Boolean = list.length > 5; var wide:Number = small ? Math.ceil(list.length / COLUMN) * (SMALL_W + 6) : W + 5 + ICONS * 23; var high:Number = HEAD + (small ? Math.min(COLUMN, list.length) * (SMALL_H + 3) : list.length * (H + 2)); return {xMin:mc._x, yMin:mc._y, xMax:mc._x + wide * k, yMax:mc._y + high * k};
     }
+    var listed:Boolean; // made anew since its rows were last compared with it
+    var next:Array; // the new list, for one step: making it and drawing it are two steps, and so is the look into the bags (SwlPadGains.at). In a raid the three came together now and then, which was the largest step of a fight
     function frame():Void {
         game(!(active && SwlPadCfg.num("Party.HideGame") != 0)); // every frame, as the game shows them again whenever it arranges them
-        if (host.shown != seen) { seen = host.shown; due = 0; } var n:Number = getTimer(); if (n < due) return; due = n + (n < fast ? 60 : 200); var i:Number;
-        if (n >= counted) { counted = n + 1000; list = order(); if (trying && list.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; list.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } }
+        var turned:Boolean = host.shown != seen; if (turned) { seen = host.shown; due = 0; } else if (host.gains.at == host.tick && !trying) return; var n:Number = getTimer(); if (n < due) return; var i:Number; // a window that opens or shuts is answered at once, and makes no list in the same step
+        if (n >= counted && (!turned || trying)) { counted = n + 1000; next = order(); if (trying && next.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; next.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } if (!trying) { due = 0; return; } }
+        due = n + (n < fast ? 60 : 200); if (next != undefined) { list = next; next = undefined; listed = true; }
         active = shows(); var v:Boolean = active && !covered(); if (mc._visible != v) mc._visible = v; var many:Number = active ? list.length : 0; if (many != room) { room = many; host.map.settle(); } if (!v) return; // an open map makes room
-        var small:Boolean = list.length > 5; var sign:String = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; if (sign != was) { was = sign; build(small); SwlPadFrames.write(head, small ? "RAID   " + list.length : "PARTY"); turn = -1; }
+        var small:Boolean = list.length > 5; var sign:String; if (listed || was == "") { listed = false; sign = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; } if (sign != undefined && sign != was) { was = sign; build(small); SwlPadFrames.write(head, small ? "RAID   " + list.length : "PARTY"); turn = -1; }
         var now:ID32 = host.target.current(); var friend:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); var parts:Number = Math.ceil(list.length / COLUMN); if (turn >= 0) turn = (turn + 1) % parts;
         for (i = 0; i < rows.length; i++) { // big raids a part at a time; whom you chose always
             var r:Object = rows[i]; var e:Object = list[i]; var hot:Boolean = !e.fake && SwlPadTarget.real(now) && now.Equal(e.id); var soft:Boolean = !e.fake && !hot && SwlPadTarget.real(friend) && friend.Equal(e.id); if (r.hot._visible != hot) r.hot._visible = hot; if (r.soft._visible != soft) r.soft._visible = soft; if (turn < 0 || i % parts == turn) draw(r, e);

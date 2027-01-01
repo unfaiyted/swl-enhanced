@@ -52,7 +52,7 @@ It never goes back to an older version by itself. After `-Version` the short lin
 
 ## By hand
 
-Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unfaiyted/swl-enhanced/releases) page, unpack it into a folder of its own, and double-click `WINDOWS-install` in it, or run `./install.sh`. More is in its `README.txt`. If the game stutters badly under Linux: `./install.sh directx`.
+Download `swl-enhanced-<version>.zip` from the [Releases](https://github.com/unfaiyted/swl-enhanced/releases) page, unpack it into a folder of its own, and double-click `WINDOWS-install` in it, or run `./install.sh`. Most computers with Windows do not run scripts that way: `WINDOWS-install` then says so, changes nothing, and shows the line to paste into PowerShell instead. We do not go around that rule, so there the line is the way. More is in its `README.txt`. If the game stutters badly under Linux: `./install.sh directx`.
 
 ## When it asks GitHub
 
@@ -83,7 +83,7 @@ The installer when you run it, and each time you open the game's launcher our pa
 
 ## Your settings
 
-Everything lives in `swlpad.ini` in the game's folder. The menu in the game edits that file, and you can edit it by hand; changes apply within a second. `src/swlpad.ini` is the commented default. An update never overwrites yours, so new default buttons have to be added by hand.
+Everything lives in `swlpad.ini` in the game's folder. The menu in the game edits that file, and you can edit it by hand; changes apply within a second. `src/swlpad.ini` is the commented default. `swlpad.ini.bak` beside it is how they were when the last game began. An update never overwrites yours, so new default buttons have to be added by hand.
 
 ## Not in this repository
 

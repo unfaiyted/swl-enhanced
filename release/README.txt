@@ -11,8 +11,9 @@ WINDOWS 10 AND 11
   1. Install the game, start it once, and close it and its launcher again.
   2. Right-click the zip > "Extract All". Keep the folder that comes out: removing needs it.
   3. Double-click WINDOWS-install in it. It asks nothing unless it cannot find the game.
-     Windows may warn, because the zip came through a browser. Stopping is all right then. The way without that warning is
-     this line in a PowerShell window:  irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 | iex
+     Most computers with Windows run no scripts by double-click. It then says so, changes nothing, and shows a line to paste into PowerShell
+     instead. That line is the way we recommend anyway, and it needs no zip. Windows may also warn, because the zip came through a browser.
+     Stopping is all right then; take the line from the project's page.
   4. Start the game. The character list is used with the mouse the first time. Once you are in the world it asks how you want to play:
      with the game's own controls or with a controller, and whether the game shall run better.
 
@@ -22,11 +23,11 @@ WINDOWS 10 AND 11
   Updating: extract the new zip and do the same with it, or use the one line from the project's page, which needs no download by hand. Your settings are kept.
   Our panel in the game's launcher says when there is a newer version. For that it asks GitHub at each start for the list of versions and sends nothing about you;
   "Look for a newer version at every start" in the settings switches it off.
-  Removing: double-click WINDOWS-remove.
+  Removing: double-click WINDOWS-remove. Where Windows runs no scripts it shows a line to paste, as WINDOWS-install does.
   The game crashed or something looks wrong: "Report a problem" in our panel in the launcher, or /padreport in the game. It makes a file on your computer and sends nothing.
   Nothing works any more: this line in PowerShell puts one zip with the report and our logs on your desktop, without names, accounts or chat, and sends nothing:
     & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Logs
-  The installation does not work: double-click WINDOWS-report. It writes swlpad-report.txt for us, without names, and sends nothing by itself.
+  The installation does not work: double-click WINDOWS-report, or paste the line that it shows. It writes swlpad-report.txt for us, without names, and sends nothing by itself.
 
   It needs no other program and no administrator rights, and changes no setting of Windows.
 
@@ -42,7 +43,7 @@ WINDOWS 10 AND 11
 
   If the game does not start any more: double-click WINDOWS-remove, and the game is as it was before.
 
-  In a PowerShell window instead:
+  In a PowerShell window instead, if Windows lets scripts run on your computer:
       .\install.ps1
       .\install.ps1 -Game "D:\Games\Secret World Legends"      if it does not find the game
       .\install.ps1 -Native                                    for mouse and keyboard, without the question in the game

@@ -100,7 +100,7 @@ test/release/linux.sh build/release/swl-enhanced-0.1.0-test  # installs into an 
 | | |
 |---|---|
 | `install.sh`, `install.ps1`, `remove.ps1`, `README.txt` | for the player |
-| `WINDOWS-install.cmd`, `WINDOWS-remove.cmd`, `WINDOWS-report.cmd` | to double-click; each only starts `install.ps1` |
+| `WINDOWS-install.cmd`, `WINDOWS-remove.cmd`, `WINDOWS-report.cmd` | to double-click; each looks whether Windows lets scripts run, and starts `install.ps1` or shows the line to paste (`release/line.py` puts it in) |
 | `mod/` | our DLLs, the default `swlpad.ini`, the addons, and the UI as `ui/bare.sh` compiles it |
 | `tools/` | the steps the installers use. `addgame.sh` with the four `.py` files, and `addgame.cs`, which does the same on Windows |
 | `licences/` | our own (MIT), Lua (MIT) and the MinGW-w64 runtime, both inside our DLLs |
@@ -117,4 +117,4 @@ Windows has no Python, so the four scripts exist a second time in C#, which Powe
 
 ## Windows: what the installer does not do
 
-It changes no settings of Windows, not even the rule for scripts, adds no exclusions anywhere, and needs no administrator. If copying fails half way, it puts back what was there. It never ends the game: if that or its launcher runs, it waits, or stops before anything is changed when nobody is there to ask. In an unpacked package it downloads nothing. `WINDOWS-install.cmd` starts it for that one time without the question whether scripts may run, because the double click is the answer.
+It changes no settings of Windows, not even the rule for scripts, adds no exclusions anywhere, and needs no administrator. If copying fails half way, it puts back what was there. It never ends the game: if that or its launcher runs, it waits, or stops before anything is changed when nobody is there to ask. In an unpacked package it downloads nothing. The three `WINDOWS-*.cmd` do not go around the rule for scripts either (up to 0.1.0-pre.11 they passed `-ExecutionPolicy Bypass`): on `Restricted`, `AllSigned`, or `RemoteSigned` with a script that Windows has marked as downloaded, they start nothing, say so, and show the line to paste. Windows 10 and 11 come with `Restricted`, so most players see that. `release/check.py` refuses a package in which something sets or changes that rule.

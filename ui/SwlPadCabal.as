@@ -44,7 +44,7 @@ class SwlPadCabal {
     function show(v:Boolean):Void {
         if (v && SwlPadCfg.num("Settings.OurCabal") == 0) { host.showScreen(0); SwlPadCfg.tap("SHIFT+G"); return; } // from the main menu
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; menu = undefined; more.hide(); sure.no(); quit.no(); box._visible = veil._visible = false; if (!v) { parked = host.next == 10; return; } // 10: a question of the game, after which we are back
-        shownAt = getTimer(); var to:Number = parked ? page : start == undefined ? INFO : start; start = undefined; if (!parked) { said = ""; wait = undefined; } parked = false; SwlPadArt.place(mc, W, H); SwlPadCabalData.ask(); turn(to);
+        shownAt = getTimer(); if (start != undefined) parked = false; /* a page that is asked for comes before the one that waited */ var to:Number = parked ? page : start == undefined ? INFO : start; start = undefined; if (!parked) { said = ""; wait = undefined; } parked = false; SwlPadArt.place(mc, W, H); SwlPadCabalData.ask(); turn(to);
     }
     function turn(to:Number):Void { quit.no(); more.hide(); page = to; list.items = []; list.sel = list.top = 0; if (to == LOG) { log.sel = log.top = 0; SwlPadCabalData.askLog(kind); } if (to == INFO) note.scroll = 1; refresh(); if (to == RANKS) { var m:Object = SwlPadCabalData.mine(); for (var i:Number = 0; i < ranks.items.length; i++) if (ranks.items[i].id == m.no) ranks.sel = i; } redraw(); }
     static function mine(to:Number):Boolean { return to == INFO || to == FRIENDS || SwlPadCabalData.member(); } // is there such a page now?

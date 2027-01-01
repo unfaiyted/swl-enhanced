@@ -191,10 +191,15 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM l) {
     case WM_DESTROY: PostQuitMessage(0); return 0; }
     return DefWindowProcW(w, m, a, l);
 }
+#ifdef STANDIN // a test leaves the real controller alone: only the DLL beside it, which reads a file (test/clock.sh)
+static bool usesPad() { return GetEnvironmentVariableA("FAKE_PAD", 0, 0) > 0; } static bool openPad(HidPad&) { return false; }
+#else
+static bool usesPad() { return true; } static bool openPad(HidPad& h) { return h.open(logf_); }
+#endif
 static DWORD WINAPI controller(void*) { // the buttons with a controller, only while this window is in front: left and right choose, Cross presses, Circle closes
     HidPad hid; XPad x; x.load(logf_); int slot = -1; WORD last = 0xFFFF; DWORD scan = 0; auto key = [](WORD k) { PostMessageW(GetFocus() ? GetFocus() : g_wnd, WM_NULL, 0, 0); INPUT i[2] = {}; i[0].type = i[1].type = INPUT_KEYBOARD; i[0].ki.wVk = i[1].ki.wVk = k; i[1].ki.dwFlags = KEYEVENTF_KEYUP; SendInput(2, i, sizeof *i); };
     for (;; Sleep(16)) { if (GetForegroundWindow() != g_wnd) { hid.close(); slot = -1; last = 0xFFFF; Sleep(100); continue; } const DWORD now = GetTickCount(); ds::State s = {}; bool ok = false; if (hid.isOpen()) ok = hid.poll(&s) && hid.live(); else if (slot >= 0) { XINPUT_STATE q = {}; ok = x.get(slot, &q) == ERROR_SUCCESS; s.buttons = q.Gamepad.wButtons; if (!ok) slot = -1; }
-        if (!hid.isOpen() && slot < 0 && due::at(now, scan)) { scan = now + 1000; if (!hid.open(logf_)) for (int i = 0; x.get && i < 4 && slot < 0; i++) { XINPUT_STATE q; if (x.get(i, &q) == ERROR_SUCCESS) slot = i; } }
+        if (!hid.isOpen() && slot < 0 && due::at(now, scan)) { scan = now + 1000; if (!openPad(hid)) for (int i = 0; x.get && i < 4 && slot < 0; i++) { XINPUT_STATE q; if (x.get(i, &q) == ERROR_SUCCESS) slot = i; } }
         if (!ok) { last = 0xFFFF; continue; } const WORD p = s.buttons & ~last; last = s.buttons; if (p & 0x1000) { wchar_t k[8] = L""; GUITHREADINFO f = {}; f.cbSize = sizeof f; if (GetGUIThreadInfo(GetWindowThreadProcessId(g_wnd, 0), &f) && f.hwndFocus) GetClassNameW(f.hwndFocus, k, 8); key(_wcsicmp(k, L"Edit") ? VK_SPACE : VK_TAB); } /* in a field for text it would write a space */ else if (p & 0x2000) PostMessageW(g_wnd, WM_CLOSE, 0, 0); else if (p & 15) key(VK_TAB); }
 }
 #include "report.h"
@@ -206,7 +211,7 @@ int WINAPI wWinMain(HINSTANCE me, HINSTANCE, LPWSTR args, int) {
     { fs::path old = g_self; old.replace_extension(".old"); DeleteFileW(old.c_str()); }
     if (g_now || g_auto) { HANDLE began = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-began"); g_ready = OpenEventA(EVENT_MODIFY_STATE, FALSE, "Local\\swlpad-update-ready"); g_go_ = g_auto ? OpenEventA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-go") : 0; if (!began || !g_ready || (g_auto && !g_go_)) return 1; /* the launcher has given up waiting and said so */ g_launcher = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)_wtoi(args + (g_auto ? 5 : 4))); if (g_auto && !g_launcher) return 1; SetEvent(began); CloseHandle(began); }
     if (g_auto) SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
-    if (there(g_game / "swlpad")) g_log = _wfopen((g_game / "swlpad" / "update.log").c_str(), L"w");
+    if (there(g_game / "swlpad")) g_log = _wfopen((g_game / "swlpad" / "update.log").c_str(), L"w"); { char id[run::ID]; run::take(id); run::head(g_log, (g_game / "swlpad.version").c_str(), id, "update"); }
 #ifdef STANDIN
     { char r[32]; if (GetEnvironmentVariableA("FAKE_ROOM", r, sizeof r)) gameparts::room = atoll(r); }
 #endif
@@ -216,9 +221,8 @@ int WINAPI wWinMain(HINSTANCE me, HINSTANCE, LPWSTR args, int) {
     g_text = child(L"STATIC", L"", WS_VISIBLE | SS_NOPREFIX | SS_LEFT, 10); g_bar = child(PROGRESS_CLASSW, L"", 0, 11); g_copy = child(L"BUTTON", L"Copy the line", WS_TABSTOP | BS_PUSHBUTTON, 1); g_go = child(L"BUTTON", L"Update", WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 2); layout(false);
     RECT r, d; GetWindowRect(g_wnd, &r); SystemParametersInfoW(SPI_GETWORKAREA, 0, &d, 0); SetWindowPos(g_wnd, 0, (d.left + d.right - r.right + r.left) / 2, (d.top + d.bottom - r.bottom + r.top) / 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
     if (!g_auto) { ShowWindow(g_wnd, SW_SHOWNORMAL); SetForegroundWindow(g_wnd); SetFocus(g_go); } bool auto_ = g_now || g_auto;
-#ifndef STANDIN // a test leaves the real controller alone
-    if (HANDLE t = g_auto ? 0 : CreateThread(0, 0, controller, 0, 0, 0)) CloseHandle(t);
-#else
+    if (HANDLE t = g_auto || !usesPad() ? 0 : CreateThread(0, 0, controller, 0, 0, 0)) CloseHandle(t);
+#ifdef STANDIN
     auto_ = auto_ || GetEnvironmentVariableA("FAKE_GO", 0, 0);
 #endif
     if (auto_) { g_begun = true; go(); } else { const std::string have = trim(textOf(g_game / "swlpad.version")); SetWindowTextW(g_text, ((!updates::valid(have.c_str()) ? L"SWL Enhanced" : L"SWL Enhanced, version " + wide(have)) + L"\n\n\"Update\" asks GitHub for a newer version and installs it. Your settings are kept.").c_str()); }

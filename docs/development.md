@@ -23,7 +23,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/clock.sh` | the game, the launcher and the updater on computers that seem to have been on for 30 and 47 days, and while the clock turns around (`test/uptime.sh` runs any command that way). Times are only compared through `src/due.h`, and `test/clocks.py` looks that nobody does it by hand |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
-| `test/ui.sh xbox` | with an Xbox controller: no text of ours calls a button as on a PlayStation. `XBOX=1 test/ui.sh <scene>` looks for it in any other scene |
+| `test/ui.sh xbox` | with an Xbox controller: no text of ours calls a button as on a PlayStation. `XBOX=1 test/ui.sh <scene>` looks for it in any other scene, `SMALL=1` plays one on the Steam Deck's screen with "Sizes for a small screen" on |
 | `test/ui.sh smallscreen smallask smallhud` | sizes for a small screen: the question with both of our UIs, the switch, a larger screen, and the HUD at 1280 x 800 |
 | `test/ui.sh textmove` | the game's messages moved with the mouse |
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
@@ -36,6 +36,8 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/barsmouse.sh` | the mouse in that style: clicks, the pointer, and the view with the right button held |
 | `test/classicmouse.sh` | the mouse as in The Secret World with real buttons, on and off, against a stand-in for the client's modes of the mouse |
 | `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
+| `test/retry.sh` | the core and an addon whose file cannot be read for a moment, or never: tried again, said once, and no frame waits |
+| `test/settings.sh` | `swlpad.ini` held, write protected, saved as Unicode, empty, full of zeros, taken away or missing, and two games from one folder |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |
@@ -57,6 +59,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/wine.sh finds` | everything `src/` and the switches of `addons/perf` look for is still found in the installed client, and the client's own small functions work with our code in front; run it after a game update. Each part is a test of its own, so that one that failed is repeated alone: `findchat` (`src/`), `findperf`, `findperf1` to `3`, `findtogether`, `findbackwards`, `finddownloads` (all `test/findperf.sh`), `findwatch`, `findini` |
 | `test/unpack.sh` | `unpack` of `perf`: the client's own code makes the same textures with and without it, on a real Direct3D (DXVK). By hand, after a change to it or a game update; not part of `finds` |
 | `test/stacks.sh` | `stacks` of `perf`: threads of every kind begin and end with it under the installed Proton. No game. By hand, after an update of Proton: `stacks` works only with those in its list, and this prints the line for a new one if all is well with it. `PROTON="<folder>" test/stacks.sh` takes another Proton |
+| `test/ui.sh raid raiddesk` | what the interface costs in a fight of 10 and 40 people, for the controller and for the hotbars of mouse and keyboard. `MAKES=1`: also what it makes; `TIMES=<file>`: how long each step takes, the least of all runs kept in that file. `lesscost` and `lessdesk` check each saving by itself ([performance.md](performance.md#our-interface-in-a-raid-2027-01-01)) |
 | `test/ui/same.sh <commit>` | pictures of the cross hotbar are the same as with the interface of that commit, point by point: after a change that must not be seen |
 | `test/ui.sh` | the real SWF in Ruffle against a stand-in game API; screenshots in `build/uitest` |
 

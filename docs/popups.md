@@ -12,6 +12,7 @@
 | reason for a vote to remove someone | `_root.teamgui.m_VoteKickPrompt` | three reasons, `ConfirmEventHandler`, `CancelEventHandler` |
 | countdown before leaving | `_root.logoutwindow.m_Window.m_Content` | `SlotExit` (at once), `SlotCancel`; Circle takes the second, so it never runs on unseen. Our own menu answers it itself, see [menus.md](menus.md) |
 | a mission that pauses another (`RadioButtonsDialog`) | loaded by the client under an unknown name, so known by its parts: `_root.<any>.m_Window.form` with `m_RadioButtonsContainer` and `m_OKButton` | `ResponseButtonEventHandler({target: button})`; which one to pause: `OnRadioToggle({target: m_RadioButtons[i]})` if there are several |
+| score at the end of a PvP match | `_root.pvpscoreboard.m_Window.m_Content` | the value `pvp_scoreboard` off, as its own Close does (`m_Footer.m_CloseButton`) |
 | contract for an agent, used from the bags | `_root.agentunlock.m_Window.m_Content` | `Confirm`; there is no "no". It may be empty: its script passes the agent on only if the content was there first, so ours calls `SetAgentData` with `_root.agentunlock.m_AgentData` |
 | mission reports | `_root.missionrewardcontroller.m_RewardWindows[i].GetContent()` | `m_CollectButton` |
 

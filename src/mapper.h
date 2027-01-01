@@ -18,6 +18,9 @@ struct Pause { // a command of ours on a slot: a press that comes too soon after
     enum { SPRINT = 3, FOLLOWS, MANY }; // FOLLOWS: both slots that begin to follow
     uint32_t at[MANY] = {}; bool was[MANY] = {}; bool may(int which, uint32_t now, bool off = false) { static const uint32_t ms[MANY] = {3000, 10000, 5000, 2000, 2000}; if (!off && was[which] && now - at[which] < ms[which]) return false; /* off: what switches something off never waits */ was[which] = true; at[which] = now; return true; }
 };
+struct Asleep { // buttons that were held when the controller, or the game, came back: each does nothing until it has been let go of. One that hangs, a worn trigger for instance, holds up none of the others
+    uint32_t held = 0; void all() { held = ~0u; } uint32_t pass(uint32_t down, bool knows = true) { if (!knows) all(); else held &= down; return down & ~held; } // knows: false while the controller has not said anything yet, or has fallen silent. What it says first is not new
+};
 struct Layer { uint32_t mask; Bind tap[NBTN], hold[NBTN]; char name[40]; };
 // A thumb never pushes exactly sideways, and without this the little that goes up or down with it tilts the view slowly. What the smaller direction has must be more than this share of the larger one; from there on it grows from 0, so nothing jumps.
 inline void straighten(float& x, float& y, float share) {
@@ -81,6 +84,7 @@ inline int vkFromName(const char* s) {
     return 0;
 }
 inline bool parseBind(const char* in, Bind* out) {
+    for (auto& w : kWords) if (ieq(in, w.word)) { const int i = gameKey(w.id); parseBind(kGame[i].key, out); out->as = (unsigned char)(NAMED | (i + 1)); return true; }
     Bind b = {}; char s[64]; snprintf(s, sizeof s, "%s", in); char* key = s;
     for (char* p; (p = strchr(key, '+')) && p[1]; key = p + 1) {
         *p = 0;
@@ -176,7 +180,7 @@ inline void parseConfig(char* text, Config* c, LogFn log) {
             int b = button(s); if (b < 0) { log("config: unknown button '%s'", s); continue; }
             if (!*v) continue;
             Bind k; if (!parseBind(v, &k)) { log("config: unknown key '%s' for %s", v, s); continue; }
-            if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
+            if (sec == FRONT && (k.vk == 0x0D || k.vk > NONE || k.as)) { log("config: %s is not allowed in [FrontEnd]", v); continue; } // Enter can confirm the deletion of a character, and our screens belong to the world
             if (sec >= PAGES) { if (hold || !slot(b)) log("config: %s does not belong on a page of the hotbar", s); else c->page[(sec - PAGES) / 2][(sec - PAGES) % 2][b] = k; continue; }
             Layer& L = sec == FRONT ? c->front : c->layer[sec]; (hold ? L.hold : L.tap)[b] = k;
         }

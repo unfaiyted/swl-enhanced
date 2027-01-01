@@ -13,7 +13,7 @@ class SwlPadComputer {
     function shown():Void { read(); if (typing) board.start(line()); }
     function hidden():Void { board.show(false); }
     function end():Void { plain(); board.show(false); typing = false; sel = -1; }
-    function words_():Void { if (board.text != "") put(board.text); typing = false; } // from the keyboard back to the words; the game's line keeps what was typed
+    function words_():Void { if (board.text != line()) put(board.text); /* also if it is empty now */ typing = false; } // from the keyboard back to the words; the game's line keeps what was typed
     function close():Void { if (game) c.CloseWindowHandler(); else w.CloseComputerPuzzle(); }
     function box():Object { return game ? c.m_Window : w; }
 
