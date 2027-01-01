@@ -15,6 +15,7 @@
 | The built-in controls | **Work with a "Gamepad" layout**, see below. In the world still to be tried |
 | Buttons in our pictures | By themselves they fit the controller, so A, B, X and Y are expected on the Deck; not seen yet. To choose: Controller > Buttons > "Pictures of the buttons", or `ButtonPictures=2` (Xbox) in `swlpad.ini`. PlayStation shapes there mean that the mod does not see the Deck as an Xbox-style controller |
 | The question about old graphics drivers | The game asks it there at every start, and it needs a mouse. With the mod it does not come (`SkipDriverQuestion=0` in `swlpad.ini` brings it back). Not seen on a Deck yet |
+| White menus | Proton's own DirectX files cannot load thousands of the game's pictures, so menus stay white and the game stands still for seconds. Since 0.1.0-pre.12 the install line puts Microsoft's three files into the game's folder ([install.md](install.md#microsofts-directx-files-on-linux)). With these files there the menus are right, **seen on a Deck**; that our installer puts them there was not tried on one yet. `protontricks` is not needed, and what it does is lost when Proton changes its version |
 | Speed | The switches in Perf were measured on a desktop computer only |
 
 ## Steam Input: on, for the built-in controls
@@ -57,6 +58,8 @@ Look into `swlpad.log` in the game's folder. "controller 0 connected" means that
 ## Sizes for a small screen
 
 On a screen of up to 1280 x 800 points (the Deck's, but also others) we ask once: "This is a small screen. Larger letters and windows?", with a line of our menus as it is and as it would be, in their true sizes. It comes some seconds after entering the world, out of a fight, with no window open; also for somebody who has updated, and not beside "How do you want to play?". Nothing is chosen beforehand. Closed without an answer, it comes again at the next start of the game.
+
+With them the quest list steps aside while you talk to somebody (`HUD.TalkClear`), because there it would lie over the text of the missions. In the settings, Quest list, you can switch that on or off for any screen.
 
 The switch "Sizes for a small screen" in the settings (Sizes and addons; with mouse and keyboard on the first page) does the same at any time and takes it back.
 

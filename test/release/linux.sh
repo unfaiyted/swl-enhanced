@@ -1,12 +1,12 @@
 #!/bin/bash
 # The Linux installer of a release against an invented game: install, update, remove, and what it must refuse. usage: test/release/linux.sh <unpacked package>
-# Leaves build/release-test with that game and the finished UI in it, for test/release/windows.ps1 to compare with.
+# Microsoft's three DirectX files are there already, so none is fetched: they have test/release/directx.sh. Leaves build/release-test with that game and the finished UI in it, for test/release/windows.ps1 to compare with.
 cd "$(dirname "$0")/../.." || exit 1; P=$(cd "$1" && pwd) || exit 1; T=$PWD/build/release-test; rm -rf "$T"; mkdir -p "$T"; bad=0
 python3 -I test/release/invent.py "$T/game" || exit 1
 ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1"; diff <(echo "$2") <(echo "$3") | head -5; bad=1; fi; }
 state() { (cd "$1" && find . -type d | LC_ALL=C sort && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum); }
 run() { SWL_DIR="$G" "$P/install.sh" "$@" > "$T/out.txt" 2>&1 < /dev/null; echo $?; }
-G="$T/Secret World [Legends] ü"; cp -r "$T/game" "$G"; before=$(state "$G"); U="$G/Data/Gui/Custom/Flash/SwlPad"
+G="$T/Secret World [Legends] ü"; cp -r "$T/game" "$G"; for n in d3dcompiler_43 d3dx11_43 d3dx9_43; do echo "stands in for Microsoft's" > "$G/$n.dll"; done; before=$(state "$G"); U="$G/Data/Gui/Custom/Flash/SwlPad"
 
 ok "no tool of the developers is in the package" "$(find "$P" | grep -iE "addons/(stage|dev)|/tools/(stage|dev|shoot|ask|looks|tours)")" ""; ok "no picture of tools/dev among ours, names may be in those" "$(grep -rl "only to look at, names may be in it" --include="*.png" docs)" ""; ok "installs" "$(run)" 0; ok "nor in the game" "$(ls -d "$G"/swlpad/addons/{stage,dev} 2>/dev/null)" ""; ok "the core is there" "$(cmp "$P/mod/swlpad_core.dll" "$G/swlpad_core.dll" 2>&1)" ""; ok "the keys are there" "$(grep -c 'SLASH\|F6\|F7\|made by' "$G/Data/Gui/Custom/Hotkeys.xml")" 4
 ok "fonts, icons and maps were added" "$(( $(stat -c %s "$U/SwlPadBar.swf") > $(stat -c %s "$P/mod/ui/SwlPad/SwlPadBar.swf") )) $(grep -c '<M ' "$U/maps/maps.xml")" "1 3"

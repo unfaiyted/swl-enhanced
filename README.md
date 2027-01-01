@@ -121,7 +121,7 @@ Install the game in Steam and start it once. Then close it and its launcher.
 curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
 ```
 
-What this line does, how to read it first, test versions, installing by hand or building it yourself: [docs/install.md](docs/install.md). On Linux and the Steam Deck the game's question about old graphics drivers is left out. On a Steam Deck installing and the controls work with a "Gamepad" layout in Steam; playing there is still to be tried: [docs/steam-deck.md](docs/steam-deck.md).
+What this line does, how to read it first, test versions, installing by hand or building it yourself: [docs/install.md](docs/install.md). On Linux and the Steam Deck the line also adds three DirectX files of Microsoft, without which menus stay white; they come from Steam's own package on your disk or from Microsoft. The game's question about old graphics drivers is left out there. On a Steam Deck installing and the controls work with a "Gamepad" layout in Steam; playing there is still to be tried: [docs/steam-deck.md](docs/steam-deck.md).
 
 **Update:** the same line again, or "Update now" in our panel in the game's launcher. Your settings are kept.
 
@@ -149,7 +149,8 @@ Start the game and enter the world. After some seconds it asks how you want to p
 | **R1** + a shape | its pages; two taps of R1 dodge |
 | **Options** | main menu |
 | **Create + Options** | settings |
-| **D-pad right** | bags |
+| **D-pad** | left / right enemies and people, up / down yourself and your group |
+| **Create + D-pad right** | bags |
 | **Cross**, **Circle** | use and confirm, back |
 
 The line at the bottom of each window names its buttons. Everything is in [docs/controls.md](docs/controls.md).

@@ -50,6 +50,8 @@ jobs:
           cp build/notes.md build/release/
       - name: Linux installer
         run: test/release/linux.sh "build/release/swl-enhanced-$VERSION"
+      - name: Microsoft's DirectX files on Linux
+        run: test/release/directx.sh "build/release/swl-enhanced-$VERSION"
       - name: The one line for Linux
         run: test/release/online.sh "build/release/swl-enhanced-$VERSION.zip"
       - name: A program for the Windows test

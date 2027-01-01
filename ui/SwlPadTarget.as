@@ -95,10 +95,11 @@ class SwlPadTarget {
     }
     static function step1(d:Number):Number { return Math.round(Math.max(-250, Math.min(250, d * .8))); }
     static function learn(g:Number, sent:Number, moved:Number):Number { if (Math.abs(sent) < 4 || Math.abs(moved) < 3) return g; var r:Number = sent / moved; return Math.max(-4, Math.min(4, r)); }
+    static function tabs():Boolean { return SwlPadCfg.num("Settings.TabTarget") != 0 && !SwlPadMode.wanted(); } // only the controller: with mouse and keyboard the line may stand there and means nothing, as in the core
     function frame():Void { // did it stick?
-        asks.frame(); follow(); if (host.tick % 6 == 0 && SwlPadCfg.num("Settings.KeepTarget") != 0 && SwlPadCfg.num("Settings.TabTarget") != 0) lost();
+        asks.frame(); follow(); if (host.tick % 6 == 0 && SwlPadCfg.num("Settings.KeepTarget") != 0 && tabs()) lost();
         if (real(away) && host.shown == 0) { var f:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); if (getTimer() - awayAt > 10000 || (real(f) ? !(real(beside) && f.Equal(beside)) : real(beside))) away = undefined; } // the game has moved on
-        if (cross == undefined) { cross = _global.com.Utils.GlobalSignal.SignalCrosshairTargetUpdated; cross.Connect(aim, this); } if (!asked && host.tick > 60 && SwlPadCfg.num("Settings.TabTarget") != 0) ask(); if (tags.length && host.tick - tagsAt > 15) untag();
+        if (cross == undefined) { cross = _global.com.Utils.GlobalSignal.SignalCrosshairTargetUpdated; cross.Connect(aim, this); } if (!asked && host.tick > 60 && tabs()) ask(); if (tags.length && host.tick - tagsAt > 15) untag();
         if (due == 0) return; var now:ID32 = current(); var kept:Boolean = real(picked) ? real(now) && now.Equal(picked) : !real(now); if (kept) got = true; if (host.tick < due) return; due = 0; if (!got && real(picked)) refused[key(picked)] = getTimer(); // some cannot be targets: leave them out for a while. Not one that was, and that the reticle dropped again
         SwlPadBar.say("target: a second later it is " + said(now) + (kept ? ", kept" : ", not kept") + ", aiming " + CharacterBase.IsInReticuleMode());
     }

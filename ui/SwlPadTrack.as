@@ -87,7 +87,7 @@ class SwlPadTrack {
     // ---- drawing ----
     var trying:Boolean; function preview(v:Boolean):Void { trying = v; redraw(); } // while its settings are being changed, see SwlPadTry
     function redraw():Void {
-        mc._visible = open || (SwlPadCfg.num("Quests.Show") != 0 && (trying == true || !covered(host.shown)));
+        mc._visible = open || (SwlPadCfg.num("Quests.Show") != 0 && (trying == true || !covered(host.shown)) && !host.screens[10].bare);
         if (!mc._visible) return; stale = false; looked = getTimer(); step = 0;
         var keep:Number = rows[sel].id; var next:Array = gather(); whole = SwlPadQuestData.mark(SwlPadQuestData.raw); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
         if (open && keep != undefined && next[sel].id != keep) for (var s:Number = 0; s < next.length; s++) if (next[s].id == keep) { sel = s; break; }

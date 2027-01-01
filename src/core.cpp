@@ -48,6 +48,7 @@
 #include "firstminute.h"
 #include "tell.h"
 #include "outside.h"
+#include "dxfiles.h"
 #include "selfcheck.h"
 #include "devhand.h"
 #include "due.h"
@@ -438,7 +439,7 @@ static void ourselves(DWORD tick, int pad) { // once a second: the steps of this
 static DWORD WINAPI padThread(void*) {
     XPad xpad; xpad.load(logf_); const auto get = xpad.get; const auto set = xpad.set;
     static HidPad hid; Watch& watch = g_watch; watch.get = get; pad::Asleep asleep; bool back = false;
-    timeBeginPeriod(1); marks::look(); wells::look();
+    timeBeginPeriod(1); dxfiles::look(logf_); marks::look(); wells::look();
     static pad::Mapper mapper(mapped); bool (&move)[4] = g_move;
     static pad::Menu menu; DWORD nextTail = 0;
     int slot = -1; auto motor = [&](BYTE low, BYTE high) { if (hid.isOpen()) return hid.rumble(low, high); XINPUT_VIBRATION v = {(WORD)(low * 257), (WORD)(high * 257)}; return set && slot >= 0 && set(slot, &v) == ERROR_SUCCESS ? 1 : -1; };

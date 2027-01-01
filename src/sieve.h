@@ -103,6 +103,7 @@ inline bool lineNet(S& s) { // ClientLog.txt: what the client says about its con
     const S r = phrase(s.substr(at + 3), phrases::CLIENT); if (r.empty()) return false; s = clockOf(s) + "net: " + r; return true; }
 inline bool linePatcher(S& s) { // Patcher.log of Funcom's launcher: did it reach its servers? Only the sentences of phrases.h
     const size_t e = s.find("] [ID:"), at = s.find("] [", e == S::npos ? 0 : e + 2); if (s[0] != '[' || e == S::npos || e > 40 || at == S::npos) return false; const size_t to = s.find("] ", at + 3); if (to == S::npos || to - at > 40) return false; S t = s.substr(to + 2); if (starts(t, ": ")) t = t.substr(2); const S r = phrase(t, phrases::LAUNCHER); if (r.empty()) return false; s = clockOf(s) + "launcher: " + r; return true; }
+inline int count(const S& log, const char* what) { int n = 0; for (size_t i = 0, k = strlen(what); (i = log.find(what, i)) != S::npos; i += k) n++; return n; } // how often: of such a line only the number goes into a report
 inline bool lineClient(S& s) { // ClientLog.txt: only what our own interface has written, and of that nothing it hands to the DLL (settings, names, words of the player), and what the client says about its connection
     if (lineNet(s)) return true;
     size_t e = s.find("] [ID:"), k = e; if (s[0] != '[' || e == S::npos || e > 40) return false; for (k += 6; k < s.size() && dig(s[k]);) k++; static const char pre[] = "] WARNING: Scaleform.SwlPad - "; if (s.compare(k, sizeof pre - 1, pre)) return false; S t = s.substr(k + sizeof pre - 1);

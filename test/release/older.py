@@ -20,7 +20,7 @@ try:
     for ps in ([True] if shell else []) + ([False] if os.name != 'nt' else []):
         n = 'install.ps1' if ps else 'get.sh'; pre, back, away = ('-Pre', '-Version ' + a, '-Remove') if ps else ('pre', 'version ' + a, 'remove'); shutil.rmtree(at + '/' + b, ignore_errors=True)
         if not os.path.exists(at + '/' + a): os.makedirs(at + '/' + a); z = shutil.copy(old, '%s/%s/swl-enhanced-%s.zip' % (at, a, a)); open('%s/%s/SHA256SUMS' % (at, a), 'w', newline='\n').write('%s  swl-enhanced-%s.zip\n' % (hashlib.sha256(open(z, 'rb').read()).hexdigest(), a))
-        G = os.path.join(T, n, 'Secret World Legends'); shutil.copytree(made + '/game', G); before = state()
+        G = os.path.join(T, n, 'Secret World Legends'); shutil.copytree(made + '/game', G); [open('%s/%s_43.dll' % (G, n), 'w').write('stands in for Microsoft\'s') for n in ('d3dcompiler', 'd3dx11', 'd3dx9')]; before = state()
         ok(n + ': the older one, new', line(ps, pre) == 0 and has() == a and there() == updates and 'virus' not in out); open(G + '/swlpad.ini', 'a').write('; mine\n'); with_ = state(); ok('  again: nothing to do', line(ps, '') == 0 and 'Nothing to do' in out and state() == with_)
         ok('  out again', line(ps, away) == 0 and state() == before); ok('  by its number', line(ps, back) == 0 and has() == a); line(ps, pre); open(G + '/swlpad.ini', 'a').write('; mine\n')
         subprocess.run([sys.executable, '-I', here + '/again.py', new, b, at, 'new'], check=True); ok('  the short line brings the new one, with the program that updates, and keeps the settings', line(ps, '') == 0 and has() == b and there() and mine())
