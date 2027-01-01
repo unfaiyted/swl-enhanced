@@ -96,12 +96,14 @@ class SwlPadMapWin {
         var w:Object = maps["m" + pf]; if (w.same != undefined) w = maps["m" + w.same]; pic = w; if (floor >= floors()) floor = 0; var f:String = face.pick(w, floor); if (f == fit) return; fit = f; clear(); stale = true; none.text = f == "" ? "There is no picture of this place" : ""; if (f != "") load(base, f, size512() / 512); words();
     }
     function size512():Number { return Math.max(Number(pic.w), Number(pic.h)); }
-    function clear():Void { for (var b:String in blocks) blocks[b].removeMovieClip(); blocks = {}; base.p.removeMovieClip(); }
+    function clear():Void { for (var b:String in blocks) blocks[b].removeMovieClip(); blocks = {}; left0 = undefined; base.p.removeMovieClip(); }
+    var left0:Number; var right0:Number; var top0:Number; var low0:Number; var fit0:String; var big0:Boolean; // what fill() saw to last
     function load(into:MovieClip, f:String, scale:Number):Void { var c:MovieClip = into.createEmptyMovieClip("p", 1); c._xscale = c._yscale = scale * 100; loader.loadClip(PATHS[way] + f + ".swf", c.createEmptyMovieClip("c", 1)); }
     function missing(e:String):Void { if (sure || fit == "") return; if (way + 1 < PATHS.length) { way++; var f:String = fit; fit = undefined; choose(); return; } SwlPadBar.say("map picture " + fit + " does not load: " + e); fit = ""; none.text = "The picture of this place does not load"; pic = undefined; }
     function fill():Void { // the sharper pieces, only those in sight and only when they show more than the whole picture
-        var need:Object = {}; if (fit != "" && k * 1.1 > 512 / size512()) {
-            var h:Number = Number(pic.h); var x0:Number = Math.max(0, Math.floor((cx - VW / 2 / k) / BLOCK)); var x1:Number = Math.min(Math.ceil(Number(pic.w) / BLOCK) - 1, Math.floor((cx + VW / 2 / k) / BLOCK)); var y0:Number = Math.max(0, Math.floor((h - cz - VH / 2 / k) / BLOCK)); var y1:Number = Math.min(Math.ceil(h / BLOCK) - 1, Math.floor((h - cz + VH / 2 / k) / BLOCK));
+        var x0:Number = 0; var x1:Number = -1; var y0:Number = 0; var y1:Number = -1; if (fit != "" && k * 1.1 > 512 / size512()) { var h:Number = Number(pic.h); x0 = Math.max(0, Math.floor((cx - VW / 2 / k) / BLOCK)); x1 = Math.min(Math.ceil(Number(pic.w) / BLOCK) - 1, Math.floor((cx + VW / 2 / k) / BLOCK)); y0 = Math.max(0, Math.floor((h - cz - VH / 2 / k) / BLOCK)); y1 = Math.min(Math.ceil(h / BLOCK) - 1, Math.floor((h - cz + VH / 2 / k) / BLOCK)); }
+        if (x0 == left0 && x1 == right0 && y0 == top0 && y1 == low0 && fit == fit0 && big == big0) return; left0 = x0; right0 = x1; top0 = y0; low0 = y1; fit0 = fit; big0 = big; // on the move this is asked in every step, and the pieces in sight are others only now and then
+        var need:Object = {}; if (x1 >= x0) {
             if (!big || (x1 - x0 + 1) * (y1 - y0 + 1) <= 36) for (var by:Number = y0; by <= y1; by++) for (var bx:Number = x0; bx <= x1; bx++) { var n:String = bx + "_" + by; need[n] = true; if (blocks[n] != undefined) continue; var c:MovieClip = SwlPadArt.clip(tiles, "b" + n); c._x = bx * BLOCK; c._y = by * BLOCK; blocks[n] = c; load(c, fit + "_" + n, .5); }
         }
         var many:Number = 0; for (var a:String in blocks) many++; if (many > (big ? 40 : 16)) for (var b:String in blocks) if (!need[b]) { blocks[b].removeMovieClip(); delete blocks[b]; }
