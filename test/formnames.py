@@ -55,6 +55,7 @@ addons/perf/addon.cpp: words("frames over 50 ms", r.spikes, " a minute", false).
 addons/perf/addon.cpp: words("main thread", r.main, " %", false).c_str()
 addons/perf/addon.cpp: words("render thread", r.render, " %", false).c_str()
 addons/perf/hang.h: d in ""
+addons/perf/loading.h: l.c_str()
 addons/perf/t_disk.h: o in ""
 addons/perf/t_lockwait.h: o in ""
 addons/perf/t_ready.h: ::made::grouped(n, sizeof n, left)
