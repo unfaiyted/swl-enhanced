@@ -18,12 +18,19 @@ PROVEN: run as the client's own code in a copy of the client, or by our tests. L
 | `[Style1]` | At first | |
 |---|---|---|
 | `ClassicMouse` | 0 | all of it |
+| `ClassicClick` | 1 | a click reaches people and things in the world, past a check of the game, see "What the game allows". 0: that check stands |
 | `ClassicTurn` | 1 | A and D turn; 0: they always step aside, as in Legends |
 | `ClassicTap` | 1 | a short right click does what a left click does |
 | `ClassicDrop` | 1 | a click on nothing lets the target go; 0: it stays |
 | `ClassicCast` | 1 | abilities and dodge without the reticle. Only in the file: with 0 the client refuses every ability while its pointer is up |
 
 While it is on, `ViewButton`, `LeftClick`, `RightClick` and `ClickTarget` do not count. Tab is as ever, but for the people after the enemies.
+
+### What the game allows
+
+The game itself lets only its game masters click in the world. With `ClassicClick` on, our mod skips that check, on your own computer. Your character gets no rights by it, and a click only does what F and the reticle can do as well. Funcom has not approved it. Whoever does not want that switches it off: "Hotbars and keys", page "Mouse, on trial", "Click on people and things in the world". It counts at once.
+
+Off, the client's own answer stands, which is no for every player: a click finds nobody, as in the game without us, and lets the target go like any click on nothing (`ClassicDrop`). Turning, running, F, Tab and the end of a talk stay as they are. How it is done: "Who is under the pointer".
 
 ## How The Secret World did it
 
@@ -129,7 +136,7 @@ In the second trial all 20 clicks of the log said "nothing under the pointer", o
 - Before the level it asks: is there a picture over the whole screen (0x20 of 0x4AA650), is there a ray, is the camera the usual one, are you there. OPEN: whether the camera is the usual one in this mode. That one is only written into the log and refuses nothing
 - **Why no test saw it:** both stand-ins answered in place of 0x532950 itself and never asked. Now `findchat` runs the client's own 0x532950 and 0x532750 with the level of a player, and only the search in the world behind them is made up; and the stand-in game says no to every click, as the client does
 
-What we do: at 0x53296C and 0x53285F the client's question is asked as ever. If it says no and this mode is on, we ask the same things again without the level. The level itself is not touched, and the other place that asks (0x532A48, the reticle) is left alone. Then the client's own search runs, with its own ray and its own test for walls.
+What we do: at 0x53296C and 0x53285F the client's question is asked as ever. If it says no and `ClassicClick` is on, we ask the same things again without the level. The level itself is not touched, and the other place that asks (0x532A48, the reticle) is left alone. Then the client's own search runs, with its own ray and its own test for walls.
 
 - **Why this would have worked with what the log shows:** the 20 lines come from the end of a click. They say that the button went down and up in the world, without a move, in mode 1, and that the client's pick had given nothing. With the level 0 it can give nothing else. Everything in those lines fits this and none of it needs another cause. But they do not show that nothing else was missing, too, and that is why each click now writes down all of it
 - LIKELY: the ray is there. It is made in every frame from the pointer and the camera (0x532620, 0x533790), without the question for the level, and rests while a button is held
@@ -141,6 +148,7 @@ What we do: at 0x53296C and 0x53285F the client's question is asked as ever. If 
 | In the line | Means |
 |---|---|
 | after `missing:` a picture, no ray, no character | that one refused the search, not the level |
+| the level, as clicks in the world are switched off | `ClassicClick` is 0 |
 | `(another camera)` | the camera is not the usual one here; the search ran all the same |
 | the place in the window and the one for the game are not the same part of their sizes | the pointer is handed over wrongly |
 | 0 things in the list | the search ran and the client has nothing to choose from |

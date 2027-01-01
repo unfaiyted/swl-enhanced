@@ -56,12 +56,12 @@ extern "C" __attribute__((force_align_arg_pointer)) void __cdecl swlpad_classicP
 // ---- who is under the pointer ----
 // The client looks for that by itself, when the left button goes down (0xAAF0FF), when it is let go (0xAB600D) and twice a second for its pointer and its glow (0x5409E9): a ray from the camera through the pointer, kept up to date in every frame (0x532620, 0x533790).
 // But all three ask 0x532750 first, and that says no to everybody whose stat 0xD7 is 0. That is e_GmLevel: in Legends the pointer picks only for the people who make the game. So every click of a player was one on nothing, whatever was there.
-// The reticle has the same search without that question (0x532A00). Here the question is asked as ever, and if it says no, asked again without the level. Everything after it is the client's own: the search, the choosing (0x6223F0, as for TargetingInterface.SetTarget), the glow. Nothing is sent by looking.
-enum { SPLASH = 1, NORAY = 2, NOBODY = 4, OTHERCAM = 8, LIST = 0x10, RAY = 0x34, PRESSES = 30 }; // why not; places in what the client keeps of its search: who was near the ray's way, and the ray
-static bool g_picks, g_fresh; static int g_why; static void* g_flags; static int *g_camNow, *g_camUsual, *g_wide; static float* g_eye; static char** g_ui;
+// The reticle has the same search without that question (0x532A00). Here the question is asked as ever, and if it says no, asked again without the level, unless the player has switched that off. Everything after it is the client's own: the search, the choosing (0x6223F0, as for TargetingInterface.SetTarget), the glow. Nothing is sent by looking.
+enum { SPLASH = 1, NORAY = 2, NOBODY = 4, OTHERCAM = 8, ASKED = 16, LIST = 0x10, RAY = 0x34, PRESSES = 30 }; // why not; places in what the client keeps of its search: who was near the ray's way, and the ray
+static volatile bool g_clicks = true; /* [Style1] ClassicClick: 0 leaves the answer to the client, whatever it is */ static bool g_picks, g_fresh; static int g_why; static void* g_flags; static int *g_camNow, *g_camUsual, *g_wide; static float* g_eye; static char** g_ui;
 static int missing(int flags, const float* ray, bool you, bool camera) { const float l = ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2]; return (flags & 0x20 ? SPLASH : 0) | (l > .5f && l < 2 ? 0 : NORAY) | (you ? 0 : NOBODY) | (camera ? 0 : OTHERCAM); } // 0x20: a picture over the whole screen, then the ray is not kept up to date
 extern "C" __attribute__((force_align_arg_pointer)) int __cdecl swlpad_classicMay(char* t) { // the client has said no. Another camera than the usual one is only written down: the ray is from whatever camera there is
-    patch::In in; if (!g_on || (unsigned)now() > CHARACTER) return 0; g_why = missing(((int (*)())g_flags)(), (float*)(t + RAY), me() != 0, *g_camNow == *g_camUsual); if (g_why & ~OTHERCAM) return 0;
+    patch::In in; if (!g_on || (unsigned)now() > CHARACTER) return 0; if (!g_clicks) { g_why = ASKED; return 0; } g_why = missing(((int (*)())g_flags)(), (float*)(t + RAY), me() != 0, *g_camNow == *g_camUsual); if (g_why & ~OTHERCAM) return 0;
     *(char**)(t + LIST + 4) = *(char**)(t + LIST); g_fresh = true; return 1; // the search empties its list, too, but not if it finds no world: then the log below would read an old one
 }
 __attribute__((naked)) static void onGate() { __asm__("call *_swlpad_classicGate; testb %al,%al; jne 1f; cmpl $0,_swlpad_classicOn; je 1f; pushl %esi; call _swlpad_classicMay; addl $4,%esp; 1: ret"); } // esi: what the client keeps of its search
@@ -71,8 +71,8 @@ static void where(char* it, bool fresh) { // for the log: all that the search wa
     int n = 0, kind = 0; float off = -1, far_ = 0; if (fresh) for (char **e = *(char***)(t + LIST), **end = *(char***)(t + LIST + 4); e < end && n < 4096; e += 2) { // pairs: somebody or something, and how far
         n++; char* o = *e; if (!o || o == me() || *(int*)(o + 4) != PERSON || !*(float**)(o + 0x20)) continue; const float *q = *(float**)(o + 0x20) + 14, x = q[0] - g_eye[0], y = q[1] + 1 - g_eye[1], z = q[2] - g_eye[2], l = sqrtf(x * x + y * y + z * z); if (l < .1f) continue;
         const float c = (x * ray[0] + y * ray[1] + z * ray[2]) / l, a = acosf(c < -1 ? -1 : c > 1 ? 1 : c) * 180 / steer::PI; if (off < 0 || a < off) { off = a; far_ = l; } }
-    if (it) kind = *(int*)(it + 4); snprintf(g_where, sizeof g_where, "classic: pressed at %ld,%ld of %ldx%ld, for the game %.0f,%.0f of %.0fx%.0f, its picture %dx%d; ray %.2f %.2f %.2f; camera %d, usually %d; missing:%s%s%s%s; %d things in the list, the person nearest to the ray %.1f degrees off, %.1f m from the camera; picked: kind %d", p.x, p.y, r.right, r.bottom, at ? at[0] : -1, at ? at[1] : -1, ui ? *(float*)(ui + 0xE8) + 1 : -1, ui ? *(float*)(ui + 0xEC) + 1 : -1, g_wide[0], g_wide[1],
-        ray[0], ray[1], ray[2], *g_camNow, *g_camUsual, g_why & SPLASH ? " a picture is up" : "", g_why & NORAY ? " no ray" : "", g_why & NOBODY ? " no character" : "", g_why & OTHERCAM ? " (another camera)" : "", n, off, far_, kind);
+    if (it) kind = *(int*)(it + 4); snprintf(g_where, sizeof g_where, "classic: pressed at %ld,%ld of %ldx%ld, for the game %.0f,%.0f of %.0fx%.0f, its picture %dx%d; ray %.2f %.2f %.2f; camera %d, usually %d; missing:%s%s%s%s%s; %d things in the list, the person nearest to the ray %.1f degrees off, %.1f m from the camera; picked: kind %d", p.x, p.y, r.right, r.bottom, at ? at[0] : -1, at ? at[1] : -1, ui ? *(float*)(ui + 0xE8) + 1 : -1, ui ? *(float*)(ui + 0xEC) + 1 : -1, g_wide[0], g_wide[1],
+        ray[0], ray[1], ray[2], *g_camNow, *g_camUsual, g_why & SPLASH ? " a picture is up" : "", g_why & NORAY ? " no ray" : "", g_why & NOBODY ? " no character" : "", g_why & OTHERCAM ? " (another camera)" : "", g_why & ASKED ? " the level, as clicks in the world are switched off" : "", n, off, far_, kind);
 }
 extern "C" __attribute__((force_align_arg_pointer)) char* __cdecl swlpad_classicPicked(char* it) { // the left button goes down on the world, and the client has just looked what is there. What we give back it chooses
     patch::In in; if (!g_on) return it; const bool fresh = g_fresh; g_fresh = false; letGo(g_under); if (it && g_uses && (g_under = *(Who**)(it + 0x60))) g_under->count++; /* everything in the world knows its own reference */ where(it, fresh);
@@ -183,10 +183,10 @@ static bool find(HMODULE m) {
 
 // ---- from the controller thread, every time round ----
 static bool lead() { for (int i = 0; i < g_many; i++) if (!patch::lead(g_calls[i])) { while (i--) patch::undo(g_calls[i]); return false; } return true; }
-static void update(bool on, bool turns, bool drops, bool cast) { g_turns = turns; g_cast = cast; swlpad_classicSkip = !drops;
+static void update(bool on, bool turns, bool drops, bool cast, bool clicks) { if (clicks != g_clicks) { g_clicks = clicks; if (g_on) g_log("classic: clicks in the world are %s", clicks ? "on" : "off, as the game has it"); } g_turns = turns; g_cast = cast; swlpad_classicSkip = !drops;
     if (on && !g_tried) { g_tried = true; g_found = find(GetModuleHandleA(0)); if (!g_found) g_log("classic: this client is not as expected, so the mouse stays as the game has it"); } if (on == g_on || !g_found) return;
     if (on) { if (!lead()) { g_found = false; g_log("classic: could not be switched on (%lu)", GetLastError()); return; } g_mode = -1; g_on = true; swlpad_classicOn = 1; if (g_uses && !lay((void*)g_button, (void*)onButton)) { g_uses = false; g_log("classic: a click only chooses, its place could not be changed (%lu)", GetLastError()); } } else { g_on = false; swlpad_classicOn = 0; if (g_uses && !lay((void*)onButton, (void*)g_button)) patch::g_led = true; g_both = g_left = g_right = false; for (int i = 0; i < g_many; i++) patch::undo(g_calls[i]); }
-    g_log(on ? "classic: on, the pointer stays%s" : "classic: off, the next step aims again", cast ? ", abilities without the reticle" : "");
+    g_log(on ? "classic: on, the pointer stays%s%s" : "classic: off, the next step aims again", cast ? ", abilities without the reticle" : "", clicks ? "" : ", no clicks in the world");
 }
 static bool step(bool left, bool right, bool front, bool (*errand)(void (*)(), HWND), HWND w, DWORD t) { // left, right: the real buttons. true: a short click with the right one on the world, which shall do what a click with the left one does
     static DWORD next, tapAt; static LONG taps; static bool waits; static Lost lost; if (!g_on) { g_both = g_left = g_right = waits = false; taps = g_taps; next = lost.since = t; return false; } g_left = front && left; g_right = front && right; g_both = g_left && g_right;
@@ -195,5 +195,5 @@ static bool step(bool left, bool right, bool front, bool (*errand)(void (*)(), H
     if (LONG n = g_taps; n != taps) { taps = n; tapAt = t; waits = true; } if (!waits) return false; if (swlpad_classicLooks != g_tapLooks) { waits = false; return front; } if (right || t - tapAt > 100) waits = false; return false; // on a window it never turns the view
 }
 static void start(void (*log)(const char*, ...)) { g_log = log; }
-static void stop() { update(false, false, true, false); }
+static void stop() { update(false, false, true, false, g_clicks); }
 }

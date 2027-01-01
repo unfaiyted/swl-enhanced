@@ -356,7 +356,7 @@ static bool deskMouse() { // with ViewButton or NoAttack: does the mouse work as
 }
 static void classicStep(bool left, bool right, DWORD tick) { // the mouse as in The Secret World. Only while the UI of this style is there to say how to leave it, and never in the way of somebody who plays with a controller
     static DWORD at; static int part, key; const auto& d = g_cfg.desk; const bool front = bars::front(); // part: of the click that a short one with the right button becomes. 1: wait for the pointer to be back, 2: the button is down, 3: the client may still be looking at it. Nothing sleeps here: the keys of the hotbars wait for this thread
-    classic::update(g_cfg.mode == pad::DESK && d.classic && typing::g_field >= 0 && inWorld(), d.classicTurn, d.classicDrop && !part, d.classicCast); // on nothing that click lets nobody go
+    classic::update(g_cfg.mode == pad::DESK && d.classic && typing::g_field >= 0 && inWorld(), d.classicTurn, d.classicDrop && !part, d.classicCast, d.classicClick); // on nothing that click lets nobody go
     const bool tap = classic::step(left, right, front, typing::errand, g_picWnd, tick); if (part && (!classic::g_on || !front)) { if (part == 2) hold(key, false); part = 0; return; }
     if (!part && tap && d.classicTap) { static int lines; if (lines++ < 10) logf_("classic: a short click with the right button talks and opens"); part = 1; at = tick + 10; }
     else if (part && (LONG)(tick - at) >= 0) {

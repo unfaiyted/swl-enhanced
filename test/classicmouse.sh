@@ -1,8 +1,8 @@
 #!/bin/bash
 # The mouse as in The Secret World (docs/classic.md) with real buttons, against a stand-in for the client's modes of the mouse (test/fakeclassic.h): both held run, a short right click talks once, a drag does not, also when it ends over a window or is over within three frames; and the end of a button that the client has missed. Once more with it off: then all of that is as the game has it.
 cd "$(dirname "$0")/.."; T=build/test; bad=0
-go() { # name, ClassicMouse
-    sed 's/^\[Settings\]/[Settings]\nMode=1\nHotbarTrial=1/' test/test.ini > "$T/swlpad.ini"; printf '\n[Style1]\nClassicMouse=%s\n' "$2" >> "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; : > "$T/ClientLog.txt"; rm -rf "$T/swlpad.log" "$T/Data"; mkdir -p "$T/Data/Gui/Custom/Flash/SwlPad"; cp build/swlpad_core.dll build/faultrep.dll "$T/"
+go() { # name, ClassicMouse, one more line for [Style1]
+    sed 's/^\[Settings\]/[Settings]\nMode=1\nHotbarTrial=1/' test/test.ini > "$T/swlpad.ini"; printf '\n[Style1]\nClassicMouse=%s\n%s\n' "$2" "$3" >> "$T/swlpad.ini"; echo "0 0 0" > "$T/pad.txt"; : > "$T/ClientLog.txt"; rm -rf "$T/swlpad.log" "$T/Data"; mkdir -p "$T/Data/Gui/Custom/Flash/SwlPad"; cp build/swlpad_core.dll build/faultrep.dll "$T/"
     env FAKE_EXE=fakeclassic.exe FAKE_PAD=front FAKE_DO=classic FAKE_MS=27500 ./test/headless.sh > /dev/null & local H=$! q=0; while kill -0 $H 2> /dev/null; do q=$((q+1)); printf '[2026-12-28 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - front %s 0\n[2026-12-28 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - chatfocus %s 0\n' $q $q >> "$T/ClientLog.txt"; sleep .15; done; wait $H
     python3 -I - "$T" "$1" <<'P' || bad=1
 import re, sys
@@ -13,7 +13,11 @@ p = re.split(r'(?m)^== (.+), turned (-?\d+), you (-?\d+), apart (-?\d+)$', o); p
 if 'end' not in p: print(o[-1500:]); ck('the stand-in game ran to its end', False); sys.exit(1)
 for k, v in turned.items(): print('    ', k, v, [x for x in part[k].split('\n') if x and not x.startswith(('pointer', 'hooks', 'click', 'right'))])
 talks = lambda k: len(re.findall('(?m)^use ', part[k])); on = n == 'on'
-ck('the client is known, and the log says so' if on else 'nothing is touched', ('classic: on' in log) == on and 'classic: not found' not in log)
+ck('the client is known, and the log says so' if n != 'off' else 'nothing is touched', ('classic: on' in log) == (n != 'off') and 'classic: not found' not in log)
+if n == 'noclick': # ClassicClick=0: a click is left to the client, which finds nobody for a player. All the rest goes on
+    ck('no click uses anything', not any(talks(k) for k in part if k != 'the key F')); ck('and nobody is chosen', 'chosen' not in o); ck('a click is one on nothing, as in the game', 'target gone' in part['left click']); ck('the key F uses what is near, once', talks('the key F') == 1)
+    ck('both buttons run, and you turn with the camera', part['both'].count('runs, mode 2') == 1 and turned['both'][0] >= 20 and turned['both'][1] == turned['both'][0]); ck('the left button turns only the camera', turned['left drag into the bag'][0] < -100 and turned['left drag into the bag'][1] == 0); ck('the pointer and the bags stay', 'stepped, mode 0' in part['a step'] and 'bags closed' not in part['a step'])
+    ck('the log says that they are off', 'no clicks in the world' in log and 'as clicks in the world are switched off' in log and log.count('classic: left click: nothing under the pointer') >= 4 and 'missing:;' not in log); sys.exit(bad)
 b = part['both']; ck('both buttons run, and stop' if on else 'both buttons do not run', (b.count('runs, mode 2'), b.count('stands')) == ((1, 1) if on else (0, 0))); ck('they turn camera and character, and nobody is talked to' if on else 'the game turns only the camera by itself', turned['both'][0] >= 20 and turned['both'][1] == (turned['both'][0] if on else 0) and not talks('both'))
 r = part['short right click']; ck('a short right click uses the door, once, where the pointer is' if on else 'a right click uses nothing', (lambda f: len(f) == 1 and abs(int(f[0][0]) - 400) <= 2 and abs(int(f[0][1]) - 200) <= 2)(re.findall(r'use 51320 at (\d+),(\d+)', r)) if on else not talks('short right click'))
 ck('and the target stays' if on else 'and the target stays, too', 'target gone' not in r)
@@ -34,4 +38,4 @@ k = 'a long run'; ran = re.findall(r'classic: ran with both buttons, you look to
 s = part['a step']; ck('a step runs, and the pointer and the bags stay' if on else 'a step aims and closes the bags', 'runs' in s and (('stepped, mode 0' in s and 'bags closed' not in s) if on else ('stepped, mode 5' in s and 'bags closed' in s))); sys.exit(bad)
 P
 }
-go on 1; go off 0; rm -rf "$T/Data"; cp test/test.ini "$T/swlpad.ini"; rm -f "$T/ClientLog.txt"; [ $bad = 0 ] && echo "PASS classicmouse" || exit 1
+go on 1; go noclick 1 ClassicClick=0; go off 0; rm -rf "$T/Data"; cp test/test.ini "$T/swlpad.ini"; rm -f "$T/ClientLog.txt"; [ $bad = 0 ] && echo "PASS classicmouse" || exit 1

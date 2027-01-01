@@ -54,7 +54,7 @@ class SwlPadSmall {
         print(to == 1 ? "Our hotbars for mouse and keyboard, on trial. What is in them and their keys: /pad > Hotbars." : more ? "The game's own bar stays, and your extra hotbars come beside it, on trial. What is in them: /pad > Hotbars." : "The game's own controls. The small button at the top of the screen, or /pad, opens the addons and settings.");
     }
     function mouse(yes:Boolean, quiet:Boolean):Void { // as in The Secret World (docs/classic.md), only with our hotbars instead of the game's
-        put("Style1.ClassicMouse", yes ? "1" : "0"); page.redraw(); if (!quiet) print(yes ? "The mouse is as in The Secret World now: left button turns the camera, right button the camera and you, both run, a click chooses a target. /padmode mouse switches back at any time." : "The mouse is as in Secret World Legends again: walk one step, or press Alt, and you aim.");
+        put("Style1.ClassicMouse", yes ? "1" : "0"); page.redraw(); if (!quiet) print(yes ? "The mouse is as in The Secret World now: left button turns the camera, right button the camera and you, both run, a click chooses a target. /padmode mouse switches back at any time." + (num("Style1.ClassicClick", 1) != 0 ? " Clicks in the world skip a check of the game: what that means, and the switch for it, is in /pad, \"Hotbars and keys\", \"Mouse, on trial\"." : "") : "The mouse is as in Secret World Legends again: walk one step, or press Alt, and you aim.");
     }
     function settle():Void { setup.settle(); if (num("Settings.Before", 0) != 0) put("Settings.Before", "0"); } // chosen, so nothing goes back by itself
     function hotbars():Void { page.shut(); DistributedValue.SetDValue("SwlPadDeskDo", "page"); }

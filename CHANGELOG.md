@@ -2,7 +2,7 @@
 
 ## Not released
 
-- **The mouse as in The Secret World: clicks find who is under the pointer.** They never found anybody: in Legends the game looks under its pointer only for the people who make it. Now a click chooses, talks, opens and picks up, and an enemy or a player is only chosen. Each of the first 30 clicks writes a line into `swlpad.log` that says why, if it still finds nobody. Not tried in the game yet
+- **The mouse as in The Secret World: clicks find who is under the pointer.** They never found anybody: in Legends the game looks under its pointer only for the people who make it. Now a click chooses, talks, opens and picks up, and an enemy or a player is only chosen. **Openly said: this skips a check of the game.** It lets only its game masters click in the world; the mod goes past that on your own computer. Your character gets no rights by it, and a click only does what F and the reticle can do as well. Funcom has not approved it. If you do not want it, switch it off: "Hotbars and keys", "Mouse, on trial", "Click on people and things in the world". It counts at once, and the rest of this mouse goes on as before. Each of the first 30 clicks writes a line into `swlpad.log` that says why, if it still finds nobody. Not tried in the game yet
 - **There a talk ends when you walk away,** as in the normal game. Before, the window of somebody with a mission stayed open wherever you went. Not tried in the game yet
 - **There Tab reaches people and players, too:** first the enemies, then the nearest of the others. In a fight and in PvP enemies only. Not tried in the game yet
 
