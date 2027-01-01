@@ -24,7 +24,7 @@ next() { FAKE_FAULT= FAKE_HANDLER= FAKE_ENDS=; ms=3500 run; }; counts() { fresh;
 export FAKE_FAULT= FAKE_HANDLER= FAKE_ENDS=
 for h in report quiet kill dialog caught; do FAKE_FAULT=crash:2500 FAKE_HANDLER=$h; M=9000 counts "our part crashes, and the launcher's own handler ($h) ends it"; done; ck "and the box says where, and the code" 'grep -q "SWL-106" $T/was.txt && grep -q "it ended inside our part: reading the Flash" $T/was.txt'
 for h in "" quiet; do FAKE_FAULT=thread:2500 FAKE_HANDLER=$h; counts "a thread of ours crashes (handler: ${h:-none})"; done; for f in abort fast stack; do FAKE_FAULT=$f:2500 FAKE_HANDLER=quiet; counts "our part: $f"; done
-for h in "" report quiet caught; do FAKE_FAULT=crash:23000 FAKE_HANDLER=$h; M=30000 counts "our part crashes after 23 s (handler: ${h:-none})"; done; for f in thread abort; do FAKE_FAULT=$f:23000 FAKE_HANDLER=quiet; M=27000 counts "after 23 s: $f"; done
+for h in "" report quiet dialog caught; do FAKE_FAULT=crash:23000 FAKE_HANDLER=$h; M=30000 counts "our part crashes after 23 s (handler: ${h:-none})"; done; for f in thread abort; do FAKE_FAULT=$f:23000 FAKE_HANDLER=quiet; M=27000 counts "after 23 s: $f"; done
 FAKE_ENDS=crash:2500 FAKE_HANDLER=quiet; counts "the launcher's own crash in the first 20 s, as nobody can tell whose it is"; FAKE_ENDS=outside:2500; counts "ended from outside in the first 20 s"; FAKE_ENDS=abort:2500; counts "the launcher gives up by itself in the first 20 s"
 for e in crash thread abort outside; do FAKE_ENDS=$e:23000 FAKE_HANDLER=quiet; M=27000 not "after 23 s, the launcher's own: $e"; done
 for e in exit exit1 self; do FAKE_ENDS=$e:2000; not "an ordinary end, three times within 2 s: $e" x 3; done
