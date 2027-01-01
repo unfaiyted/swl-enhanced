@@ -169,6 +169,8 @@ try {
     Ok 'removes that, too' (Run 'remove.ps1' $at) 0
 
     # Stopped in the middle, as by a closed window or a power cut: an older version is there, and the installer ends without a word before or after its k-th file. Each file has to be the old one or the new one, never missing
+    [IO.File]::Delete($keys) # our own this time
+    $bare = Get-State $game
     Ok 'installs, for what comes now' (Run 'install.ps1' $at) 0
     $ours = 'swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll', 'swlpad.version', 'swlpad.ini', 'Data/Gui/Custom/Hotkeys.xml', 'Data/Gui/Custom/Flash/SwlPad/SwlPadBar.swf'
     $olds = @{ 'swlpad_core.dll' = 'old core'; 'swlpad_launcher.dll' = 'old launcher'; 'faultrep.dll' = 'old, with swlpad_core.dll in it'; 'swlpad.version' = '0.0.1'; 'Data/Gui/Custom/Hotkeys.xml' = "$([IO.File]::ReadAllText($keys))`n" }
@@ -209,7 +211,8 @@ try {
     if ($m.Success) { [IO.Directory]::Delete((Split-Path -Parent $kept), $true) }
     Ok 'and the next run repairs it' (Run 'install.ps1' $at) 0
     Ok 'removes' (Run 'remove.ps1' $at) 0
-    Ok 'nothing of it is left' (Get-State $game) $clean
+    Ok 'nothing of it is left' (Get-State $game) $bare
+    [IO.File]::WriteAllText($keys, '<Root/>')
 
     # a zip that was damaged, or out of which a virus scanner took something
     $whole = $Package
