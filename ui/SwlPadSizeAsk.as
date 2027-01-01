@@ -17,6 +17,7 @@ class SwlPadSizeAsk {
     function key(i:Number, x:Number, label:String):Void { var self:SwlPadSizeAsk = this; var b:MovieClip = SwlPadArt.button(mc, "key" + i, x, H - 56, 150, 34, label); b.onPress = function() { self.answer(i); }; b.onRollOver = function() { self.light(i); }; b.onRollOut = b.onReleaseOutside = b.onDragOut = function() { self.light(self.sel); }; keys[i] = b; }
     function light(n:Number):Void { for (var i:Number = 0; i < 2; i++) SwlPadArt.lit(keys[i], i == n); }
     function pad():Void { pads = true; light(sel); help.text = sel < 0 ? "Left / Right: choose" : "Cross: " + (sel == YES ? "yes" : "no") + "     Circle: later"; } // somebody chooses with a controller
+    function fresh():Void { sel = -1; pad(); } // it was away from the screen: what was chosen before that does not count
     function press(b:Number):Void { if (b == 2 || b == 3) sel = b == 2 ? YES : NO; else if (b == 12 && sel >= 0) { answer(sel); return; } pad(); } // left is yes, as it stands there. Cross alone answers nothing
     function answer(n:Number):Void { if (done) return; done = true; mc._visible = false; act(n); mc.removeMovieClip(); }
     function shut():Void { answer(CLOSED); }

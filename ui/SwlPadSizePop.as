@@ -11,7 +11,7 @@ class SwlPadSizePop {
     function over():Boolean { return false; }
     function bare():Boolean { return true; } // no line below: it has one of its own
     function shown():Void {
-        shownAt = pop.n; if (ask != undefined) return; var self:SwlPadSizePop = this; w = pop.mc.createEmptyMovieClip("sizes", pop.mc.getNextHighestDepth());
+        shownAt = pop.n; if (ask != undefined) { ask.fresh(); return; } var self:SwlPadSizePop = this; w = pop.mc.createEmptyMovieClip("sizes", pop.mc.getNextHighestDepth());
         ask = new SwlPadSizeAsk(w, SwlPadSizes.KEYS.length, SwlPadCfg.num("HUD.MenuSize"), SwlPadCfg.num("HUD.TextSize"), function(n:Number) { self.answer(n); }); ask.pad(); SwlPadBar.say("popup: asks about sizes for a small screen");
     }
     function end(shut:Boolean):Void { if (ask == undefined) return; var a:SwlPadSizeAsk = ask; ask = undefined; a.done = true; a.mc.removeMovieClip(); w = undefined; }
