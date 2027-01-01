@@ -21,7 +21,7 @@ class SwlPadTrack {
 
     // ---- news ----
     function learn():Void { var a:Array = SwlPadQuestData.list(false); for (var i:Number = 0; i < a.length; i++) known["q" + a[i].id] = {tier:a[i].tier, name:a[i].name, area:a[i].area, pic:a[i].pic}; }
-    function wake():Void { was = ""; dirty = true; }
+    function wake():Void { was = ""; dirty = true; host.map.signs.same = 0; } // the last: with a quest the signs of those who give them change, too, so the open map looks often again
     function tell(s:String, colour:Number, pic:String):Void { if (SwlPadCfg.num("Quests.Notices") != 0) note(s, colour, pic); }
     function note(s:String, colour:Number, pic:String, more:Array):Void { var t:Number = more.length > 0 ? NOTE + 4000 : NOTE; notes.push({text:s, colour:colour, pic:pic, more:more, at:getTimer(), until:getTimer() + t}); /* more: lines below it, {text, colour} */ if (notes.length > 3) notes.shift(); wake(); }
     var tasks:Array; var strange:Object; var unsure:Number; // steps the game has told of since our last step; goals that belong to none of the quests we may see, a challenge for instance: they were looked for once. Not right after a new step (unsure: until when), as the game may tell of a goal before its own list has it
