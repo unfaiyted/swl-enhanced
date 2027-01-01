@@ -30,7 +30,7 @@ extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_osAsk(void*
     g_gone++;
     if (g_depth && GetTickCount() - g_since > STUCK) { g_depth = 0; g_due = 0; g_now = 0; g_lone = false; } // this look does it for all
     if (g_late && !g_depth && !g_short && m && (!g_due || g_due == m)) { DWORD t = GetTickCount(); if (!g_due) g_loneFrom = t; g_due = m; g_lone = true; g_loneAt = t; g_loneFrames = 0; g_lateAsked = g_lateAsked + 1; return 1; }
-    if (!g_want || !g_depth || g_short || !m || (g_due && g_due != m)) { g_alone = g_alone + 1; if (g_due == m) { g_due = 0; g_now = 0; g_lone = false; } return 0; }
+    if (!g_want || !g_depth || g_short || !m || (g_due && g_due != m)) { g_alone = g_alone + 1; return 0; } // what is owed stays owed: the core may leave this look out (src/sweep.h, onFull)
     g_due = m; g_now++; g_asked = g_asked + 1; return 1;
 }
 __attribute__((naked)) static void onSweep() { __asm__(PATCH_IN PATCH_SAVE "pushl %ecx; call _swlpad_osAsk; addl $4,%esp; testl %eax,%eax; " PATCH_LOAD "jne 1f; " PATCH_OUT "jmp *_swlpad_osHold; 1: " PATCH_OUT "pushl _swlpad_osPast; popl (%esp); ret"); } // ecx: the movie. The return address is the only thing changed
