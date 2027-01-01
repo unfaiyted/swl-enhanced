@@ -592,24 +592,24 @@ A question is a call into the client (not `ID32`, which is ActionScript there, t
 
 | A second of it | questions, before | after | things made, before | after | of them functions |
 |---|---|---|---|---|---|
-| fight of 10 | 2,589 | 1,559 | 858 | 786 | 33, now 0 |
-| the same, small map open, on the move | 2,698 | 1,575 | 1,002 | 870 | 36, now 0 |
-| fight of 40 | 3,358 | 1,654 | 1,518 | 1,442 | 33, now 0 |
-| the same, small map open, on the move | 3,393 | 1,684 | 1,583 | 1,451 | 35, now 0 |
-| the boss of 40 falls (3 s) | 5,730 | 1,758 | 2,494 | 1,528 | 73, now 0.3 |
+| fight of 10 | 2,589 | 1,559 | 858 | 781 | 33, now 0 |
+| the same, small map open, on the move | 2,698 | 1,575 | 1,002 | 865 | 36, now 0 |
+| fight of 40 | 3,358 | 1,654 | 1,518 | 1,432 | 33, now 0 |
+| the same, small map open, on the move | 3,393 | 1,684 | 1,583 | 1,430 | 35, now 0 |
+| the boss of 40 falls (3 s) | 5,730 | 1,758 | 2,494 | 1,521 | 73, now 0.3 |
 | hotbars of mouse and keyboard, a fight | 1,456 | 1,279 | 972 | 762 | 33, now 0 |
 | the same, nothing happens | 400 | 371 | 160 | 130 | 0 |
 
 | The largest single step | questions, before | after | calls of our functions, before | after | things made, before | after |
 |---|---|---|---|---|---|---|
-| fight of 10 | 396 | 210 | 453 | 430 | 94 | 88 |
-| fight of 40 | 398 | 209 | 542 | 495 | 116 | 113 |
-| map open and shut, 40 | 396 | 231 | 812 | 630 | 111 | 112 |
-| the boss of 10 falls | 1,795 | 183 | 2,975 | 1,232 | 552 | 245 |
-| the boss of 40 falls | 6,834 | 213 | 11,411 | 1,407 | 1,979 | 228 |
+| fight of 10 | 396 | 210 | 453 | 430 | 94 | 92 |
+| fight of 40 | 398 | 209 | 542 | 495 | 116 | 102 |
+| map open and shut, 40 | 396 | 231 | 812 | 630 | 111 | 123 |
+| the boss of 10 falls | 1,795 | 183 | 2,975 | 1,232 | 552 | 217 |
+| the boss of 40 falls | 6,834 | 213 | 11,411 | 1,407 | 1,979 | 225 |
 | hotbars of mouse and keyboard, a fight | 120 | 105 | 654 | 667 | 164 | 147 |
 
-For a while one step asked 497 questions, seen where the map was opened and shut, though the map had no part in it. Traced (`WHY=1 test/ui.sh raid` says who asked what in the largest step): making the list of 40 people 169, drawing ten of them 140, the look into the bags 158. Each comes up by its own clock, and now and then all three came up together, in any fight. Now each has a step of its own: the list is made in one step and drawn in the next, and whoever is due together with the bags waits for one step, never longer, as the bags are looked at 1.5 s apart at the least. A window that opens or shuts is answered at once, and the list waits for the step after it. The scene `raid` fails when two of the three share a step again.
+For a while one step asked 497 questions, seen where the map was opened and shut, though the map had no part in it. Traced (`WHY=1 test/ui.sh raid` says who asked what in the largest step): making the list of 40 people 169, drawing ten of them 140, the look into the bags 158. Each comes up by its own clock, and now and then all three came up together, in any fight. Now each has a step of its own: the list is made in one step and drawn in the next, and whoever is due together with the bags waits for one step, never longer, as two looks into the bags are 0.3 s apart at the least. A window that opens or shuts is answered at once, and the list waits for the step after it. The scene `raid` fails when two of the three share a step again.
 
 Time of a whole step in the tests' player, in ms, the interface and the player's own work together (the least of three runs for each step, before and after in turn, on a busy computer; only to be compared with each other, not with the game; taken before the list, its drawing and the bags got steps of their own):
 
@@ -635,7 +635,7 @@ What was done:
 - **The open map** took its file with all markers apart every two seconds (5 times in 10 s, now only when there is a new one: the DLL says its number in `state.xml`, which is read anyway), and looked for pieces of the picture in every step on the move.
 - Smaller: the bags in a fight every 4 s without a signal, the cast bar, the friend in the party list, the order of the colours on the map, the chat's question for the mouse, the walk through the game's windows with a pointer (twice a second, was 15 times).
 
-What is left is mostly `SwlPadFrames.gather`: one object for each effect with every change of one (1,180 of the 1,442 things a second with 40 effects). They are let go at once.
+What is left is mostly `SwlPadFrames.gather`: one object for each effect with every change of one (1,180 of the 1,432 things a second with 40 effects). They are let go at once.
 
 ## The chat's files (2027-01-01)
 
