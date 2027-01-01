@@ -101,29 +101,40 @@ static BOOL WINAPI hEnd(HANDLE h, UINT code) { if (h == GetCurrentProcess() || G
 extern "C" DWORD WINAPI ReportFault(void* p, DWORD) { crashnote::note((EXCEPTION_POINTERS*)p); logf_("client reported a crash"); return 3; /* frrvErr */ }
 
 // ---------- live reload ----------
-static bool swapCore(int n) {
+enum Swap { DONE, AGAIN, REFUSED }; // AGAIN: the file could not be had, which a virus scanner or a copy that is still going on can do for a moment
+static Swap swapCore(int n, bool tell) { // tell: the first try; those after it say nothing of their own
     char src[MAX_PATH + 32], name[48], live[MAX_PATH + 80];
     snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); snprintf(name, sizeof name, "swlpad_%lu_%d.dll", GetCurrentProcessId(), n);
-    if (!copies::make(g_dir, src, name, live, sizeof live)) { logf_("core: copy failed (%lu)", GetLastError()); return false; } // a copy runs, so the original can be replaced
-    HMODULE m = LoadLibraryA(live); StartFn start = m ? (StartFn)GetProcAddress(m, "swlpad_start") : 0;
-    if (!start) { logf_("core: new build won't load (%lu), keeping the current one", GetLastError()); if (m) FreeLibrary(m); DeleteFileA(live); return false; }
+    if (!copies::make(g_dir, src, name, live, sizeof live)) { if (tell) logf_("core: copy failed (%lu)", GetLastError()); return AGAIN; } // a copy runs, so the original can be replaced
+    HMODULE m = LoadLibraryA(live); const DWORD why = GetLastError(); StartFn start = m ? (StartFn)GetProcAddress(m, "swlpad_start") : 0;
+    if (!start) { if (tell) logf_("core: new build won't load (%lu), keeping the current one", why); if (m) FreeLibrary(m); DeleteFileA(live); return m ? REFUSED : AGAIN; }
+    auto abi = (const int*)GetProcAddress(m, "swlpad_abi"); if (abi && *abi != SWLPAD_ABI) { logf_("core: version mismatch, restart the game to update the loader"); FreeLibrary(m); DeleteFileA(live); return REFUSED; } // before the one that runs is stopped. Cores up to 0.1.0-pre.11 do not say it here; they are asked below
     static HMODULE curMod; static char curFile[MAX_PATH + 80];
     AcquireSRWLockExclusive(&g_lock); const Core* old = g_core; g_core = 0; ReleaseSRWLockExclusive(&g_lock);
     if (old) { if (old->stop()) { FreeLibrary(curMod); DeleteFileA(curFile); } else logf_("core: old thread stuck, leaving it loaded"); }
     static Host host = {SWLPAD_ABI, g_dir, logf_, &g_lastRecentre};
     const Core* c = start(&host);
-    if (!c || c->abi != SWLPAD_ABI) { logf_("core: version mismatch, restart the game to update the loader"); FreeLibrary(m); curMod = 0; return false; }
+    if (!c || c->abi != SWLPAD_ABI) { logf_("core: version mismatch, restart the game to update the loader"); FreeLibrary(m); curMod = 0; return REFUSED; }
     curMod = m; lstrcpynA(curFile, live, sizeof curFile);
     AcquireSRWLockExclusive(&g_lock); g_core = c; ReleaseSRWLockExclusive(&g_lock);
-    logf_("core: %s (built %s)", old ? "RELOADED" : "started", c->build); return true;
+    logf_("core: %s (built %s)", old ? "RELOADED" : "started", c->build); return DONE;
+}
+static DWORD WINAPI notHere(void*) { // no core ever came, so there is nobody of ours who could draw. A small window over the game for 15 s, which takes neither the keyboard nor the mouse; the game does not wait for it
+    HWND g = 0; for (int i = 0; i < 600; i++, Sleep(1000)) { DWORD p = 0; g = GetForegroundWindow(); GetWindowThreadProcessId(g, &p); RECT c; if (p == GetCurrentProcessId() && GetClientRect(g, &c) && c.right > 400) break; if (g_core) return 0; g = 0; } if (!g) return 0;
+    RECT r = {}; GetWindowRect(g, &r); const int w = 640, h = 48; HWND m = CreateWindowExA(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT, "STATIC", "SWL Enhanced could not start. Close the game and run its installer again.", WS_POPUP | WS_BORDER | SS_CENTER | SS_CENTERIMAGE, (r.left + r.right - w) / 2, r.top + 60, w, h, 0, 0, 0, 0); if (!m) return 0;
+    ShowWindow(m, SW_SHOWNOACTIVATE); logf_("core: none has started, the player was told"); for (DWORD t = GetTickCount(); GetTickCount() - t < 15000 && !g_core; Sleep(50)) { MSG q; while (PeekMessageA(&q, m, 0, 0, PM_REMOVE)) DispatchMessageA(&q); } DestroyWindow(m); return 0;
 }
 static DWORD WINAPI watchThread(void*) {
-    copies::sweep(g_dir); session::trim(g_dir); char src[MAX_PATH + 32]; snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); FILETIME seen = {};
+    copies::sweep(g_dir); session::trim(g_dir); char src[MAX_PATH + 32]; snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); FILETIME seen = {}, had = {}; int tries = 0, looks = 0; bool ever = false, told = false; auto missing = [&] { if (ever || told) return; told = true; if (HANDLE t = CreateThread(0, 0, notHere, 0, 0, 0)) CloseHandle(t); };
     if (GetFileAttributesA(src) == INVALID_FILE_ATTRIBUTES) logf_("core: swlpad_core.dll is not there (%lu). A virus scanner may have taken it", GetLastError());
     for (int n = 0;; Sleep(500)) {
         WIN32_FILE_ATTRIBUTE_DATA a; if (g_box) g_box->alive = GetTickCount() - g_born;
-        if (!GetFileAttributesExA(src, GetFileExInfoStandard, &a) || !CompareFileTime(&a.ftLastWriteTime, &seen)) continue;
-        seen = a.ftLastWriteTime; const DWORD before = g_box ? g_box->cores : 0; session::mark(g_box, steps::CORE | steps::BEGINS, before); const bool ok = swapCore(n++); session::mark(g_box, ok ? steps::CORE : steps::CORE | steps::FAILED, before); if (ok) { came(session::CORE); if (g_box) g_box->cores++; }
+        if (!GetFileAttributesExA(src, GetFileExInfoStandard, &a)) { if (++looks == 20) missing(); continue; } looks = 0; if (!CompareFileTime(&a.ftLastWriteTime, &seen)) continue;
+        if (CompareFileTime(&a.ftLastWriteTime, &had)) { had = a.ftLastWriteTime; tries = 0; }
+        const DWORD before = g_box ? g_box->cores : 0; if (!tries) session::mark(g_box, steps::CORE | steps::BEGINS, before); // once for all tries, or they would fill the ring of steps
+        const Swap did = swapCore(n++, !tries); if (did == AGAIN && ++tries < 10) continue; // at the next looks, for 5 s
+        session::mark(g_box, did == DONE ? steps::CORE : steps::CORE | steps::FAILED, before);
+        seen = a.ftLastWriteTime; if (did == DONE) { if (tries) logf_("core: came with try %d", tries + 1); ever = true; came(session::CORE); if (g_box) g_box->cores++; } else { if (did == AGAIN) logf_("core: given up after %d tries. A virus scanner may hold it", tries); missing(); }
     }
 }
 

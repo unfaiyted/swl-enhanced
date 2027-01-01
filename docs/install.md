@@ -83,7 +83,7 @@ The installer when you run it, and each time you open the game's launcher our pa
 
 ## Your settings
 
-Everything lives in `swlpad.ini` in the game's folder. The menu in the game edits that file, and you can edit it by hand; changes apply within a second. `src/swlpad.ini` is the commented default. An update never overwrites yours, so new default buttons have to be added by hand.
+Everything lives in `swlpad.ini` in the game's folder. The menu in the game edits that file, and you can edit it by hand; changes apply within a second. `src/swlpad.ini` is the commented default. `swlpad.ini.bak` beside it is how they were when the last game began. An update never overwrites yours, so new default buttons have to be added by hand.
 
 ## Not in this repository
 

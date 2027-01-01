@@ -4,6 +4,9 @@
 |---|---|
 | The controller does nothing | Is Steam Input off (on a Steam Deck: on, with a "Gamepad" layout)? Is the DualSense connected by USB? `swlpad.log` in the game's folder says which controller was found |
 | The controller does nothing in Funcom's launcher | `swlpad_launcher.log` in the game's folder says why. `Launcher=0` in `swlpad.ini` switches this part off |
+| "Your settings could not be saved" | The line says why. Close the editor that has `swlpad.ini` open, or take the write protection off that file |
+| Your settings are gone or wrong | Close the game. `swlpad.ini.bak` in the game's folder is how they were when the last game began: delete `swlpad.ini` and give the copy that name. What was damaged is in `swlpad.ini.damaged` |
+| "Another game runs from this folder" | Two games at once share our files, so only the first has our windows and saves settings. Close one |
 | No hotbar or menus, but the controller moves you | Restart the game completely once; a new part of the UI is only read at the start |
 | The game stutters badly | On Linux the install line with `directx` at its end, or `./install-directx.sh` in this repository: Proton's own shader compiler cannot build this game's shaders |
 | Very slow on a computer with two graphics chips | Make the game use the fast one. Launch options for NVIDIA: `DRI_PRIME=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json prime-run %command%` |
