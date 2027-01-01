@@ -79,29 +79,48 @@ try {
     $null = Start-Stand $dir 'ClientPatcher.exe' 4000
     Ok 'with a controller it leaves a launcher alone that it does not know' ([IO.File]::ReadAllText($its) -match 'another version')
 
-    # our panel in a stand-in for the launcher, in the middle of the screen as the real one stands, and the computer's own mouse on "Start by itself": does Windows give the click to the window, and is the row above the taskbar?
+    # Our part in a stand-in for the launcher, in the middle of the screen as the real one stands, and the computer's own mouse. The stand-in has the frame that nobody sees, like the real one: version 0.1.0-pre.9 told the launcher of every click 29 pixels too high, and no test on Windows was there to notice
     if ($Launcher -and $Part) {
-        $own = New-Stand 'launcher'
-        Copy-Item -LiteralPath $Launcher -Destination (Join-Path $own 'ClientPatcher.exe') -Force
-        Copy-Item -LiteralPath $Part -Destination (Join-Path $own 'swlpad_launcher.dll') -Force
-        $set = Join-Path $own 'swlpad.ini'
-        [IO.File]::WriteAllText($set, ([IO.File]::ReadAllText($set) -replace '(?m)^LauncherNews=0', 'LauncherNews=1')) # or the page with the news is closed first, by a press of ours
-        $env:FAKE_MS = '9000'; $env:FAKE_TOP = 'middle'; $env:FAKE_MAP = '1 0 1.025 0'
-        $out = Join-Path $own 'out.txt'
-        $p = Start-Process -FilePath (Join-Path $own 'ClientPatcher.exe') -WorkingDirectory $own -PassThru -RedirectStandardOutput $out -RedirectStandardError (Join-Path $own 'err.txt')
-        $null = $p.Handle
-        Start-Sleep -Seconds 4
-        [IO.File]::WriteAllText((Join-Path $own 'mouse.new'), 'real 420 655')
-        Move-Item -LiteralPath (Join-Path $own 'mouse.new') -Destination (Join-Path $own 'mouse.txt')
-        if (-not $p.WaitForExit(40000)) { $p.Kill(); Say 'it had to be stopped' }
-        $env:FAKE_TOP = ''; $env:FAKE_MAP = ''
-        $said = [IO.File]::ReadAllText($out)
-        $notes = [IO.File]::ReadAllText((Join-Path $own 'swlpad_launcher.log'))
-        Ok 'our panel is in the launcher' ($said -match 'our panel is there')
-        Ok 'its lowest row is on the window and under nothing' ($said -match 'mouse real 420 655, on the window')
-        Ok 'a click on "Start by itself" is in the file' ([IO.File]::ReadAllText($set) -match '(?m)^AutoStart=1')
-        Ok 'and the launcher hears nothing of it' ($said -notmatch 'told of a press|ADVERT')
-        foreach ($l in ($notes -split "\r?\n")) { if ($l) { Say "  $l" } }
+        function Start-Launcher([string]$name, [string]$wrong, [int]$ms, [string[]]$clicks) { # returns what the stand-in said and our log
+            $own = New-Stand $name
+            Copy-Item -LiteralPath $Launcher -Destination (Join-Path $own 'ClientPatcher.exe') -Force
+            Copy-Item -LiteralPath $Part -Destination (Join-Path $own 'swlpad_launcher.dll') -Force
+            $set = Join-Path $own 'swlpad.ini'
+            [IO.File]::WriteAllText($set, ([IO.File]::ReadAllText($set) -replace '(?m)^LauncherNews=0', 'LauncherNews=1')) # or the page with the news is closed first, by a press of ours
+            $env:FAKE_MS = "$ms"; $env:FAKE_TOP = 'middle'; $env:FAKE_MAP = '1 0 1.025 0'; $env:FAKE_WRONG = $wrong
+            $p = Start-Process -FilePath (Join-Path $own 'ClientPatcher.exe') -WorkingDirectory $own -PassThru -RedirectStandardOutput (Join-Path $own 'out.txt') -RedirectStandardError (Join-Path $own 'err.txt')
+            $null = $p.Handle
+            $log = Join-Path $own 'swlpad_launcher.log'
+            for ($i = 0; $i -lt 300 -and -not (Test-Path -LiteralPath $log); $i++) { Start-Sleep -Milliseconds 100 }
+            Start-Sleep -Seconds 3
+            foreach ($c in $clicks) {
+                [IO.File]::WriteAllText((Join-Path $own 'mouse.new'), $c)
+                Move-Item -LiteralPath (Join-Path $own 'mouse.new') -Destination (Join-Path $own 'mouse.txt')
+                Start-Sleep -Milliseconds 1500
+            }
+            if (-not $p.WaitForExit($ms + 40000)) { $p.Kill(); Say 'it had to be stopped' }
+            $env:FAKE_TOP = ''; $env:FAKE_MAP = ''; $env:FAKE_WRONG = ''
+            $script:said = [IO.File]::ReadAllText((Join-Path $own 'out.txt')); $script:notes = ''; $script:set = [IO.File]::ReadAllText($set)
+            if (Test-Path -LiteralPath $log) { $script:notes = [IO.File]::ReadAllText($log) }
+            Say "the stand-in for the launcher ended with $($p.ExitCode). Our log:"
+            foreach ($l in ($script:notes -split "\r?\n")) { if ($l) { Say "  $l" } }
+            return $p.ExitCode
+        }
+        $code = Start-Launcher 'launcher' '' 16000 @('real 420 655', 'real 680 527')
+        Ok 'our panel is in the launcher' ($script:said -match 'our panel is there')
+        Ok 'its lowest row is on the window and under nothing' ($script:said -match 'mouse real 420 655, on the window')
+        Ok 'a click on "Start by itself" is in the file' ($script:set -match '(?m)^AutoStart=1')
+        $told = @([regex]::Matches($script:said, 'told of a press at [-\d]+ [-\d]+|ADVERT') | ForEach-Object { $_.Value })
+        $near = $told.Count -eq 1 -and $told[0] -match 'at (\d+) (\d+)$' -and [Math]::Abs([int]$Matches[1] - 680) -le 2 -and [Math]::Abs([int]$Matches[2] - 527) -le 2
+        Ok "the launcher hears nothing of it, but of the click on its own button, and in the right place ($($told -join ', '))" $near
+        Ok 'and does what it is for' ($script:said -match 'click m_OptionsButton')
+        Ok 'the recorder in our log saw it draw and answer' ($script:notes -match 'after 5 s: [1-9]\d* pictures, .*its buttons are known; our panel: .*answers Windows')
+        Ok 'at the end everything is as it was' ($code -eq 0 -and $script:said -match 'entries as before: yes' -and $script:said -match 'untouched: yes')
+        # a launcher whose Flash we cannot read: it has its mouse for itself, also where our panel would be
+        $code = Start-Launcher 'blind' 'blind' 16000 @('real 600 598', 'real 680 527')
+        Ok 'not recognized: it hears of every click' ($script:said -match 'told of a press at (599|600|601) (597|598|599)\b' -and $script:said -match 'click m_OptionsButton')
+        Ok 'nothing is drawn in it' ($code -eq 0 -and $script:said -notmatch 'something is drawn|our panel is there')
+        Ok 'and the log says what is missing' ($script:notes -match 'still waiting after 10 s: the buttons in the Flash cannot be read')
     }
 
     # letters this Windows has no ANSI signs for. Works if the drive keeps short names, which drives other than C: often do not; so this only informs
