@@ -10,6 +10,13 @@
 - Codes such as SWL-202 with a plain sentence, for reports: [docs/problems.md](docs/problems.md#codes). Nothing shows them yet.
 - This version changes the loader, so it comes with "Update now" and not by itself.
 
+- **Loading screens on a slow disk.** If one of the game's ready-made shaders took longer than 0.04 s to read, the mod gave up on it and on all others wanted in that moment, and the game made them itself, which takes longer. In a loading screen it waits for the disk now, a second at most. While you play nothing has changed.
+- **The preparing of shaders gets going again by itself.** A virus scanner that looked at our file for a moment, a second game, one failed write or a second program that was slow to start switched it off until the next start of the game, or moved all its work into the game's own memory. Now it tries again in the loading screens, and never while you play. If it has to work inside the game, it makes only what was asked for.
+- **When the game runs out of addresses, you are told, once.** A 32-bit program can only use 4 GB of them, and a long evening with many zones can use them up, which ends in a crash. At the last 128 MB in one piece a line in the chat says that a restart of the game helps. The log has the numbers after every loading screen.
+- **The log says what goes in before it does,** for every part of Perf, so a game that closes itself at the start leaves the name of the part it was at.
+- **On real Windows Perf leaves the graphics driver's table alone for the lines about loading.** That count is only on under Linux now, unless `LoadCount=1` stands in `addon.ini` of Perf.
+- A change of a setting of Perf waits for up to 30 seconds until all is put back, not 8: before, the old and the new copy could be at work at the same time.
+
 ## 0.1.0-pre.11, 2027-01-01
 
 **Tested only outside the game:** its servers were down while this was made. Nothing on this list has been seen in the running game, apart from the Steam Deck as it says there. If something is odd, go back with the line for installing and `-Version 0.1.0-pre.10` ([docs/install.md](docs/install.md)), and please report it.

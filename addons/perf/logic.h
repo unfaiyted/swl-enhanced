@@ -41,6 +41,8 @@ static inline bool capped(const std::vector<double>& fps) { int n = (int)fps.siz
 
 // ---------- processor cores ----------
 struct Cpu { int core = 0, eff = 0; double speed = 0; }; // core: processors with the same number share one. eff: Windows' efficiency class, higher is faster. speed: highest clock, or what a timing test found; 0 not known
+// Free addresses: when the largest piece has fallen under one of these, once for each until there is half as much again. To be asked until it says 0
+struct Short { enum { MARKS = 3 }; static unsigned mark(int i) { static const unsigned M[MARKS] = {512, 256, 128}; return M[i]; } bool told[MARKS] = {}; unsigned next(unsigned gap) { for (int i = 0; i < MARKS; i++) { if (gap * 2 >= mark(i) * 3) told[i] = false; if (gap < mark(i) && !told[i]) { told[i] = true; return mark(i); } } return 0; } };
 struct Plan { unsigned long long render = 0, main = 0; bool two = false; int fast = 0, slow = 0; const char* by = "all alike"; };
 // Which processors the two threads may use. two: there are fast and slow ones. Then the render thread gets the fast ones without the core of processor 0, where the rest of the client and the system like to be, if at least two cores are left; the main thread gets all fast ones.
 // All alike: the render thread is left as it is (0), the main thread may go everywhere.

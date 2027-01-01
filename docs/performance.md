@@ -551,6 +551,16 @@ The last three are in no line of our log and do not ask `sweep.h`. 14:04:25: win
 
 **The dressing room.** 197 and 85 ms were measured before it was built anew. By now all of ours has a frame for each piece of work (`test/ui.sh dressopen`). What still happens at once is the game's: its own dressing room has to be opened below ours, as it holds the character (76 and 120 ms frames in this recording, 44 of them a look through the memory as a window closed, about 50 the client's own code for items), and closed again, with another such look. `latesweep` takes the looks out of both.
 
+## When something goes wrong with the shaders, and what the log costs (2027-01-01)
+
+Found by reading, tested outside the game with the client's own code, **not seen in the game yet**. The rule for all of it: what may take long happens on threads of ours or in a loading screen, never in a frame of play.
+
+- **A slow read in a loading screen.** The client's loaders asked our reader, which had 40 ms; while it was late, everybody else went to the compiler at once. With a reader that takes 60 ms and four loaders nothing of 12 shaders is compiled now. With one that stands for 3 s all four are back after about a second, together, the drawing thread after a tenth of a second; after five in vain nobody waits that long any more. While somebody plays the limits are the old ones, 10 and 40 ms.
+- **`ready` tries again** in loading screens: a file that somebody has open, a failed write, a second process that did not start. Three times, on its own thread. Inside the game it makes only what was asked for, no longer the list of some 30,000.
+- **Counting the free addresses** takes 4 to 6 ms for 12,000 areas, on Perf's own thread; the longest single step, which is all that another thread could ever wait for, was 0.02 to 0.14 ms. While somebody plays it is done no more often than before (every 30 to 240 s, because `store` and others need it); the new lines take their numbers from there and from loading screens.
+- **The count of what the driver is asked for** (`LoadCount`) is one look at a flag and two counted numbers for each buffer, texture or shader that is made: 17 ns (`test/findperf.sh 3`). By itself it is off on real Windows, where it costs nothing then.
+- **Not built:** a lock around the writing of our patches, against two of our DLLs writing into the same page at the same moment. Nobody has seen that, and the lock could hold up a thread of the game.
+
 ## The chat under load (2026-12-31)
 
 In the game a fight of one player brought 140 lines in a minute. `test/ui/scenes/chatload.mjs` feeds 10, 50 and 100 lines **a second**. The times are of the tests' player on a busy computer, so only before and after can be compared, not with the game:

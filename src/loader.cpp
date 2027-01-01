@@ -28,7 +28,7 @@ struct Use { const Core* c; Use() { AcquireSRWLockShared(&g_lock); c = g_core; }
 // ---------- hooks ----------
 static void* patchPtr(void** slot, void* repl) {
     DWORD o; void* old = *slot; if (old == repl) return 0;
-    if (!VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &o)) return 0;
+    if (!VirtualProtect(slot, sizeof(void*), PAGE_EXECUTE_READWRITE, &o)) return 0;
     *slot = repl; VirtualProtect(slot, sizeof(void*), o, &o); return old;
 }
 typedef HRESULT (STDMETHODCALLTYPE *PresentFn)(IDXGISwapChain*, UINT, UINT);

@@ -104,6 +104,7 @@ static char w[2]; static auto step = [](void* who) { __asm__ volatile("call *%0"
 int main(int c, char** v) {
     g_mainThread = GetCurrentThreadId(); SetUnhandledExceptionFilter(crashed);
     if (getenv("SWLPAD_SLEEP")) { Sleep(60000); return 0; } // stands in for a second process that never answers, see test/readytwin.h
+    if (const char* n = getenv("SWLPAD_COUNTS")) { char a_[64], b_[64], c_[64]; work::names(v[1], a_, b_, c_); HANDLE m = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, a_); auto r = m ? (work::Room*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(work::Room)) : 0; if (r) for (int i = atoi(n) / 100; i--;) { InterlockedIncrement(&r->begun); Sleep(100); } work::process(v[1]); return 0; } // one that reads its file from a slow disk for so many ms, and then works
     setvbuf(stdout, 0, _IONBF, 0); // so that a crash does not take the last lines with it
     char* b = c > 1 ? (char*)LoadLibraryExA(v[1], 0, DONT_RESOLVE_DLL_REFERENCES) : 0; if (!b) { printf("cannot map it: %lu\n", GetLastError()); return 1; }
     auto nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]; DWORD by = (DWORD)b - 0x400000, o; auto s = IMAGE_FIRST_SECTION(nt); // mapped this way its addresses are left as built, so adjust them here
