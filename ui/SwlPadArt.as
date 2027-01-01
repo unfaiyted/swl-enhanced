@@ -72,6 +72,9 @@ class SwlPadArt {
     static function chosen(m:MovieClip, x:Number, y:Number, w:Number, h:Number, a:Number):Void { // where the cursor is, for rows and buttons. Brighter than the game's own, as there is no mouse pointer to show the place
         var g:MovieClip = fade(m, x, y, w, h, false, [grey(.31 * a, .7 * a), grey(.21 * a, .7 * a)], [mix(.31 * a, .7 * a), mix(.21 * a, .7 * a)], [0, 255]); path(g, x, y, w, h, 0); g.endFill(); /* white on black, the same over any ground */ wash(m, x, y, w, 1, .75 * a, .3 * a); wash(m, x, y + h - 1, w, 1, .75 * a, .3 * a); g = sheet(m, 100); g.beginFill(GOLD, a); path(g, x, y, 3, h, 0); g.endFill();
     }
+    // Where a button, a card or a row takes the mouse: all of this rectangle, drawn unseen into m itself, the clip with the handlers, before anything else is drawn into it. The client only counts what is drawn into that very clip, and the texts and pictures in it:
+    // boxes in clips inside it look the same and take nothing, so only the words could be clicked. Seen in the client's own code (test/findhit.sh); our browser test does the same (test/ui/Strict.as). See "Mouse" in docs/chat-input.md.
+    static function target(m:MovieClip, x:Number, y:Number, w:Number, h:Number):Void { m.lineStyle(); m.beginFill(0, 0); path(m, x, y, w, h, 0); m.endFill(); }
     // A button, used like a tab: lit(b, true) is the cursor on it, able(b, false) greys it out, b.t is its text.
     static function button(p:MovieClip, n:String, x:Number, y:Number, w:Number, h:Number, label:String):MovieClip { var b:MovieClip = clip(p, n); b._x = x; b._y = y; plate(b, 0, 0, w, h, 3, 100); var hot:MovieClip = clip(b, "hot"); chosen(hot, 0, 0, w, h, 100); hot._visible = false; SwlPadArt.label(text(b, "t", 4, (h - 21) / 2 - 1, w - 8, 14, "center", false, TEXT), label); return b; }
     static function able(b:MovieClip, v:Boolean):Void { b._alpha = v ? 100 : 55; }
@@ -90,7 +93,7 @@ class SwlPadArt {
     static var fades:Array = []; static function fade_():Void { var n:Number = getTimer(); for (var i:Number = fades.length - 1; i >= 0; i--) { var f:Object = fades[i]; var a:Number = 25 + (n - f.at) * .7; if (f.m._parent != undefined) f.m._alpha = a < 100 ? a : 100; if (!(a < 100) || f.m._parent == undefined) fades.splice(i, 1); } } // from frame() of the bar, of the small UI and of the login screens; a handler set and deleted would cost the client a look at everything there is
 
     static function tab(m:MovieClip, n:String, x:Number, y:Number, w:Number, label:String):MovieClip {
-        var t:MovieClip = clip(m, n); t._x = x; t._y = y; for (var i:Number = 0; i < 2; i++) { var g:MovieClip = clip(t, i ? "hot" : "cold"); fade(g, 0, 0, w, 25, true, i ? TABON : TAB, i ? [100, 100] : [75, 75], [0, 255]); cap(g, 0, 0, w, 25, 4); g.endFill(); if (i) wash(g, 4, 0, w - 8, 1, 70, 70); }
+        var t:MovieClip = clip(m, n); t._x = x; t._y = y; target(t, 0, 0, w, 25); for (var i:Number = 0; i < 2; i++) { var g:MovieClip = clip(t, i ? "hot" : "cold"); fade(g, 0, 0, w, 25, true, i ? TABON : TAB, i ? [100, 100] : [75, 75], [0, 255]); cap(g, 0, 0, w, 25, 4); g.endFill(); if (i) wash(g, 4, 0, w - 8, 1, 70, 70); }
         SwlPadArt.label(text(t, "t", 0, 3, w, 13, "center", false, TEXT), label); return t;
     }
     static function key(m:MovieClip, n:String, x:Number, y:Number, name:String):MovieClip { var k:MovieClip = clip(m, n); k.steady = true; k.btn = name; k._x = x; k._y = y; k.picture = true; press(k); return k; }

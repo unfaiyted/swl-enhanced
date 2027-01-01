@@ -18,6 +18,10 @@ Addresses are those of the DX11 client installed in December 2026. Nothing here 
 
 - The client asks the UI whether a clip *with mouse handlers* is under the pointer (`CustomHitTest`, `Mouse.getTopMostEntity(x, y, false)`). If so, the click or turn of the wheel goes to Flash
   and to nothing else; if not, to the world and the camera. Our chat had no handlers, so it was as good as not there.
+- **A clip with handlers hears the mouse only where something is drawn into that very clip**, where a text or a picture (of a library, or loaded) lies in it, or a clip in it that has handlers of its own. What a script drew into a clip *inside* it does not count, however solid it looks.
+  So a card whose ground, frame and even see-through "hit" box were clips inside it could be clicked on its words only; beside them the click went to whatever lay below. Alpha 0 is fine, `_visible = false` and `hitTestDisable` are not. A text in a button gives its clicks to the button; one outside takes them only if it can be selected.
+  Seen by running the client's own search on made-up clips: `test/findhit.sh`. Therefore: `SwlPadArt.target(clip, x, y, w, h)` into the clip with the handlers, before anything else is drawn into it.
+- The browser player of the UI tests counts drawings in inner clips, which is why no test had noticed. `test/ui/Strict.as` now follows the client: before each press the driver asks it, and with each picture every clip of ours with handlers is gone over point by point.
 - The wheel then arrives as `onMouseWheel(delta)` on the clip under the pointer or its nearest parent with such a function.
 - An invisible clip (`_visible = false`) is not found, a fully transparent one is. Ours is switched off while `CharacterBase.IsInReticuleMode()`.
 
