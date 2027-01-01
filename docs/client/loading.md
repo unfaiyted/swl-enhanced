@@ -376,6 +376,34 @@ Four more frames of that day (09:13:04, 09:40:21, 09:45:25, 11:32:29) have the t
 
 **Built too: a count of who still waits for this lock** (`addons/perf/t_netlock.h`), while `fetch` is on or Record runs: how often, how long and at which place, a line of `/perf`. `956644` is ordering a file, `958E65` waiting for one, `958EE3` looking whether it is ordered, `956E60` moving it up, `9589B4` beginning it at once. In `frames.csv` a row `net` with `15568a0` should not come again: it shows only who has the lock.
 
+### Who waits, and how a file could be ordered without waiting (2027-01-01)
+
+A recording on a Steam Deck, zone 5060, "Full client" installed: eight stops of 123 to 938 ms in which the main thread slept in `0x958E50` for a file being downloaded. Read in the client's code and in two copies of `le.idx`; nothing of this was run.
+
+**What "Full client" leaves out.** PROVEN (without languages): only meshes (1010001: 32,430 missing, 3.7 GB), textures (1010004: 16,582, 3.3 GB), 1010043 (80,953, 623 MB), and small numbers of 1010221, 1066606 and 1010039. All lists of models (1010030), skeletons, animations, particles and items are there. Part of what is missing is named by no list of models (16,858 meshes, 11,731 textures), so LIKELY never wanted.
+
+**What came last.** PROVEN: of the last 60 meshes the Deck took from the server, 38 are clothes, 14 weapons, 5 mounts. That they belong to the eight stops is LIKELY: the order is known, the time is not.
+
+**Who waits.** The recorded ways do not show it: `0x956610` and `0x968FF0` keep 1.2 and 1.5 KB of old stack, which fills all 32 places. The code gives one caller that fits:
+
+1. PROVEN: `ClothingSlot` (`0x928F90`), which puts a garment on a figure, calls `0x928130` at `0x929698` and `0x929782`. That asks for the list of a garment's meshes by name with bit 8, "at once" (`0x927ED0`, request at `0x927F50`), and if there is none for the mesh itself (`0x928010`, `0x92809F`), at once too.
+2. PROVEN: a request made while another file is being read takes over bit 8 from it (`0x9742B5` to `0x9742C3`). The list is on the disk, but its mesh is asked for by the list (`0xCA7DE0`) and so becomes "at once". Lists with one mesh ask for it immediately; 4,288 of 4,293 of clothes have one. 1,966 of them have a mesh the Deck lacks.
+3. PROVEN: with bit 8 the job runs on the thread that asks (`0x976220`), finds file 255 in the index, orders the download with 0x401 (`0x9693BA`) and waits.
+4. LIKELY, not proven: this is the caller in most of the eight. Others with bit 8 that can reach a missing file: pictures of items (`0x91D160`), effects (`0x93B297`), the "finish now" way of `RDBAsyncLoader` (`0x531102`, `0x5312E2`), grass (`0xD5D290`), 1066606 (`0xD58FA0`). Textures come without waiting as a rule (`0xD69B80`).
+
+**How the client orders without waiting.** PROVEN by reading:
+
+- `0x94AF80` without bit 8. Then `0x968FF0` orders with 0x400 (`0x9694B0`), answers "later" and asks again until the file is there. Checking and writing are the client's as ever. It also loads the file into memory.
+- `0x94E9D0` with 0x400 only downloads, but wants the entry of the index, and we have not read under which lock.
+- An order that is under way is not made twice (bit 0x80 of the entry). Bit 0x40 refuses; LIKELY a file that failed.
+- Two downloads at once unless a start option says otherwise (+0xC8 of the manager, 1 to 16), 16 with those wanted at once. These begin immediately, and the others get a smaller speed meanwhile (`0x9588D0`).
+- Ordering takes the lock of all downloads (`0x956644`). Without `fetch` that can wait for the question for the address. So ordering early on the main thread needs `fetch`.
+- The index: a file that has come is written, with its one entry, under the lock of the local files by the thread for downloads (`0x94F890`, `0x96DA90`). The whole index is written only if bit 0x100 is set, at most once a minute (`0x96B7E0`). That a normal download does not set it is LIKELY (`0x96DE60` has both ways).
+
+**`fetch`.** The eight were not all without it. PROVEN: the line of the loading screen at 856 s names it as on, and five of the stops came after that (153, 938, 245, 480, 429 ms), three before (123, 568, 832). It takes away the question for the address and the rounding to 100 ms, not the download.
+
+**How much a figure needs** (PROVEN, missing on the Deck, mesh and textures of one list): clothes 0.16 MB in the middle, 0.92 for one in ten; weapons 0.09 and 0.37; mounts 1.3 and 6.
+
 ## The freeze at changing characters (2026-12-30)
 
 From the world back to the list of characters, the list was reached (state 6) and then no picture came any more. Never at the first login. Cause: our switch `symbols`, which is taken out.
