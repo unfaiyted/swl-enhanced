@@ -17,7 +17,7 @@ fresh; echo "not a program" > "$LD"; run; ck "something else under its name" "$n
 fresh; cp "$T/xinput1_4.dll" "$LD"; run; ck "another DLL under its name" "$nothing"
 fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^\[Settings\]/[Settings]\nLauncher=0/' "$T/swlpad.ini"; run; ck "Launcher=0" "$nothing && [ ! -e \$LL ]"
 fresh; cp "$T/launcher_standin.dll" "$LD"; sed -i 's/^Mode=.*//; s/^\[Settings\]/[Settings]\nMode=2/' "$T/swlpad.ini"; echo "1000 0 0" > "$T/pad.txt"; run; ck "the game's own controls: our panel, but no controller" "$whole && ! grep -qE 'click|frame around' \$O && grep -q 'our panel is there' \$O && grep -q 'no controller is read' \$LL && ! grep -q 'controller:' \$LL"
-fresh; cp build/swlpad_launcher.dll "$LD"; run; ck "the real one in a program it does not know" "$nothing && grep -q 'another version' \$LL"
+V=$T/Data/Gui/Custom/Flash/SwlPad; mkdir -p "$V"; for f in chat.xml chatall.xml chatall.xml.new typed.xml bar.xml; do echo "<Chat/>" > "$V/$f"; done; fresh; cp build/swlpad_launcher.dll "$LD"; run; ck "the real one in a program it does not know" "$nothing && grep -q 'another version' \$LL"; ck "what a game that crashed has left of the chat is gone, and nothing else" '[ "$(echo $(command ls $V))" = bar.xml ]'; rm -rf "$T/Data"
 fresh; cp "$T/launcher_standin.dll" "$LD"; FAKE_WRONG=code run; ck "other code" "$nothing && grep -q 'not as expected (a piece of code)' \$LL"
 fresh; cp "$T/launcher_standin.dll" "$LD"; ms=9000 FAKE_WRONG=place run; ck "a button in another place: it lets go again" "$whole && ! grep -qE 'click|something' \$O && grep -q 'another launcher' \$LL && grep -q 'entries as before: yes' \$O"
 # --- the controller. pad.txt: buttons, left stick sideways, right stick sideways

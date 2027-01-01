@@ -458,7 +458,7 @@ static DWORD WINAPI padThread(void*) {
         { auto mine = [](int vk) { return !g_held[vk] && GetAsyncKeyState(vk) < 0; }; const bool row = deskMouse(); classicStep(mine(VK_LBUTTON), mine(VK_RBUTTON), tick); mouse::step(row || ((g_connected || g_desk) && !native && !(g_cfg.frontEnd && g_front.on())), row || g_desk || g_cfg.freeMouse, row || g_desk || g_cfg.ignoreMouse, g_picWnd, mine(VK_LBUTTON) || mine(VK_RBUTTON) || mine(VK_MBUTTON), tick, row || g_desk); }
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); share::update(typing::g_ours && inWorld()); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
-        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); if (!native) chat::publish(tick); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); }
+        { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::publish(tick, native); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); }
             if (typing::g_escape) { typing::g_escape = false; if (menu.closes()) { static int lines; if (lines++ < 40) logf_("Escape: closes ours (%d%s)", menu.open, menu.beside ? ", the map" : ""); menu.escape(); sendState(0, menu); } } typing::g_window = menu.open && !menu.light ? 2 : menu.closes(); typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && (!hand::g_stage.owns() || native) && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && due::at(tick, nextTail)) { nextTail = tick + 40; if (tailApply(menu)) nextIni = tick; } }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
@@ -681,7 +681,7 @@ static bool coreHolds(int vk) {
     return g_held[vk] != 0;
 }
 static bool unhook() { // everything we have put into the client is taken out again. false: somebody is still in our code, so it must not go away
-    typing::g_due = 0; if (order::g_in) typing::errand(order::finish, g_wnd); bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; noattack::stop(); classic::stop(); chat::stop(); direct::stop(); share::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); parked::stop(); dress::stop(); level::stop(); roll::stop(); legacy::stop(); loot::stop(); early::stop(); sweep::stop(); bool left = patch::quiet();
+    typing::g_due = 0; if (order::g_in) typing::errand(order::finish, g_wnd); bool idle = cursor::stop(pokeSlot, typing::errand); idle = typing::stop(pokeSlot) && idle; idle = mouse::stop(pokeSlot) && idle; noattack::stop(); classic::stop(); idle = chat::stop() && idle; direct::stop(); share::stop(); veil::stop(); zoom::stop(); keep::stop(); gone::stop(); parked::stop(); dress::stop(); level::stop(); roll::stop(); legacy::stop(); loot::stop(); early::stop(); sweep::stop(); bool left = patch::quiet();
     return addons::stop() && idle && left;
 }
 static bool coreStop() {

@@ -16,3 +16,14 @@ The installation itself fails: run it again with `-Report` on Windows, see [inst
 ## Nothing helps, or it crashed
 
 Press "Report a problem" in our panel in the game's launcher, or type `/padreport` and what happened in the game's chat. It makes one zip on your computer: on the desktop on Windows, in the game's folder under `swlpad/reports` on Linux. Nothing is sent. Look inside, and if you like, open an [issue](https://github.com/unfaiyted/swl-enhanced/issues/new/choose) and drag it in; everybody can read it there. Chat, account, characters and memory of the game are left out ([how](report.md)).
+
+## Is my chat kept on the disk?
+
+Only while the game runs with the controller. Our chat window can read nothing but files, so what stands in it also stands in three files in the game's folder, under `Data/Gui/Custom/Flash/SwlPad`. They never leave your computer, and no log and no report has anything of them:
+
+| File | What is in it | How long |
+|---|---|---|
+| `chat.xml`, `chatall.xml` | the latest lines of each tab of the chat, whispers too, 600 at most | until you close the game or change to the game's own controls |
+| `typed.xml` | the line you are writing on a real keyboard | until it is sent or given up, at the latest until you close the game |
+
+If the game crashes they stay, until you next start the game or its launcher.

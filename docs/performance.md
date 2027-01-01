@@ -573,3 +573,23 @@ Nothing grew worse than in proportion, but single steps were long, and **lines w
 - **Where links stand** is looked for only when a pointer or the cursor can reach them.
 
 How many lines are taken in, measured and painted in one step is counted in the test, so it fails on any computer if this comes back.
+
+## The chat's files (2027-01-01)
+
+`chat.xml` and `chatall.xml` were put together and written by the thread that reads the controller, up to six times a second, and the large one every 5 seconds or 80 lines. While it copied the lines, the client's thread had to wait with the next one. Now a thread of our own with lower priority does all of it. The client's thread hangs a line onto a list without any lock, and the controller's thread only wakes the writer. What is in the files, and when which one is written, is as before, so the window falls behind no sooner and reads the large file no more often.
+
+`test/chatcost.cpp`, 150 lines a second for 20 seconds with the files really written, under Wine on a busy computer, before and after in turns, twice each:
+
+| Microseconds | before | after |
+|---|---|---|
+| the client's thread, in a second | 4,775 and 4,384 | 1,931 and 1,288 |
+| the same, one line: usual / longest | 32 / 286 and 27 / 1,499 | 12 / 111 and 7 / 69 |
+| the controller's thread, in a second | 2,720 and 2,806 | 146 and 105 |
+| the same, one look: 99 of 100 below / longest | 374 / 1,606 and 411 / 1,180 | 7 / 17 and 6 / 28 |
+
+Two ideas were **not** built, as they would cost more than they save:
+
+- *Ten lines at least in `chat.xml` instead of 40.* In a raid a hundred lines a second come. The window would find a gap after each tenth of a second in which it does not look, and read the large file with up to 600 lines. Keeping the lines of the last seconds instead saves nothing where many come, and after a loading screen with few lines it would also lead to the large file, where now there is no gap.
+- *`chatall.xml` less often.* Then `chat.xml`, which is read six times a second, grows instead.
+
+**In the window** the times did not change: in `chatload` every row lies within what two runs of the same code differ by (100 lines a second on its own page: 32 and 29 ms of each second before, 30, 28 and 40 after; longest step 4 to 6 ms in all of them). What became less is what a drawing leaves for the engine's clean-up. The tabs and the bar on the left are only made anew when they have changed, the mouse is only asked where it is while there is a pointer, and two text formats serve for all pieces of a line. Before, `MAKES=1 test/ui.sh chatflood` counted 78 new things for one drawing with new lines: 36 for the formats, about 5 elsewhere in `SwlPadLog`, 37 in the other classes. Of those 37 now 19 are left. `SwlPadLog` itself has become too large for the counters, so for its own 41 there is no second number, only the code: the formats make none any more. At most five drawings a second happen, and only while lines come.
