@@ -60,7 +60,7 @@ class SwlPadLayout {
     }
     function show_(p:Array, a:Object):Void { // an example, unless the real thing is there
         var say:String = note(p) ? (host.moved.live(p) == undefined ? p[3] : "") : SwlPadPlaces.RARE[p[2]] != undefined && !SwlPadPlaces.there(p) ? SwlPadPlaces.RARE[p[2]][4] : ""; example._visible = say != ""; if (say == "") return; var w:Number = a.xMax - a.xMin; var h:Number = a.yMax - a.yMin; example._x = a.xMin; example._y = a.yMin; var key:String = say + Math.round(w) + " " + Math.round(h); if (example.key == key) return; example.key = key;
-        SwlPadArt.wipe(example); example.t.removeTextField(); SwlPadArt.box(example, 0, 0, w, h, 6, SwlPadArt.GROUND, 70); var z:Number = Math.max(13, Math.min(33, h * .5)); SwlPadArt.text(example, "t", 6, (h - z * 1.4) / 2, w - 12, z, "center", true, SwlPadArt.TEXT).text = say;
+        SwlPadArt.wipe(example); example.t.removeTextField(); SwlPadArt.box(example, 0, 0, w, h, 6, SwlPadArt.GROUND, 70); var z:Number = Math.max(13, Math.min(33, Math.min(h * .5, (w - 20) / say.length / .55))); SwlPadArt.text(example, "t", 6, (h - z * 1.4) / 2, w - 12, z, "center", true, SwlPadArt.TEXT).text = say;
     }
     function redraw():Void {
         if (!open) return; var p:Array = parts[sel]; var a:Object = area(p); show_(p, a); SwlPadArt.wipe(frame_); SwlPadArt.ring(frame_, a.xMin - 4, a.yMin - 4, Math.max(20, a.xMax - a.xMin + 8), Math.max(20, a.yMax - a.yMin + 8), 8, 3, SwlPadArt.GOLD, 100);

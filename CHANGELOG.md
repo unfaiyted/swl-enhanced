@@ -44,6 +44,8 @@ This version changes the loader, the one file that the launcher itself keeps ope
 - When the screen gets another resolution, our parts take their places again at once. Before, they waited for the next change of a setting.
 - "Size of everything on the screen" says when your screen does not allow more, and how far it goes.
 - **With an Xbox controller or on the Steam Deck the buttons are called right in the last places, too:** the question before a second press and the text about starting by itself, with mouse and keyboard, still named those of a PlayStation.
+- Moving things on the screen: a turn of the wheel shortly after dragging could be lost, and the size went back. It stays now
+- Moving things on the screen: on screens narrower than 1430 points the example of a hint for new players stood partly beyond the left edge. It stands on the screen now, and a hint you have moved comes up where its frame is
 
 **Chat**
 

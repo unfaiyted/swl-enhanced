@@ -22,11 +22,11 @@ class SwlPadMessages {
     function read(open:Boolean):Void { some = false; for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var o:Object = {x:get(p[0], "X"), y:get(p[0], "Y"), k:scales(p) ? get(p[0], "Scale") : 100}; o.on_ = open || chosen[i].on_ == true || o.x != 0 || o.y != 0 || o.k != 100; chosen[i] = o; if (o.on_) some = true; } } // on_: moved, now or before; the others are left alone altogether
     function apply(home:Boolean):Void { // home: everything back to where the game had it
         for (var i:Number = 0; i < PARTS.length; i++) { if (chosen[i].on_ != true) continue; var p:Array = PARTS[i]; if (p[2] == "p" && !home && tick % 10 != 1 && !opened()) continue; /* only read when the game shows one, and made anew when the screen changes */ var x:Number = home ? 0 : chosen[i].x; var y:Number = home ? 0 : chosen[i].y; var k:Number = home ? 100 : chosen[i].k;
-            if (p[2] == "t") subtitles(x, y, k); else if (p[2] == "m") place(module(p), x, y, k / 100, middle(p)); else { var g:Object = part("GetEffectsController"); for (var j:Number = 0; j < p[4].length; j++) point(g[p[4][j]], x, y); } }
+            if (p[2] == "t") subtitles(x, y, k); else if (p[2] == "m") place(module(p), x, y, k / 100, middle(p)); else { var g:Object = part("GetEffectsController"); for (var j:Number = 0; j < p[4].length; j++) point(g[p[4][j]], x, y, p[0] == "Hint" ? 10 : undefined); } }
     }
     static function middle(p:Array):Object { var v:Object = Stage["visibleRect"]; return p[0] == "Mission" ? {x:v.x + v.width / 2, y:v.y + v.height * .35} : {x:0, y:0}; } // the point that stays when it grows, in the module's own coordinates
-    static function point(o:Object, x:Number, y:Number):Void { // read by the game whenever it shows one of these; it makes new points when the screen changes
-        if (o == undefined || (o.swlx == undefined && x == 0 && y == 0)) return; if (o.swlx == undefined) { o.swlx = o.x; o.swly = o.y; } o.x = o.swlx + x; o.y = o.swly + y;
+    static function point(o:Object, x:Number, y:Number, low:Number):Void { // read by the game whenever it shows one of these; it makes new points when the screen changes
+        if (o == undefined || (o.swlx == undefined && x == 0 && y == 0)) return; if (o.swlx == undefined) { o.swlx = o.x; o.swly = o.y; } o.x = (o.swlx < low && (x != 0 || y != 0) ? low : o.swlx) + x; o.y = o.swly + y; // low: on a screen narrower than 1430 the game puts its hints partly beyond the left edge. What is moved counts from inside, as its frame does
     }
     static function place(c:MovieClip, x:Number, y:Number, k:Number, at:Object):Void {
         if (c._parent == undefined) return; var o:Object = c.swlmoved; if (o == undefined) { if (x == 0 && y == 0 && k == 1) return; o = {}; c.swlmoved = o; }
@@ -66,7 +66,7 @@ class SwlPadMessages {
     function area(p:Array):Object {
         var v:Object = Stage["visibleRect"]; var u:Number = unit(); var k:Number = scales(p) ? get(p[0], "Scale") / 100 : 1; var x:Number = v.x + v.width / 2; var y:Number; var w:Number = 400 * u; var h:Number = 44 * u; // as the game works it out
         if (p[0] == "Subtitles") { w = Math.min(760 * u, v.width - 120) * k; h = 46 * u * k; y = v.y + Math.min(v.height - 125 * u, v.height * .95 - 70 * u) - h / 2; } else if (p[0] == "Fifo") { w *= k; h *= k; y = v.y + 50 + 80 * u * k; } else if (p[0] == "Mission") { w *= k; h *= k; y = v.y + v.height * .35; }
-        else if (p[0] == "Hint") { w = 380 * u; h = 110 * u; x += w / 2 - 715 * u; y = v.y + v.height - 350 * u + h / 2; } else if (p[0] == "Reward") { h = 90 * u; y = v.y + 200 * u; } else if (p[0] == "Lore") { h = 90 * u; y = v.y + v.height - 235 * u; } else { w *= k; h *= k; y = v.y + 75 + h / 2; }
+        else if (p[0] == "Hint") { w = 380 * u; h = 110 * u; x = Math.max(v.x + 10, x - 715 * u) + w / 2; /* see point */ y = v.y + v.height - 350 * u + h / 2; } else if (p[0] == "Reward") { h = 90 * u; y = v.y + 200 * u; } else if (p[0] == "Lore") { h = 90 * u; y = v.y + v.height - 235 * u; } else { w *= k; h *= k; y = v.y + 75 + h / 2; }
         x += get(p[0], "X"); y += get(p[0], "Y"); return {xMin:x - w / 2, xMax:x + w / 2, yMin:y - h / 2, yMax:y + h / 2};
     }
     function stop():Void { if (some) apply(true); some = false; }

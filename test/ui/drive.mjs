@@ -119,7 +119,7 @@ try {
     for (let i = 0; i < 100 && !hid(); i++) await run(100); check('stock bar stays hidden when the client re-shows it', hid()); }
   if (SIZES?.[3]) await size(SIZES[3], SIZES[4]);
   await entered(); of = uses.scene;
-  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, typed, scenery, menus, entry, setting, addons, inside, choose, big, size, js, whole, faults, light, escape, titles, wrongNames });
+  await (await import('./scenes/' + scene + '.mjs')).default({ st, conf, logs, press, run, shot, check, saw, fire, double, reload, mouse, point, typed, scenery, menus, entry, setting, addons, inside, choose, big, size, js, whole, faults, light, escape, titles, wrongNames, screen: () => [wide, high] });
   for (const [f, n] of found) console.log('SIZE', scene, n, f);
   await js('p.swlleave()'); await run(200); { const l = logs.filter(x => x.startsWith('LEFT OVER')).pop(); check('leaving the world, no signal still calls us: ' + l, ['cost', 'work', 'questburst', 'killburst', 'raid', 'lesscost'].includes(scene) || (!!l && !/ SwlPad/.test(l))); } // (the scenes cost, work, questburst, killburst, raid and lesscost wrap our functions to count them, so there signing off cannot find them) the game emits some of them while it changes the zone, after our UI has gone
   await entered(); { fs.mkdirSync('build/uses', { recursive: true }); fs.writeFileSync('build/uses/' + scene + '.json', JSON.stringify({ scene, file: own('test/ui/scenes/' + scene + '.mjs'), start: [...uses.start].map(n => names[n]).sort(), enters: [...uses.scene].map(n => names[n]).sort(), reads: [...reads].sort() })); }
