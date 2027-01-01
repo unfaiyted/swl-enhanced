@@ -65,11 +65,11 @@ The DLLs are ordinary 32-bit Windows DLLs and the UI is the game's own Flash, so
 
 ## Steam Deck (wanted)
 
-Prepared by reading only; nobody has run it there. The steps for the first trial, and what is not known: [steam-deck.md](steam-deck.md).
+Installed there on 2027-01-01, and the controls work with a "Gamepad" layout. Playing is still to be tried: [steam-deck.md](steam-deck.md).
 
-- **Install with one line** in the desktop mode, with `get.sh`: it needs no administrator, and looks for the game on memory cards too. To confirm: that SteamOS has `curl` and `python3`
+- **Install with one line** in the desktop mode, with `get.sh`: it needs no administrator, and looks for the game on memory cards too. Worked
 - **Update by itself or with one press**, also from the gaming mode: built for all systems, to confirm there
-- **The controller of the Deck:** we expect it only through Steam Input, as an Xbox-style pad, so there Steam Input stays on. To confirm, also in the launcher. Then: the back buttons and the touchpads
+- **The controller of the Deck:** works through Steam Input as an Xbox-style pad, with a "Gamepad" layout. Later, if wished: a layout of our own with the back buttons and the touchpads
 - **The screen:** 1280x800, 7 inches. Sizes of menus and text for it, as a proposal at the first start
 - **Perf there:** another processor, and one memory for processor and graphics card. The switches have to be measured anew; `cores` and those about memory first
 - Sleep and waking up, and the game's launcher in the gaming mode

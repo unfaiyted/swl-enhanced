@@ -1,29 +1,31 @@
-# Steam Deck: first trial
+# Steam Deck
 
-**Nobody has run the mod on a Steam Deck yet.** What stands here comes from reading our own scripts and from what is generally known about the Deck. It is written for the first person who tries it. About half an hour, best with a keyboard for the first part.
+**First trial on 2027-01-01:** the line for installing worked as it stands, and with the right layout in Steam the built-in controls work as an Xbox-style controller. The servers of the game were down that day, so **playing, speed and sleep are still to be tried.** What was not tried is marked below; it comes from reading our own scripts and from what is generally known about the Deck.
+
+**In short:** install with the line below, leave Steam Input on, and choose a **Gamepad** layout for the game. Without that layout the controls do nothing in the mod.
 
 ## What should work, and what is not known
 
 | | |
 |---|---|
-| Installing | `get.sh` needs `bash`, `curl`, `python3` and `sha256sum`. It writes only into the game's folder and a temporary one, needs no `sudo` and changes nothing of SteamOS, so the read-only system should be no obstacle. That SteamOS brings all four along is expected, not seen |
+| Installing | `get.sh` needs `bash`, `curl`, `python3` and `sha256sum`. It writes only into the game's folder and a temporary one, needs no `sudo` and changes nothing of SteamOS, so the read-only system is no obstacle. **Worked** |
 | Game on a memory card | The script asks Steam's own list of libraries, and then looks at everything mounted under `/run/media`. Tried with neither |
 | Steam as a Flatpak, on other systems | Its two usual folders are looked at. Not tried |
 | Updating | The button in the launcher and "Update automatically" need no terminal, so they should work in the gaming mode. Not tried. The line to paste, shown if an update fails, needs the desktop mode |
-| The built-in controls | See below. The most uncertain part |
+| The built-in controls | **Work with a "Gamepad" layout**, see below. In the world still to be tried |
 | Buttons in our pictures | By themselves they fit the controller, so A, B, X and Y are expected on the Deck; not seen yet. To choose: Controller > Buttons > "Pictures of the buttons", or `ButtonPictures=2` (Xbox) in `swlpad.ini`. PlayStation shapes there mean that the mod does not see the Deck as an Xbox-style controller |
 | Speed | The switches in Perf were measured on a desktop computer only |
 
 ## Steam Input: on, for the built-in controls
 
-For a DualSense on a computer we say "turn Steam Input off", because the mod reads that controller itself. **For the Deck's own controls that advice should be wrong.** As far as we know they reach a game as an Xbox-style controller only through Steam Input. The mod can read such a controller.
+For a DualSense on a computer we say "turn Steam Input off", because the mod reads that controller itself. **For the Deck's own controls it is the other way round:** they reach a game as an Xbox-style controller through Steam Input, and the mod reads that.
 
 - Leave Steam Input **on**, and choose a **Gamepad** layout for the game: Controller settings > the current layout > Templates > one whose name begins with "Gamepad". Steam may otherwise choose keyboard and mouse for this game, as it does not name controller support itself. Then the mod sees no controller at all.
 - The back buttons do nothing in the mod by themselves. In Steam's layout they can stand for another button.
 - **A DualSense connected to the Deck** is the other case: by USB, with Steam Input off for that controller, the mod reads it directly.
 - Not known: whether Steam's controller is there while the game's launcher is in front, and whether Steam moves the mouse with it at the same time. Then one press could count twice there.
 
-## The trial
+## The steps
 
 1. In the gaming mode: install the game, start it once, let the launcher finish, and close both. Note whether the game itself runs at all; if not, stop here, the mod cannot help with that.
 2. Hold the power button > **Switch to Desktop**. Open **Konsole**. For the keyboard on the screen press the Steam button and X.
