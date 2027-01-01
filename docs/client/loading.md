@@ -332,7 +332,7 @@ One blocked thread is enough: the main thread waits for the drawing thread at `0
 
 **Whose fault:** the client's. None of our switches holds one of the two locks over a wait: `downloads` sleeps without them, `store` takes the first on the main thread for its round only (0.6 ms in that half minute).
 
-**Built: `fetch`** (`addons/perf/t_fetch.h`), off by default, compiled but not run yet. The one call at `0x155689A` leads to us: a known address is given at once, a thread of ours asks anew every 2 minutes. The sleep of 100 ms becomes 1. Not touched: the locks, connecting, how long a download takes, and the three other uses of `gethostbyname`. The first question of a session still waits.
+**Built: `fetch`** (`addons/perf/t_fetch.h`), off by default. The one call at `0x155689A` leads to us: a known address is given at once, a thread of ours asks anew every 2 minutes. The sleep of 100 ms becomes 1. Not touched: the locks, connecting, how long a download takes, and the three other uses of `gethostbyname`. The first question of a session still waited, under the lock, until [the third of them](#the-third-of-them-with-fetch-on).
 
 **Open:** who held the first lock. `watch` now has rows `files` and `net` for the holders of both.
 
@@ -352,6 +352,28 @@ Four more frames of that day (09:13:04, 09:40:21, 09:45:25, 11:32:29) have the t
 - So the repair is `fetch`: it takes the wait away under the lock, for everybody.
 
 **Built: `loadsign`** (`addons/perf/t_loadsign.h`), off by default, not in the game yet: if the lock is taken, these two get the last number. No loading screen hangs on it. Left alone, as each needs the right answer or was never seen waiting: ordering a file (`0x956644`), waiting for one (`0x958E65`), a progress bar of the client (`0xAD0720`, the same sum), `GetDownloadedBytes` for its Lua scripts (`0x7F0080`), and the client's own statistics (`0x94F930`).
+
+### The third of them, with `fetch` on
+
+2026-12-31, 17:18:03, zone 3040, 4:49 minutes after `fetch` went on. A frame of 109 ms; the main thread worked 8 ms of it. In 17 of 20 looks (26 to 95 ms) it waited at `0x95664A`, the lock of all downloads, to order a file, and the drawing thread waited for it. In 15 of 16 looks (30 to 91 ms) the thread for downloads had the lock and stood in `WS2_32+f652`.
+
+- PROVEN: that address is inside `gethostbyname` of the Proton the game runs with (Experimental, `i386-windows/ws2_32.dll`, where it has just called Wine's Unix side), and the client's only way there is `0x155689A`: `0x15568A0` is on the stack. So it was the question for the address again, no connecting, sending or closing. Connecting does not wait: the library sets its sockets so (`0x1562F06`).
+- PROVEN: `fetch` passes that question on only if it has no answer to give. Since it went on, no more than 5 minutes had passed, so age was not the reason.
+- LIKELY: it was the first download of the session, and so the first question for that name. That `fetch` left this one to the client stood in its description, as a known gap. A question before it that failed, or a second server, would look the same; the log cannot tell.
+
+**Repaired in `fetch`:** if the network has to be asked, the thread for downloads lets go of the lock for that time and takes it again before the library goes on. The wait stays his alone. With that it no longer matters why there is no answer, and a name that cannot be looked up at all, which takes many seconds, holds up nobody either. Who orders what, when and in which order stays the client's: no queue of ours, no order put off or made twice, no answer invented.
+
+**Why the lock may be let go there**, read in the client:
+
+- The question is asked at the end of making a connection (`0x1545370`): the connection is already in the library's list (`0x1545250`), and nothing read before the question is used after it but the connection and the transfer themselves, and the store of addresses, which only this thread uses.
+- The loop around it (`0x15418F0`) goes from one transfer to the next. A new one is hung on at the end (`0x1541AE4`). The loop of the client around that (`0x958107`) keeps no place in its own lists over the call.
+- Others do this under the lock: count; look for a file (`0x958ED0`); put it into a list (`0x95A800`); move it up (`0x956E50`); begin it at once, which makes a new transfer (`0x9589A0`, `0x15419B0`); set pause and speed of those under way (`0x9588D0`). Each of them finds the lists whole, as between two rounds.
+- Transfers are taken out and thrown away by the thread for downloads alone, or at the end of the game (`0x956260`), which first waits until that thread has ended (`0x464CC0`).
+- Somebody who wants a file at once still waits until it is there. That is the download itself.
+
+**Tested with the client's own library** (`test/findfetch.h`): in each run 4 times 160 files from a small server, each with an address of its own and 40 ms for each question, while another thread orders, pauses and sets speeds as the client does. 159 of each 160 orders came in the middle of a question. Every file came once and whole, the server saw one request for each, and the memory was whole. Whoever ordered waited 0.4 to 1.3 ms for each file, and 3.3 in one round while the computer was busy (66 ms at most there, otherwise under 20). The client alone, with 25 files: 40 ms for each, up to 126 at once. Now and then another program of the computer asks the test's server for `/`, with `fetch` or without: the test counts by file and names such strangers. On Windows nothing of it is different in principle (the answer of `gethostbyname` belongs to each thread there too), but it has run under Wine only.
+
+**Built too: a count of who still waits for this lock** (`addons/perf/t_netlock.h`), while `fetch` is on or Record runs: how often, how long and at which place, a line of `/perf`. `956644` is ordering a file, `958E65` waiting for one, `958EE3` looking whether it is ordered, `956E60` moving it up, `9589B4` beginning it at once. In `frames.csv` a row `net` with `15568a0` should not come again: it shows only who has the lock.
 
 ## The freeze at changing characters (2026-12-30)
 
