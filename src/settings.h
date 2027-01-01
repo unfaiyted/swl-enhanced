@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "mapper.h"
+#include "due.h"
 
 namespace pad {
 inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = plain settings, 2 = button bindings
@@ -188,7 +189,7 @@ struct Menu {
     // Create (View) alone, let go within holdMs and with no other button meanwhile, is the touchpad here too, see Mapper::touch. also: buttons that something else has used, holdMs: HoldTime; both from outside
     uint32_t also = 0, loneAt = 0; int holdMs = 300; bool lone = false;
     bool tapped(uint32_t down, uint32_t hit, uint32_t let, uint32_t now) { // hit and let: only real buttons
-        const uint32_t me = 1u << BACK; if ((down | also) & ~me) lone = false; else if (hit & me) { lone = true; loneAt = now; } if (!(let & me)) return false; bool yes = lone && (int32_t)(now - loneAt) < holdMs; lone = false; return yes;
+        const uint32_t me = 1u << BACK; if ((down | also) & ~me) lone = false; else if (hit & me) { lone = true; loneAt = now; } if (!(let & me)) return false; bool yes = lone && due::age(now, loneAt) < holdMs; lone = false; return yes;
     }
     int felt = 0; // what the player should feel of this round's buttons, one of FEEL_... in addon.h, the strongest; click.h takes it away
     void feel(int what) { if (what > felt) felt = what; }
@@ -215,7 +216,7 @@ struct Menu {
         uint32_t hit = news & (down & OTHER ? 0 : person ? OWN & ~(1u << 15) & ~(picked ? 0 : 1u << 12) : OWN); owned |= hit;
         if (hit >> 13 & 1) { feel(4); if (!person || (!deep && !(newsAt && now - newsAt < 250))) { hide(); return down & ~owned; } push(13); if (!asked) askedAt = now; asked = count; hit &= ~(1u << 13); } // as in update(): the UI goes back one step, or decides when it may have just made one
         for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i < 4) { rep = 1u << i; at = now + 350; picked = true; pickedAt = now; } else newsAt = now; }
-        if (!(owned & rep) || down & OTHER) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 90; }
+        if (!(owned & rep) || down & OTHER) rep = 0; else if (due::reached(now, at)) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 90; }
         return down & ~owned;
     }
     // Returns true while the game should see nothing.
@@ -225,7 +226,7 @@ struct Menu {
        
         if (open != MAP && !want && tilt > .36f && !still) { bool h = lx * lx > ly * ly; down |= 1u << (h ? (lx > 0 ? 3 : 2) : (ly > 0 ? 0 : 1)); }
         uint32_t hit = down & ~prev, let = prev & ~down; prev = down;
-        if (open == MAP) { if (hit >> LB & 1) { l1Used = false; l1At = now; } else if (down >> LB & 1 && hit) l1Used = true; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used && (int32_t)(now - l1At) < holdMs) { push(LB); feel(2); } } // there L1 is also half of the zoom, and shows what the other buttons do, so on its own it counts when it is let go within holdMs and nothing else was pressed meanwhile
+        if (open == MAP) { if (hit >> LB & 1) { l1Used = false; l1At = now; } else if (down >> LB & 1 && hit) l1Used = true; hit &= ~(1u << LB); if (let >> LB & 1 && !l1Used && due::age(now, l1At) < holdMs) { push(LB); feel(2); } } // there L1 is also half of the zoom, and shows what the other buttons do, so on its own it counts when it is let go within holdMs and nothing else was pressed meanwhile
         hit &= ~(1u << BACK); if (pad) { push(TOUCH); feel(kind(TOUCH)); newsAt = now; }
         if (hit & 1u << 4 || (hit >> 13 & 1 && !deep && !(newsAt && now - newsAt < 250))) { hide(); feel(4); return true; } // Options or Circle; right after a press the UI may not have told us of a step yet, so it decides. handled here so the pad can never get stuck in the menu
         if (now - seen > 250) askedAt = heldAt = now; seen = now; // we were not looking, so that time does not count
@@ -233,7 +234,7 @@ struct Menu {
         if (asked && now - askedAt >= ANSWER) { hide(", the UI did not answer Circle"); return true; } if (held && now - heldAt >= HOLD) { hide(", Circle was held"); return true; }
         for (int i = 0; i < NBTN; i++) if (hit >> i & 1) { push(i); feel(kind(i)); if (i == 13) asked = count; else if (i > 3) newsAt = now; if (i < 4) { rep = 1u << i; at = now + 350; } }
         if (!(down & rep)) rep = 0;
-        else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 70; }
+        else if (due::reached(now, at)) { for (int i = 0; i < 4; i++) if (rep >> i & 1) push(i); feel(1); at = now + 70; }
         return true;
     }
 };

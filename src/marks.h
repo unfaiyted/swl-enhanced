@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <initializer_list>
 #include "patch.h"
+#include "due.h"
 namespace marks {
 enum { PLACE = 0x48, TREE = 0x50, NEXT = 0, UP = 4, RIGHT = 8, WHAT = 0x14, NIL = 0x19, // the list, and one of its nodes
        KIND = 0x10, NUMBER = 0x14, POS = 0x18, WIDE = 0x28, NAME = 0x34, TITLE = 0x50, PICTURE = 0xA4, ASK = 0x114, STATE = 0x1B0, LAYER = 0x1B8, ALL = 0x2710, HIDDEN = 2, TRACKED = 12, // a marker. ASK: a setting of the player's that has to be on
@@ -54,7 +55,7 @@ static void tell() { // marks.xml, only when something in it is new. v: a number
 }
 static void ask(int pf) { if (!pf) { g_wanted = false; return; } g_place = pf; g_until = GetTickCount() + KEEP; g_wanted = true; g_next = GetTickCount(); if (!ready()) { g_wanted = false; g_pf = pf; tell(); } } // "marks <n> <place>" from the UI, as long as its map is open, and place 0 when it closes. An answer to a client that is not as expected: ok is -1, and the UI need not ask again
 static void step(DWORD tick, bool may, bool (*later)(void (*)(), HWND), HWND w) { g_may = may; // every time round. may: the client is in the world and not loading a place
-    if (g_asked) { if (!InterlockedExchange(&g_done, 0)) return; g_asked = false; if (g_pf == g_place) tell(); } if (!g_wanted || !may || (LONG)(tick - g_next) < 0) return; if ((LONG)(tick - g_until) >= 0) { g_wanted = false; return; }
+    if (g_asked) { if (!InterlockedExchange(&g_done, 0)) return; g_asked = false; if (g_pf == g_place) tell(); } if (!g_wanted || !may || !due::at(tick, g_next)) return; if (due::reached(tick, g_until)) { g_wanted = false; return; }
     g_next = tick + EVERY; g_pf = g_place; g_asked = later(read, w);
 }
 static void start(const char* file, void (*log)(const char*, ...)) { g_log = log; snprintf(g_file, sizeof g_file, "%s", file); DeleteFileA(g_file); } // what an earlier session wrote is not true any more

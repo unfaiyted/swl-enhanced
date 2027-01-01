@@ -20,6 +20,7 @@
 #include "updater.h"
 #include "updates.h"
 #include "xpad.h"
+#include "due.h"
 namespace fs = std::filesystem; using gameparts::readAll; using gameparts::writeAll;
 struct Fail { std::wstring text; bool line = true; int code = updater::FAILED; }; // line: with the line to paste; code: for "auto"
 static fs::path g_game, g_self, g_work; static HWND g_wnd, g_text, g_bar, g_copy, g_go; static HFONT g_font; static FILE* g_log; static std::atomic<bool> g_stop, g_fixed; static bool g_now, g_auto, g_changed, g_undone = true, g_waits, g_renamed, g_lost, g_mixed, g_restored; static HANDLE g_ready, g_go_, g_launcher; static int g_code; static std::wstring g_line;
@@ -193,7 +194,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM l) {
 static DWORD WINAPI controller(void*) { // the buttons with a controller, only while this window is in front: left and right choose, Cross presses, Circle closes
     HidPad hid; XPad x; x.load(logf_); int slot = -1; WORD last = 0xFFFF; DWORD scan = 0; auto key = [](WORD k) { PostMessageW(GetFocus() ? GetFocus() : g_wnd, WM_NULL, 0, 0); INPUT i[2] = {}; i[0].type = i[1].type = INPUT_KEYBOARD; i[0].ki.wVk = i[1].ki.wVk = k; i[1].ki.dwFlags = KEYEVENTF_KEYUP; SendInput(2, i, sizeof *i); };
     for (;; Sleep(16)) { if (GetForegroundWindow() != g_wnd) { hid.close(); slot = -1; last = 0xFFFF; Sleep(100); continue; } const DWORD now = GetTickCount(); ds::State s = {}; bool ok = false; if (hid.isOpen()) ok = hid.poll(&s) && hid.live(); else if (slot >= 0) { XINPUT_STATE q = {}; ok = x.get(slot, &q) == ERROR_SUCCESS; s.buttons = q.Gamepad.wButtons; if (!ok) slot = -1; }
-        if (!hid.isOpen() && slot < 0 && (LONG)(now - scan) >= 0) { scan = now + 1000; if (!hid.open(logf_)) for (int i = 0; x.get && i < 4 && slot < 0; i++) { XINPUT_STATE q; if (x.get(i, &q) == ERROR_SUCCESS) slot = i; } }
+        if (!hid.isOpen() && slot < 0 && due::at(now, scan)) { scan = now + 1000; if (!hid.open(logf_)) for (int i = 0; x.get && i < 4 && slot < 0; i++) { XINPUT_STATE q; if (x.get(i, &q) == ERROR_SUCCESS) slot = i; } }
         if (!ok) { last = 0xFFFF; continue; } const WORD p = s.buttons & ~last; last = s.buttons; if (p & 0x1000) { wchar_t k[8] = L""; GUITHREADINFO f = {}; f.cbSize = sizeof f; if (GetGUIThreadInfo(GetWindowThreadProcessId(g_wnd, 0), &f) && f.hwndFocus) GetClassNameW(f.hwndFocus, k, 8); key(_wcsicmp(k, L"Edit") ? VK_SPACE : VK_TAB); } /* in a field for text it would write a space */ else if (p & 0x2000) PostMessageW(g_wnd, WM_CLOSE, 0, 0); else if (p & 15) key(VK_TAB); }
 }
 #include "report.h"

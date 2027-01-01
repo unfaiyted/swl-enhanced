@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include "settings.h"
+#include "due.h"
 
 namespace pad {
 inline int parseFront(const char* s) { // -1 if it is another line. The second form is said by a world UI that does not know "front"
@@ -37,7 +38,7 @@ struct Front {
         uint32_t hit = d & ~prev; prev = d;
         if (!marks) { if (hit & (pad4 | (make ? 1u << R3 : 0))) { marks = true; block |= down; prev = 0; rep = 0; return 0; } for (int i = 0; i < NBTN; i++) if (hit & ui & 1u << i) m.push(i); return down & (cross | square | zoom | (make ? 1u << RB : 0)); } // the first press only brings the mark back
         const uint32_t again = pad4 | zoom; for (int i = 0; i < NBTN; i++) if (hit & (again | cross | square | sides | ui) & 1u << i) { m.push(i); if (again >> i & 1) { rep = 1u << i; at = now + 350; } }
-        if (!(d & rep)) rep = 0; else if ((int32_t)(now - at) >= 0) { for (int i = 0; i < NBTN; i++) if (rep >> i & 1) m.push(i); at = now + 120; }
+        if (!(d & rep)) rep = 0; else if (due::reached(now, at)) { for (int i = 0; i < NBTN; i++) if (rep >> i & 1) m.push(i); at = now + 120; }
         return 0;
     }
 };
@@ -68,7 +69,7 @@ struct Hops {
         block &= down; down &= ~block; if (stick) { pending = false; seen = true; } uint32_t d = down & 15, hit = down & ~prev; prev = down; if (!n) return -1; down &= ~15u;
         if (pending && (hit || (seen && now - since > 700))) { bool mine = hit & (15 | 1u << 12); pending = false; seen = true; if (mine) { block |= hit; down &= ~hit; } rep = 0; return cur; }
         if (hit) seen = true; int b = -1; for (int i = 0; i < 4; i++) if (hit & d & 1u << i) { b = i; rep = 1u << i; next = now + 350; }
-        if (b < 0) { if (!(d & rep)) { rep = 0; return -1; } if ((int32_t)(now - next) < 0) return -1; for (int i = 0; i < 4; i++) if (rep >> i & 1) b = i; next = now + 160; }
+        if (b < 0) { if (!(d & rep)) { rep = 0; return -1; } if (!due::reached(now, next)) return -1; for (int i = 0; i < 4; i++) if (rep >> i & 1) b = i; next = now + 160; }
         if (abs(x - at[cur].x) > 24 || abs(y - at[cur].y) > 12) return cur; // away from the marks: back to the last one first
         int to = go(b); if (to == cur) return -1; cur = to; return to;
     }

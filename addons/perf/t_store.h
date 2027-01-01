@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include "store.h"
+#include "../../src/due.h"
 extern "C" { void *swlpad_storeSort; }
 namespace tweak {
 static ::store::Room g_room; static volatile bool g_short; static volatile unsigned g_gap = 4096; static void room(unsigned mb) { g_gap = mb; g_short = !g_room.look(mb); } // are addresses short? Each time the addon has counted them, with the largest free piece. For store and texkeep. Only the addon can count them: Wine calls open addresses above 2 GB reserved, so VirtualQuery alone finds nearly nothing there. Every 30 s is enough while playing (89 MB at most in that time), but not at a change of zone (420), so then store makes room beforehand
@@ -45,7 +46,7 @@ static ::store::Limit g_limit; static unsigned g_low; // g_low: the smallest lim
 static unsigned limit(bool* hurry) { unsigned gap = g_gap, held = (unsigned)(g_bytes >> 20); *hurry = ::store::Limit::hurry(gap, gap < ::store::Limit::GO ? g_inside() : -1); if (g_moved) { g_moved = false; g_limit.moved(gap, g_inside(), held); } if (g_limit.rest) *hurry = true; /* the new zone is loading and wants the room, and frames are long anyway */ return g_limit.look(gap, gap < ::store::Limit::GO ? g_inside() : -1, held, g_most); }
 static void letGo(U8* m, U8* t) { typedef void (__thiscall *Use)(void*); if (at<LONG>(t, 8) == OWN) at<Use>(at<void*>(t, 0), 0xC)(t); else InterlockedIncrement(&at<LONG>(t, 8)); typedef bool (__thiscall *Go)(void*, U8*); at<Go>(at<void*>(m, 0), 4)(m, t); } // the function takes one use with it
 extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_storeRound(Pair* a, Pair* z, U8* m, int once, int* count) { // a to z: what nobody uses, as the client has just sorted it. It holds one more use of each, so 2 means that nobody took it since. once: by the order to tidy at once. count: how many the client let go of in this round, as it tells its caller
-    static DWORD onceAt; bool first = (once & 255) && (!onceAt || GetTickCount() - onceAt > 2000); if (once & 255) onceAt = GetTickCount() | 1;
+    static DWORD onceAt; bool first = (once & 255) && due::since(GetTickCount(), onceAt) > 2000; if (once & 255) onceAt = due::stamp(GetTickCount());
     LARGE_INTEGER q0, q1, qf; QueryPerformanceCounter(&q0); unsigned went = 0; unsigned long long wentBytes = 0; std::reverse(a, z); size_t n = z - a; std::vector<::store::Thing> t(n); std::vector<char> keep; unsigned start = at<unsigned>(m, 0x90), now = clock() - start, full = 0;
     if (g_on) { EnterCriticalSection(&g_lock); std::stable_partition(a, z, [&](const Pair& p) { return g_zones.first(g_zones.see(at<unsigned>(p.thing, 0x60), at<unsigned>(p.thing, 0x64), p.last + start)); }); LeaveCriticalSection(&g_lock); } // what this zone or several used comes first, in each part the latest
     for (size_t i = 0; i < n; i++) t[i] = {a[i].last, at<WORD>(a[i].thing, 0x78), 0, at<int>(a[i].thing, 0x68) == 7};

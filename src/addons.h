@@ -17,6 +17,7 @@
 #include "motors.h"
 #include "cards.h"
 #include "copies.h"
+#include "due.h"
 namespace addons {
 static void (*say)(const char*, ...); static char g_root[MAX_PATH + 32], g_ini[MAX_PATH + 16];
 
@@ -107,7 +108,7 @@ static void notice(const char* f, ...) { // any thread
     AcquireSRWLockExclusive(&g_noticeLock); g_notices.push_back({b, 0}); if (g_notices.size() > 4) g_notices.erase(g_notices.begin()); g_noticed = 1; ReleaseSRWLockExclusive(&g_noticeLock);
 }
 static void board(Canvas& v) { // drawing thread
-    AcquireSRWLockExclusive(&g_noticeLock); DWORD now = GetTickCount() | 1; for (auto& n : g_notices) if (!n.at) n.at = now; /* its time runs from the first picture it is in */ while (!g_notices.empty() && now - g_notices[0].at > SHOWN) g_notices.erase(g_notices.begin()); auto l = g_notices; g_noticed = !l.empty(); ReleaseSRWLockExclusive(&g_noticeLock);
+    AcquireSRWLockExclusive(&g_noticeLock); DWORD now = due::stamp(GetTickCount()); for (auto& n : g_notices) if (!n.at) n.at = now; /* its time runs from the first picture it is in */ while (!g_notices.empty() && now - g_notices[0].at > SHOWN) g_notices.erase(g_notices.begin()); auto l = g_notices; g_noticed = !l.empty(); ReleaseSRWLockExclusive(&g_noticeLock);
     float y = v.height * .11f; for (auto& n : l) { float w = Canvas::cWidth(&v, 16, n.text.c_str()) + 40; Canvas::cPanel(&v, (v.width - w) / 2, y, w, 34); Canvas::cBox(&v, 0, 0, w, 34, 5, 0xe0101318); Canvas::cBox(&v, 0, 0, 4, 34, 2, 0xffd9b45a); Canvas::cText(&v, w / 2, 8, 16, 0xffe6edf7, n.text.c_str(), 1); y += 40; }
 }
 

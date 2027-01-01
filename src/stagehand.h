@@ -4,6 +4,7 @@
 #include <xinput.h>
 #include "addon.h"
 #include "stage.h"
+#include "due.h"
 namespace hand {
 static stage::Stage g_stage; // controller thread only
 static volatile LONG g_live, g_gone, g_drop; // g_live: for the drawing thread. g_gone: the controller thread has ended. g_drop: the addon is going away
@@ -24,7 +25,7 @@ static const AddonStage* offer(const AddonHost* h, int version) { return !strcmp
 static const char* touched(const XINPUT_GAMEPAD& g, DWORD tick, bool typed, bool fresh) {
     static BYTE down[256]; static DWORD next, movedAt; static POINT was; static int steps, dist; POINT p = was; GetCursorPos(&p); int by = abs(p.x - was.x) + abs(p.y - was.y); was = p;
     if (tick - movedAt > 200) steps = dist = 0; if (by) { movedAt = tick; steps++; dist += by; } bool key = false;
-    if (fresh || (LONG)(tick - next) >= 0) { next = tick + 30; for (int i = 1; i < 255; i++) { BYTE d = GetAsyncKeyState(i) >> 15 & 1; if (d && !down[i]) key = true; down[i] = d; } } // one that hangs since before is nobody's
+    if (fresh || due::at(tick, next)) { next = tick + 30; for (int i = 1; i < 255; i++) { BYTE d = GetAsyncKeyState(i) >> 15 & 1; if (d && !down[i]) key = true; down[i] = d; } } // one that hangs since before is nobody's
     if (g.wButtons || g.bLeftTrigger > 40 || g.bRightTrigger > 40 || abs(g.sThumbLX) > 9000 || abs(g.sThumbLY) > 9000 || abs(g.sThumbRX) > 9000 || abs(g.sThumbRY) > 9000) return "the player used the controller";
     if (fresh) { steps = dist = 0; return 0; } // what is held on the controller counts from the start: it waits until that is let go
     if (typed || key) return "the player used the keyboard or the mouse"; return steps >= 5 && dist > 15 ? "the player moved the mouse" : 0;
