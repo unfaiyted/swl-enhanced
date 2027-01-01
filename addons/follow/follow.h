@@ -12,6 +12,7 @@ struct Seen { // one moment
 };
 static const unsigned MOST = 10 * 60000; // whatever the setting says: nobody is walked about for longer without touching anything
 static unsigned limit(int minutes) { return minutes < 1 ? 60000 : minutes > 10 ? MOST : (unsigned)minutes * 60000; }
+[[maybe_unused]] static int known(int combat, int age) { return age < 30000 ? combat : -1; } // the UI says it anew every 20 s. If it is silent for longer it is being loaded again or has died, and nobody would notice a fight
 static float wanted(float m) { return !(m > 3) ? 3.f : m > 4.5f ? 4.5f : m; } // within 5 m the client walks at the pace of the one ahead, so a larger distance would only be jerky
 struct Rest { // standing near them. A little room between stopping and going on, so nobody trips along
     bool on = false; bool stands(float dist, float want) { if (dist < 0) return on = false; return on = on ? dist < want + .4f : dist <= want; }

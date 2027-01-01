@@ -6,6 +6,7 @@
 // What the client and the driver are asked stands in loadcount.h. Included in addon.cpp, as it needs the host, the two threads and the visits.
 #pragma once
 #include "loads.h"
+#include "../../src/due.h"
 namespace loading {
 // ---------- between two looks ----------
 static ULONGLONG game() { FILETIME a, b, k, u; return GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u) ? grow::when(k) + grow::when(u) : 0; }
@@ -28,7 +29,7 @@ static void begin() {
 }
 static void look(int state, bool away) {
     Before b = Before::now(); loads::Look l; l.ms = ms(b.at - g_then.at); l.state = state; l.away = away; l.files = downloads() ? waiting() : 0; l.came = b.bytes != g_then.bytes || b.files != g_then.files; l.read = ms(b.disk.span.area - g_then.disk.span.area); l.reading = ms(b.disk.span.any - g_then.disk.span.any); l.driver = ms(b.driver.area - g_then.driver.area);
-    l.game = (double)(b.game - g_then.game) / 1e4; l.main = b.used.main - g_then.used.main; l.render = tweak::g_render == tweak::g_main ? 0 : b.used.render - g_then.used.render; l.ours = b.ours - g_then.ours; DWORD still = GetTickCount() - g_shown; l.stood = (LONG)still >= STILL ? std::min((double)still, l.ms) : 0; // a picture that has not come for so long
+    l.game = (double)(b.game - g_then.game) / 1e4; l.main = b.used.main - g_then.used.main; l.render = tweak::g_render == tweak::g_main ? 0 : b.used.render - g_then.used.render; l.ours = b.ours - g_then.ours; const int still = due::age(GetTickCount(), g_shown); l.stood = still >= STILL ? std::min((double)still, l.ms) : 0; // a picture that has not come for so long
     g_one.sum.add(l); g_one.c.workers = std::max(g_one.c.workers, (unsigned)std::max(0L, (long)tweak::forge::g_did.workers)); g_then = b; slow();
 }
 static void finish() {
@@ -42,7 +43,7 @@ static void say() { // a moment after the end: the number of the zone comes with
 static void tick() { // four times a second, on Perf's thread
     DWORD t = GetTickCount(); int state = depth::state(); bool out = tweak::gathering::g_out; if (state == 6) { char b[8]; if (g_listAt && g_host->data(g_host, "shaderwait", b, sizeof b) > 0 && *b == '1') g_held += t - g_listAt; g_listAt = t; } else { if (state == 12 || state == 1) g_held = 0; g_listAt = 0; }
     DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); bool was = g_phase.on; if (was) { if (g_phase.to == 0) look(state, p != GetCurrentProcessId()); } auto w = g_phase.look(ms(ticks()), state, out);
-    if (w == loads::Phase::BEGINS) { if (g_sayAt) say(); begin(); } else if (w == loads::Phase::ENDS) { finish(); g_sayAt = t | 1; } else if (w == loads::Phase::DROPPED) { finish(); g_n--; } else if (g_sayAt && t - g_sayAt >= 1500) say();
+    if (w == loads::Phase::BEGINS) { if (g_sayAt) say(); begin(); } else if (w == loads::Phase::ENDS) { finish(); g_sayAt = due::stamp(t); } else if (w == loads::Phase::DROPPED) { finish(); g_n--; } else if (g_sayAt && t - g_sayAt >= 1500) say();
 }
 static void start() { bool a = tweak::disk::use(tweak::disk::COUNTS), b = downloads(), c = hook(g_table); g_reads = a; g_host->log(g_host, "what loading screens are spent with: files %s, downloads %s, the graphics driver %s", a ? "counted" : "not counted", b ? "counted" : "not counted", c ? "counted" : "not counted"); }
 static bool stop() { InterlockedExchange(&g_on, 0); InterlockedExchange(&tweak::disk::g_counting, 0); bool ok = unhook(); return (!g_reads || tweak::disk::leave(tweak::disk::COUNTS)) && ok; }

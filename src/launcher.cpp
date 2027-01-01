@@ -19,6 +19,7 @@
 #include "updater.h"
 #include "firstminute.h"
 #include "session.h"
+#include "due.h"
 
 static FILE* g_log; static CRITICAL_SECTION g_logLock; static int g_lines;
 static void logf_(const char* f, ...) {
@@ -81,7 +82,7 @@ static bool g_overReport; static int g_ask /* 1 the question is there, 2 the pro
 static void report(bool asked) { DWORD why = 0; wchar_t dir[MAX_PATH] = L""; const DWORD n = GetModuleFileNameW(0, dir, MAX_PATH); if (wchar_t* e = n && n < MAX_PATH ? wcsrchr(dir, L'\\') : 0) *e = 0; HANDLE p = updater::start(dir, &why, asked ? L"report asked" : L"report"); if (p) CloseHandle(p); logf_(p ? "a report: its window opens" : "a report: swlpad_update.exe did not start (%lu)", why); g_ask = p ? 0 : 2; g_askAt = GetTickCount(); }
 static void answer(int a) { g_ask = 0; logf_("the question about the last game: %s", a == 1 ? "yes" : a == 2 ? "not now" : "never ask"); if (a == 1) report(true); if (a == 3) { const Line l[] = {{"AskReport", "0"}}; g_unsaved = !setLines(l, 1); } }
 static DWORD g_offAt; // switched off in this run, and when: said for ten seconds
-static void startButton() { const bool to = !g_start; const Line l[] = {{"AutoStart", to ? "1" : "0"}}; g_unsaved = !setLines(l, 1) || startNow() != to; /* the tick shows what the file says now */ g_start = startNow(); g_startNow = false; g_next = g_start; g_offAt = g_start ? 0 : GetTickCount() | 1; logf_("start by itself: %s", g_unsaved ? "swlpad.ini could not be changed" : g_start ? "on, from the next time" : "off"); }
+static void startButton() { const bool to = !g_start; const Line l[] = {{"AutoStart", to ? "1" : "0"}}; g_unsaved = !setLines(l, 1) || startNow() != to; /* the tick shows what the file says now */ g_start = startNow(); g_startNow = false; g_next = g_start; g_offAt = g_start ? 0 : due::stamp(GetTickCount()); logf_("start by itself: %s", g_unsaved ? "swlpad.ini could not be changed" : g_start ? "on, from the next time" : "off"); }
 
 // ---------- is there a newer version ----------
 // On a thread of its own, so that neither the launcher nor its Start button waits for it; one question at each start, and without a network nothing is said. One button opens the page of that version, the other is for updating, see below. Installed by itself is something only after the player has switched that on.
@@ -105,7 +106,7 @@ static bool fetch(bool tests, char* out, DWORD cap) { // GitHub's answer about t
 }
 // Is an update under way in a window of its own, or stopped half way? The launcher can be opened by hand meanwhile, or by that program itself, which then stays for two more seconds. The game must not start while files change places. Looked at four times a second, and only while a start by itself is still to come
 static bool updateRuns() {
-    static DWORD looked; static bool is, any; const DWORD now = GetTickCount(); if (any && now - looked < 250) return is; any = true; looked = now; if (HANDLE busy = OpenMutexA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-busy")) { CloseHandle(busy); return is = true; }
+    static DWORD looked; static bool is, any; const DWORD now = GetTickCount(); if (any && now - looked < 250) return is; any = true; looked = now; if (updater::runs()) return is = true;
     char p[MAX_PATH + 40]; snprintf(p, sizeof p, "%sswlpad\\updating\\plan", g_dir); return is = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
 }
 // "Update automatically". The same program as for the button, without a window and with the launcher left open: Start is never held up, and if it is pressed first, nothing is changed and it is tried the next time.
@@ -128,7 +129,7 @@ static void lookUp_() {
 #ifdef STANDIN
       if (GetEnvironmentVariableA("FAKE_BUSY", 0, 0)) CreateMutexA(0, FALSE, "Local\\swlpad-update-busy");
 #endif
-      HANDLE busy = OpenMutexA(SYNCHRONIZE, FALSE, "Local\\swlpad-update-busy"); if (busy) { CloseHandle(busy); logf_("an update is running"); } // its window says how it went
+      if (updater::runs()) logf_("an update is running"); // its window says how it went
       else if (e && GetFileAttributesW(o) != INVALID_FILE_ATTRIBUTES) { snprintf(v, sizeof v, "%s", SWLPAD_VERSION); EnterCriticalSection(&g_logLock); g_unfinished = true; strcpy(g_newer, updates::valid(v) ? v : ""); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("an update was not finished"); return; } } // said also with Updates=0, and nobody is asked; which version is here nobody can say
     { char v[updates::TEXT]; GetPrivateProfileStringA("Settings", "PretendUpdate", "", v, sizeof v, g_ini); if (updates::valid(v)) { g_pretended = true; EnterCriticalSection(&g_logLock); strcpy(g_newer, v); LeaveCriticalSection(&g_logLock); InterlockedIncrement(&g_newsId); logf_("version %s is pretended (PretendUpdate in swlpad.ini), GitHub is not asked", v); return; } } // to see the notice where there is no newer version, docs/release.md
     static char mine[updates::TEXT]; snprintf(mine, sizeof mine, "%s", SWLPAD_VERSION);
@@ -222,16 +223,16 @@ static bool canvas() {
     g_paper = (uint32_t*)p; for (int i = 0; i < launch::WORDS; i++) if (!ink(i, launch::words[i])) return false;
     g_px = (uint32_t*)p; return true;
 }
-static int g_fit; // 1: the Flash is the one we know
+static int g_fit, g_looks; // fit: 1, the Flash is the one we know. looks: how often it was read for that
 static bool fits(void* m) {
-    if (g_fit) return g_fit > 0; static DWORD next, begun; DWORD now = GetTickCount(); if (!begun) begun = now; if ((LONG)(now - next) < 0) return false; next = now + 250;
+    if (g_fit) return g_fit > 0; static DWORD next; const DWORD now = GetTickCount(); if (!due::at(now, next)) return false; next = now + 250; g_looks++;
     char kind[launch::PLACES]; double v[launch::PLACES]; char n[launch::NAME]; float want; int bad; for (int i = 0; i < launch::PLACES; i++) { launch::placeOf(i, n, sizeof n, &want); kind[i] = ask(m, n, &v[i]); }
     int r = launch::placesFit(kind, v, &bad); if (r == 1) { g_fit = 1; logf_("the launcher is as expected"); return true; }
     static int odd; if (r < 0 && ++odd >= 20) { launch::placeOf(bad, n, sizeof n, &want); logf_("%s is at %.2f and not at %.2f: another launcher, nothing is done here", n, v[bad], want); g_fit = -1; InterlockedExchange(&g_giveUp, 1); } // it may still be moving into place
-    static bool told; if (!r && !told && now - begun > 30000) { told = true; logf_("the launcher's buttons cannot be read yet"); } return false;
+    return false;
 }
 static LRESULT CALLBACK onMessage(int code, WPARAM taken, LPARAM l) {
-    MSG* m = (MSG*)l; RECT r; if (code != HC_ACTION || taken != PM_REMOVE || g_off || m->hwnd != g_wnd || m->message < WM_MOUSEFIRST || m->message > WM_MOUSELAST || !GetWindowRect(m->hwnd, &r)) return CallNextHookEx(0, code, taken, l);
+    MSG* m = (MSG*)l; RECT r; if (code != HC_ACTION || taken != PM_REMOVE || g_off || g_fit <= 0 /* not the Flash we know, or not yet: the launcher gets its mouse as if we were not there */ || m->hwnd != g_wnd || m->message < WM_MOUSEFIRST || m->message > WM_MOUSELAST || !GetWindowRect(m->hwnd, &r)) return CallNextHookEx(0, code, taken, l);
     const UINT what = m->message; const bool down = what == WM_LBUTTONDOWN || what == WM_LBUTTONDBLCLK, up = what == WM_LBUTTONUP; POINT p, now_; g_fake = false; if (!oCursor(&now_)) return CallNextHookEx(0, code, taken, l); now_.x -= r.left; now_.y -= r.top;
     p = now_; if (down || up) { p = {GET_X_LPARAM(m->lParam), GET_Y_LPARAM(m->lParam)}; ClientToScreen(m->hwnd, &p); p.x -= r.left; p.y -= r.top; } // where it was pressed, not where the pointer has got to meanwhile. The message counts from inside the window's frame, which is there though nobody sees it (3 and 29 in Proton), everything here from the window's corner. Windows gives both in the same measure to a program that knows nothing of scaling
     const DWORD now = GetTickCount(); const float x = (float)p.x, y = (float)p.y; const bool in = g_panel && within(g_ground, p); const int button = in ? launch::hit(g_map, x, y, g_news, g_only, g_asks) : 0; bool keep = false, hide = false; launch::Click::End end;
@@ -244,7 +245,7 @@ static LRESULT CALLBACK onMessage(int code, WPARAM taken, LPARAM l) {
     if (static int lost; end.lost >= 0 && lost < 20) { lost++; logf_("a click on %s did not count: %s (at %ld, %ld, the pointer at %ld, %ld)", launch::Brain::name(end.lost), end.why, p.x, p.y, now_.x, now_.y); }
     if (static int good; end.press && good < 20) { good++; logf_("a click on %s at %ld, %ld, the pointer at %ld, %ld; page %d, the launcher %s", launch::Brain::name(end.press), p.x, p.y, now_.x, now_.y, (int)g_screen, g_brain.placed() ? "agrees about the pointer" : "has not said where the pointer is"); }
     if (const int b = end.press) { g_brain.did(now); b == launch::N_BUTTON ? ourButton() : b == launch::N_NEWS ? newsButton() : b == launch::N_WHATS ? whatsButton() : b == launch::N_AUTO ? autoButton() : b == launch::N_PAGE ? pageButton() : b == launch::N_START ? startButton() : b == launch::N_REPORT ? report(false) : answer(b - launch::N_YES + 1); }
-    if (keep) m->message = WM_NULL; else { if (hide) p = {(LONG)g_map.x(launch::nowhereX), (LONG)g_map.y(launch::nowhereY)}; g_fakeAt = {r.left + p.x, r.top + p.y}; g_fake = true; g_told = true; g_toldAt = p; } // the place looked at here is the one the launcher gets, also if the pointer has moved on since
+    if (keep) m->message = WM_NULL; else { if (hide) p = {(LONG)g_map.x(launch::nowhereX), (LONG)g_map.y(launch::nowhereY)}; g_fakeAt = {r.left + p.x, r.top + p.y}; g_fake = (what >= WM_MOUSEMOVE && what <= WM_LBUTTONDBLCLK) || what == WM_MOUSEWHEEL; /* with these it asks for the pointer. Kept for another message, the place would be a wrong answer later */ g_told = true; g_toldAt = p; } // the place looked at here is the one the launcher gets, also if the pointer has moved on since
     return CallNextHookEx(0, code, taken, l);
 }
 // The launcher stands in the middle of the screen, also under the taskbar: launch::lifted. Once, before its first picture of ours; afterwards it is where the player pulls it
@@ -289,7 +290,7 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
         p.overNews = o.show && g_brain.chosen() == launch::NEWS ? 1 : o.show && g_brain.chosen() == launch::WHATS ? 2 : g_overNews; p.update = launch::T_UPDATE; static LONG inked; if (LONG id = g_newsId; id != inked) { char v[updates::TEXT], w[updates::TEXT + 48]; EnterCriticalSection(&g_logLock); strcpy(v, g_newer); LeaveCriticalSection(&g_logLock); const LONG by = g_installing; snprintf(w, sizeof w, g_unfinished ? "An update was not finished" : by == 1 ? "Version %s is being installed, start any time" : by == 2 ? "Updated to %s" : by == 3 ? "The update to %s did not work by itself" : "Update to %s is there", v); if (ink(launch::T_NEWS, w) && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) GdiFlush(), inked = id; } // the word was written over the picture
         p.newsId = inked; p.tick = g_auto; p.overAuto = g_overAuto || (o.show && g_brain.chosen() == launch::AUTO); p.page = g_showNews; p.overPage = g_overPage || (o.show && g_brain.chosen() == launch::OLDNEWS); p.start = g_start; p.overStart = g_overStart || (o.show && g_brain.chosen() == launch::STARTS);
         p.overReport = g_overReport || (o.show && g_brain.chosen() == launch::REPORT); p.asks = g_ask; p.overAsk = o.show && g_brain.chosen() >= launch::ASKYES && g_brain.chosen() <= launch::ASKNEVER ? g_brain.chosen() - launch::ASKYES + 1 : g_overAsk;
-        if (g_offAt && (LONG)(now - g_offAt) > 10000) g_offAt = 0; if ((g_next || g_offAt) && !g_unsaved && !dx9) p.state = g_next ? launch::T_NEXT : launch::T_NOTNEXT;
+        if (g_offAt && due::age(now, g_offAt) > 10000) g_offAt = 0; if ((g_next || g_offAt) && !g_unsaved && !dx9) p.state = g_next ? launch::T_NEXT : launch::T_NOTNEXT;
         if (typedef launch::Starter S; g_starter.is != S::OFF && !g_unsaved && !dx9) { const S::Is is = g_starter.is; p.state = is == S::COUNTS ? launch::T_IN0 - g_starter.left : is == S::KEEP ? launch::T_KEEP : is == S::STAYS ? launch::T_STAYS : is == S::BRIEF ? launch::T_BRIEF : launch::T_WAITS; if (is == S::COUNTS || is == S::WAITS) p.hold = pad ? 2 : 1; } p.only = g_only = g_installing == 1 || g_installing == 2; p.news = !inked ? 0 : g_busy && !g_installing ? launch::T_BUSY : g_page == 1 ? launch::T_OPENED : g_page == 2 ? launch::T_NOWEB : launch::T_NEWS;
         static DWORD solid; if (!launch::advert(g_px, p.map)) solid = now; p.slim = now - solid > 1000; static bool told; if (p.slim && !told) { told = true; logf_("there is an advertisement in the field below: our panel leaves it free"); }
         if (!any || !(p == painted)) { painted = p; any = true; launch::paint(g_layer, p, g_mask); }
@@ -312,10 +313,15 @@ static void box(HWND fg, bool pad, WORD held, WORD pressed) {
 
 // Said by the controller's thread 5, 20 and 60 s after the window has come, and once more when the launcher has drawn nothing for 10 s: does it still draw, where does it stand, has our part found its Flash, is our panel there?
 static void witness(HWND w) {
-    const DWORD now = GetTickCount(); static const DWORD came = now; static int said; static bool still; const DWORD age = now - came; static const DWORD when[] = {5000, 20000, 60000}; const LONG quiet = (LONG)now - g_drawnAt; const bool stands = quiet > 10000;
+    const DWORD now = GetTickCount(); static const DWORD came = now; static int said; static bool still; const DWORD age = now - came; static const DWORD when[] = {5000, 20000, 60000}; const LONG quiet = due::age(now, g_drawnAt); const bool stands = quiet > 10000;
     if (stands && !still) still = true; else if (said < 3 && age >= when[said]) while (said < 3 && age >= when[said]) said++; else { if (!stands) still = false; return; }
     static int lines; if (lines++ >= 12) return; static const char* const stages[] = {"between two pictures", "looking at the place of the window", "looking for the Flash", "reading the Flash", "painting our panel", "handing the picture to Windows", "moving the pointer"}; static const char* const flash[] = {"not looked for yet", "not there", "there, but cannot be read (1)", "there, but cannot be read (2)", "there, but another kind", "found"};
     logf_("after %lu s: %ld pictures, the last %ld ms ago, now %s; the Flash: %s, %s; our panel: %s; the launcher %s", age / 1000, g_drawn, quiet, stages[g_stage], flash[g_flash], g_fit > 0 ? "its buttons are known" : g_fit < 0 ? "its buttons are others" : "its buttons are not read", g_panel ? "there" : "not there", IsHungAppWindow(w) ? "does not answer Windows" : "answers Windows"); }
+
+// Said once if our part still waits after 10 s, and what for. From the controller's thread, which does not depend on the launcher drawing. The launcher may take longer: then the other lines follow as always
+static void waits(HWND w) {
+    static const DWORD came = GetTickCount(); static bool told; const DWORD now = GetTickCount(); if (told || g_fit || now - came < 10000) return; told = true; const ULONGLONG up = (session::clock() - session::booted()) / 600000000;
+    logf_("still waiting after 10 s: %s (the Flash was read %d times). Windows is on for %lu hours", !w ? "the launcher has drawn nothing" : g_flash == 0 ? "its Flash was not looked for" : g_flash == 1 ? "its Flash is not there" : g_flash != 5 ? "its Flash is another kind" : !g_looks ? "nothing has looked at the buttons in the Flash" : "the buttons in the Flash cannot be read", g_looks, (DWORD)(up / 60)); }
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
     InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_log = fopen(p, "w"); logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
@@ -333,12 +339,12 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
     logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0; launch::Hold hold; bool l1 = false;
     for (;; Sleep(8)) { // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
-        HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; if (!w) { Sleep(50); continue; } witness(w);
+        HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; waits(w); if (!w) { Sleep(50); continue; } witness(w);
         HWND fg = GetForegroundWindow(); DWORD now = GetTickCount(), who = 0; if (fg) GetWindowThreadProcessId(fg, &who); if (who == GetCurrentProcessId()) front = now; if (native && g_mode == 2) front = 0; // switched over in here it goes on until the launcher is closed, so that it can be switched back
         if (!front || now - front > 2000) { if (hid.isOpen()) hid.close(); slot = -1; g_pad = g_held = g_pressed = 0; last = 0; Sleep(50); continue; }
         ds::State st = {}; bool ok = false;
         if (hid.isOpen()) ok = hid.poll(&st) && hid.live(); else if (slot >= 0) { XINPUT_STATE xs = {}; if (x.get(slot, &xs) == ERROR_SUCCESS) { auto& g = xs.Gamepad; st = {g.wButtons, g.bLeftTrigger, g.bRightTrigger, g.sThumbLX, g.sThumbLY, g.sThumbRX, g.sThumbRY}; ok = true; } else slot = -1; }
-        if (!hid.isOpen() && slot < 0 && (LONG)(now - scan) >= 0) { scan = now + 1000; if (_stricmp(s, "xinput")) hid.open(logf_); if (!hid.isOpen() && _stricmp(s, "dualsense")) { if (!haveX) { haveX = true; x.load(logf_); } for (int i = 0; x.get && i < 4 && slot < 0; i++) { XINPUT_STATE xs; if (x.get(i, &xs) == ERROR_SUCCESS) slot = i; } } }
+        if (!hid.isOpen() && slot < 0 && due::at(now, scan)) { scan = now + 1000; if (_stricmp(s, "xinput")) hid.open(logf_); if (!hid.isOpen() && _stricmp(s, "dualsense")) { if (!haveX) { haveX = true; x.load(logf_); } for (int i = 0; x.get && i < 4 && slot < 0; i++) { XINPUT_STATE xs; if (x.get(i, &xs) == ERROR_SUCCESS) slot = i; } } }
         if (!ok) { InterlockedExchange(&g_pad, 0); g_held = 0; InterlockedExchange(&g_pressed, 0); last = 0xFFFF; box(fg, false, 0, 0); continue; } // 0xFFFF: what is held when it comes back counts as held, not as pressed
         WORD all = launch::PRESSES | 15, held = st.buttons & all, pressed = held & ~last; last = held; l1 = (st.buttons & 0x100) != 0; g_lx = st.lx; g_ly = st.ly; g_ry = st.ry; g_held = held; InterlockedExchange(&g_pad, hid.isOpen() ? 1 : 2);
         if (fg == w) InterlockedOr(&g_pressed, pressed); else box(fg, true, held, pressed);

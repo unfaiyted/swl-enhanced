@@ -5,6 +5,7 @@
 // 2. Which screen it is: the client's own login state, and whether it was started through Steam, which changes the login screen's buttons.
 #pragma once
 #include "patch.h"
+#include "due.h"
 namespace early {
 static void (*g_log)(const char*, ...); static bool g_on, g_found, g_tried; static patch::Call g_call; static const unsigned char* g_steam; enum { STATE = 0x24, STATES = 16 };
 extern "C" { void* swlpad_guardWas; volatile LONG swlpad_let, swlpad_clip; char** swlpad_session; } static char**& g_session = swlpad_session; // clip: 1 all screens, 2 the character list
@@ -32,7 +33,7 @@ static int state() { // -1: not known. 1 login, 6 character list, 2 to 5 and 7 o
 }
 // How far Perf is with its shaders ("done all seconds"), as it says it in the environment of our own process; empty if nothing is left. Only on the character list, where the clip can wait for it. Digits and spaces only, as it goes into state.xml.
 static const char* shaders(DWORD tick) {
-    static char b[48]; static DWORD next; if ((LONG)(tick - next) < 0) return b; next = tick + 200; DWORD n = state() == 6 ? GetEnvironmentVariableA("SWLPAD_SHADERS", b, sizeof b) : 0; if (n >= sizeof b) n = 0; b[n] = 0; for (char* p = b; *p; p++) if (*p != ' ' && (*p < '0' || *p > '9')) { *b = 0; break; } return b;
+    static char b[48]; static DWORD next; if (!due::at(tick, next)) return b; next = tick + 200; DWORD n = state() == 6 ? GetEnvironmentVariableA("SWLPAD_SHADERS", b, sizeof b) : 0; if (n >= sizeof b) n = 0; b[n] = 0; for (char* p = b; *p; p++) if (*p != ' ' && (*p < '0' || *p > '9')) { *b = 0; break; } return b;
 }
 static bool steam() { return !g_steam || *g_steam; }
 static void update(bool front, int clip) { // about once a second. The first time is seconds before the client reads its modules
