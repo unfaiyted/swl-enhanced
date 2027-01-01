@@ -630,8 +630,8 @@ What was done:
 - **Loot:** each line of it asked the client for the whole raid, to see whether somebody else got the thing. It now looks into the party list, which is made anew every second anyway.
 - **The party list was made anew with every setting that changed,** and opening or closing the map, or its zoom, is one. With 40 people these were ten thousand calls in one step. Now only for its own setting.
 - **The four signals of the hotbars** made a function each, which only the large clean-up of the Flash engine can free. Nothing is made now.
-- **Name and rank of the target** (some twenty questions) were asked for with every hit, now for a new target at once and then twice a second at 30 steps, four times at 60. **Effects:** whether one is only a mark of the game is asked once for each, not for all forty with every new one.
-- **Quick items** made an object for the bag 30 times a second with nothing going on, 177 times in a fight. Now there is one for each bag.
+- **Name and rank of the target** (some twenty questions) were asked for with every hit, now for a new target at once and then twice a second at 30 steps, four times at 60. While the client has no name for a new target yet, every hit in the first 15 steps asks again, so a late name is no later than before. **Effects:** whether one is only a mark of the game is asked once for each, not for all forty with every new one.
+- **Quick items** made an object for the bag 30 times a second with nothing going on, 177 times in a fight. Now there is one for each bag, and for your own bag and the mission items it is the one we listen to anyway.
 - **The open map** took its file with all markers apart every two seconds (5 times in 10 s, now only when there is a new one: the DLL says its number in `state.xml`, which is read anyway), and looked for pieces of the picture in every step on the move.
 - Smaller: the bags in a fight every 4 s without a signal, the cast bar, the friend in the party list, the order of the colours on the map, the chat's question for the mouse, the walk through the game's windows with a pointer (twice a second, was 15 times).
 
