@@ -43,16 +43,13 @@ inline void hold(Box* b, volatile DWORD& f, DWORD v) { if (!whole(b)) return; f 
 inline void doing(Box* b, DWORD step, DWORD what = 0) { if (!whole(b)) return; if (step) hold(b, b->what, what); hold(b, b->doing, step); } // 0: done. In the file at once, so a program that ends here leaves the name of what ended it. Not in play
 // ---------- in the game: the loader ----------
 inline bool read(const char* dir, int which, Box* b, Who who = GAME); inline bool byItself(const Box& b);
-inline bool moveUp(const char* dir, Who who = GAME) { // the files of the last start move up by one. False: another game holds them, then nothing is kept of this one
+inline bool turn(const char* dir, Who who = GAME) { // the files of the last start move up by one. False: another game holds them, then nothing is kept of this one
     char a[MAX_PATH + 48], b[MAX_PATH + 48];
     snprintf(a, sizeof a, "%sswlpad", dir); CreateDirectoryA(a, 0); snprintf(a, sizeof a, "%sswlpad\\logs", dir); CreateDirectoryA(a, 0);
     snprintf(a, sizeof a, "%s%s", dir, who == LAUNCHER ? "swlpad_launcher.log" : "swlpad.log"); file(b, sizeof b, dir, 0, "log", who); if (!MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING) && (GetLastError() == ERROR_SHARING_VIOLATION || GetLastError() == ERROR_LOCK_VIOLATION)) return false; // first: if this one is in use, so are the others
     const auto good = [&](int i) { Box q; return read(dir, i, &q, who) && q.end == CLOSED && !byItself(q) && q.part != LEFT && q.part != BAD; /* of the launcher: with our part, and well */ }; int last = KEPT; if (good(KEPT)) { int i = 0; while (i < KEPT && !good(i)) i++; if (i == KEPT) last = KEPT - 1; } // the last good start stays, however many bad ones follow: with it they can be compared. Six small reads at most, and only after a good one has come that far
     static const char* const kinds[] = {"log", "box", "crash.txt"}; for (int i = last; i > 0; i--) for (const char* k : kinds) { file(a, sizeof a, dir, i - 1, k, who); file(b, sizeof b, dir, i, k, who); if (!MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING)) DeleteFileA(b); } return true;
 }
-inline bool turn(const char* dir, Who who = GAME) { // the same, once in a program: our part of the launcher asks again if the loader could make no box
-    char a[48]; snprintf(a, sizeof a, "Local\\swlpad-turned-%lu", GetCurrentProcessId()); const HANDLE once = CreateEventA(0, TRUE, FALSE, a); if (once && GetLastError() == ERROR_ALREADY_EXISTS) { const bool was = WaitForSingleObject(once, 0) == WAIT_OBJECT_0; CloseHandle(once); return was; }
-    const bool ok = moveUp(dir, who); if (ok && once) SetEvent(once); return ok; } // once stays open
 inline void trim(const char* dir, Who who = GAME) { // a long log keeps its beginning and its end. On a thread of ours, after the start
     char p[MAX_PATH + 48]; file(p, sizeof p, dir, 1, "log", who); HANDLE h = CreateFileA(p, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return; const DWORD n = GetFileSize(h, 0); enum { HEAD = 60 << 10, TAIL = 200 << 10 }; if (n == INVALID_FILE_SIZE || n <= SMALL) { CloseHandle(h); return; }
     static char b[TAIL]; DWORD got = 0, w = 0; SetFilePointer(h, (LONG)(n - TAIL), 0, FILE_BEGIN); if (ReadFile(h, b, TAIL, &got, 0) && got) { DWORD from = 0; while (from < got && b[from] != '\n') from++; SetFilePointer(h, HEAD, 0, FILE_BEGIN); WriteFile(h, "\r\n...\r\n", 7, &w, 0); if (from + 1 < got) WriteFile(h, b + from + 1, got - from - 1, &w, 0); SetEndOfFile(h); } CloseHandle(h);

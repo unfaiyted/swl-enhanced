@@ -84,6 +84,8 @@ good('a crash and no note', case(end=2, leaving=0, code=0xC0000005), 'The game c
 good('a switch cut short, a start before', case(GAME + ['[perf] sparks: its last start was cut short, so it stays off']), 'nothing unusual', lacks=['ALSO'])
 good('files that Defender took and that are back', case(GAME + ['swlpad_core.dll is not there. A virus scanner may have taken it']), 'nothing unusual')
 good('the launcher could not ask once, and then it did', case(more={'launcher.txt': ['13:41:36 launcher: the server for updates cannot be reached', '13:41:50 launcher: the list of files is there']}), 'nothing unusual', lacks=['SWL-501'])
+SMALL = ('after 12 s: 300 pictures, the last 10040 ms ago, now between two pictures; the Flash: found, its buttons are known; our panel: there; the launcher answers Windows; our part needed 1.0 ms at most for a picture',)
+good('the launcher lay in the taskbar', case(launcher=LAST + SMALL), 'nothing unusual', lacks=['SWL-103']); good('it does not answer, and then the game crashed in the driver', case(launcher=LAST + (SMALL[0].replace('answers', 'does not answer'),), more={'crash/0.txt': note('nvwgf2um.dll+12345')}, **crashed), 'SWL-202', ['ALSO: SWL-103'])
 good('a driver that breaks after the end', case(lgame='closed, and crashed while it was closing, Windows noted: in nvwgf2um.dll, code c0000005'), 'The game crashed while it was closing', lacks=['SWL-202'])
 good('a time that is none', case(GAME, more={'logs/0.log': [E.head(E.R0, 'game', '99:99:99').replace('up 47.2', 'up 1.2.3'), '13:42:00.001 in the world']}), ''); good('two codes that say little after a good end', case(found=[601, 701, 506]), 'nothing unusual', lacks=['ALSO'])
 # --- old files and strangers

@@ -165,9 +165,9 @@ def elsewhere(f): return f.bad and f.bad.place and CRASHED.search(f.bad.how) and
 ITSELF, EARLY = says('^ended by itself', '^ended itself', where='report'), says('^ended while', where='report'); CRASHED, RUNS = says('^crashed', where='report'), says('^is running$', where='report'); WELL, AWAY = says('^closed', where='report'), says('ended from outside', where='report'); CLOSING, STILL = says('while it was closing', where='report'), says('^stood still', where='report')
 @rule(203, 55, 'Did a window with a message appear before it was gone?')
 def itself(f): return f.bad and ITSELF.search(f.bad.how) and ['%s %s, after %.0f s' % (f.bad.name(), f.bad.how, f.bad.seconds)]
-@rule(None, 50, 'What was on the screen just before, and was there a window with a message?', 'The game crashed; where is not known.')
+@rule(None, 62, 'What was on the screen just before, and was there a window with a message?', 'The game crashed; where is not known.')
 def nowhere(f): return f.bad and CRASHED.search(f.bad.how) and not f.bad.place and ['%s %s, after %.0f s, and there is no note with a place' % (f.bad.name(), f.bad.how, f.bad.seconds)]
-@rule(None, 50, 'Did it vanish by itself, or was it ended from Steam or the Task Manager?', 'The game ended while it was starting; why is not known.')
+@rule(None, 62, 'Did it vanish by itself, or was it ended from Steam or the Task Manager?', 'The game ended while it was starting; why is not known.')
 def began(f): return f.bad and EARLY.search(f.bad.how) and ['%s %s, after %.1f s' % (f.bad.name(), f.bad.how, f.bad.seconds)]
 @rule(None, 9, '', 'An earlier start ended badly, not the last one:')
 def before(f):  # older than what counts
@@ -353,7 +353,7 @@ def timeline(f, everything):
 def nothing(f):  # no rule has found a cause
     g = f.game
     if not g: return 'nothing unusual' if f.launcher else 'not known, there is no log and no box of a start in it'
-    return 'nothing unusual' if g.running or WELL.search(g.how) else 'not known. The last game %s%s' % (g.how or 'left no word about its end', ', or it crashed without a note' if AWAY.search(g.how) else '')
+    return 'nothing unusual' if g.running or WELL.search(g.how) else 'not known. The last game %s%s' % (g.how or 'left no word about its end', ', or it crashed without a note' if AWAY.search(g.how) and 'crash' not in g.how else '')
 def main(a):
     if len(a) not in (2, 3): print(__doc__); return 2
     try: z = R.load(a[1]); f = Facts(z); found = judged(f); rows, away = timeline(f, len(a) > 2)
