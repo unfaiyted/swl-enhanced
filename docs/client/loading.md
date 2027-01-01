@@ -492,6 +492,30 @@ Records of 2026-12-30 and 31: 91 long frames in which the main thread was busy w
 - **Why so slow:** before a file is opened, `0x8743C0` asks whether it exists with FindFirstFile, twice on some ways. Names are made lower case, and Wine then has to look through the folder. Measured under Wine on a busy computer: 108 to 191 us for this question, 44 to 87 with GetFileAttributes, 73 to 104 for opening
 - **Built: `keeppics`** (`addons/perf/t_keeppics.h`), off by default. It adds one user to each `.tga`, so it stays, and asks for the marks of a file instead of searching. All 685 pictures are 13.0 MB as textures. It gives them back when addresses are short. On real Windows files are found faster, so it should win less there
 
+## What differs on real Windows (2026-12-31)
+
+A new installation on a laptop with real Windows loads zones much slower than a similar computer under Linux, and `beside` made no difference that could be seen. There are no numbers yet; the lines about each loading screen ([perf-addon.md](../perf-addon.md#what-a-loading-screen-was-spent-with)) are there to get them. Read in the client's code and in ours:
+
+**PROVEN, and not the cause: the clock.** `Sleep(1)` lasts up to 15.6 ms on Windows if nobody asked for a finer clock. The client asks (`timeBeginPeriod(1)`) at its start (`0x127AA50`), when the graphics begin (`0xC7192B`) and with each of its clocks (`0x43C810`, `0x4619C0`, `0x5276F2`, `0x652DA5`, `0xB20619`), and takes it back only at the end. Our core asks too (`src/core.cpp`, the thread for the controller). Nobody calls `NtSetTimerResolution`. So a sleep of 1 ms is 1 to 2 ms there. Windows 11 may not keep to it while the window is put away or fully covered. `downloads`, `loadwait` and `fetch` rely on it; our second process for shaders does not. The line says how long a sleep really takes.
+
+**PROVEN in the code, and different there:**
+
+- The large files are opened once, for reading and writing, without `FILE_FLAG_OVERLAPPED` (flags 0x2B00), so Windows lets one reader at a time through. `beside` is for that. It only helps if the disk is what the loading waits for.
+- All other waits of the client in loading are as long on both: 20 ms (`0xBC2301`) and 50 ms (`0x94B3F6`) after a read, which `loadwait` shortens, 100 ms (`0x958EAA`) for a file to be downloaded, which `fetch` shortens, 50 ms for the ground (`0xCCCD00`).
+- The main thread is held on one processor when the graphics begin (`0xC71923`). `cores` lets it go.
+- `consts` and `jobstacks` are off on Windows, as `options.ini` says. Neither is about loading.
+- **Ours:** `ready` makes some 43,000 shaders beforehand, about 22 minutes of one processor, mostly in loading screens, and there with all processors that are free but one (on battery and up to four processors: half). A new installation has all of it before it; a computer that has played for weeks has nothing left to do. It has a lower priority, so it takes no processor from the game, but processors that share a core, heat and the speed a laptop can hold are shared. Not changed, as nothing shows yet that it costs anything: the line says how many processors it used, and `ready` off for one try shows the difference.
+
+**LIKELY, the first the likeliest:**
+
+1. A new installation does not have all files of the game. They are downloaded when a place wants them, in the loading screen. That is the same on Linux, but there it was over long ago. In the line: `downloads`, `open`.
+2. The preparing of shaders, as above. In the line: `our shaders`, and `a fixed sum` that gets longer.
+3. The Windows driver works when a shader or texture is made; DXVK puts much of it off and keeps what it has compiled. In the line: `driver`.
+4. Defender looks at files when they are opened and written, also at those just downloaded. In the line: `other programs`, and a long `slowest`. We do not go around it and change no settings of Windows.
+5. Battery, saving of power, fewer processors, less memory for files. In the line: `on battery`, `processors`, `memory free`.
+
+Not seen from here: slowing down by Windows of programs in the background (that is for windows that are not in front), and what overlays of other programs do.
+
 ## Looked at and dropped
 
 - The lists at 0x14C8310 (goes through all nodes only to fetch memory): 62 ms in 170 s, 0.04%.

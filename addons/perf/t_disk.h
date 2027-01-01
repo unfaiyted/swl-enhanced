@@ -1,7 +1,8 @@
-// The game's large files (RDB/00.rdbdata and so on, 34 of about 1 GB). Whatever the client needs of them, one function reads (0xF9A040), at one call (0xF9A080) of the function that asks Windows (0x8732A0). Both switches here stand at that call:
+// The game's large files (RDB/00.rdbdata and so on, 34 of about 1 GB). Whatever the client needs of them, one function reads (0xF9A040), at one call (0xF9A080) of the function that asks Windows (0x8732A0). Who wants something of it stands at that call:
 //  - beside: the client opens each of these files once, for one reader at a time (without FILE_FLAG_OVERLAPPED). Windows holds a lock on such a handle through the whole read, so of up to 12 loaders that want something of the same file one reads and the others stand still; and so does the main thread, if it is among them. Whoever finds a file in use gets a handle of our own for his read. Wine has no such lock: nothing to win there.
 //  - foresee: what a place needed of these files at the last visit is read once more when it is loaded, forwards through the disk, on a thread of ours. The bytes are thrown away: they are then in the system's memory for files, and the client's own reads find them there. For hard disks, memory cards and the first visit after the computer was started; if the files are in memory already it does nothing useful. See foresee.h.
-//  - Neither changes what is read. If anything about a file is not as expected, or a read of ours comes back short, the client's own function reads.
+//  - counts: what the reads of a loading screen cost, for its line in the log (loading.h). Always there while Perf is on; between loading screens, and without the other two, a read goes straight on.
+//  - None of them changes what is read. If anything about a file is not as expected, or a read of ours comes back short, the client's own function reads.
 #pragma once
 #include "foresee.h"
 #include <map>
@@ -9,13 +10,19 @@
 #include <unordered_set>
 extern "C" { __attribute__((used)) void* swlpad_diskWas; }
 namespace tweak { namespace disk {
-using patch::U8; typedef long long L; enum { BESIDE = 1, FORESEE = 2 }; enum { FILES = foresee::FILES, OWN = 7 };
+using patch::U8; typedef long long L; enum { BESIDE = 1, FORESEE = 2, COUNTS = 4 }; enum { FILES = foresee::FILES, OWN = 7 };
 struct Own { volatile LONG taken; HANDLE file, of; }; // of: the client's handle it was opened beside
 struct File { volatile LONG busy; Own own[OWN]; }; static File g_file[FILES];
 struct Sum { unsigned n, met, own, waited, failed; double bytes, ms, worst, ownMs, waitedMs; }; static Sum g_sum; static CRITICAL_SECTION g_lock; static bool g_made; static volatile LONG g_users, g_in; static patch::Call g_call; static std::wstring g_dir; // g_in: loaders in our code, for as long as they read, so not in patch::g_in
 struct Hold { Hold() { EnterCriticalSection(&g_lock); } ~Hold() { LeaveCriticalSection(&g_lock); } };
 static void (*g_note)(int file, unsigned at, unsigned len, double ms); // foresee
 static L now() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; } static double ms(L t) { static double f; if (!f) { LARGE_INTEGER q; QueryPerformanceFrequency(&q); f = 1e3 / q.QuadPart; } return t * f; }
+struct Span { // how long something goes on that several threads do at once: of all together, and while at least one does. What is not over yet counts up to now
+    struct Now { L area = 0, any = 0; }; SRWLOCK lock = SRWLOCK_INIT; int n = 0; L last = 0; Now sum; void to(L t) { if (n > 0) { sum.area += n * (t - last); sum.any += t - last; } last = t; }
+    void step(int by) { AcquireSRWLockExclusive(&lock); to(disk::now()); n += by; ReleaseSRWLockExclusive(&lock); } Now now() { AcquireSRWLockExclusive(&lock); to(disk::now()); Now s = sum; ReleaseSRWLockExclusive(&lock); return s; }
+};
+struct Load { Span::Now span; unsigned reads = 0, met = 0; double bytes = 0, metMs = 0; }; static Span g_span; static Load g_load; static double g_slowest; static volatile LONG g_counting; // only grow. slowest: in ms, since worst(true)
+static Load loaded() { Load l = {}; if (!g_made) return l; { Hold h; l = g_load; } l.span = g_span.now(); return l; } static double worst(bool anew) { if (!g_made) return 0; Hold h; double w = g_slowest; if (anew) g_slowest = 0; return w; }
 static const char* text(const U8* s, unsigned& n) { n = *(const unsigned*)(s + 16); unsigned room = *(const unsigned*)(s + 20); if (n < 10 || n > 259 || room < n || room > 4096) return 0; return room >= 16 ? *(const char* const*)s : (const char*)s; } // a text of the client's library
 // Which of the large files is this? The reader's file stands in a row of them at +0x100 of the client's source of files, 0x44 bytes each, its path at +0x28. One caller has a file of another kind, without a path: it is known by the line before its call, `lea eax,[row+n*4+100h]` for all the others. -1: none of them
 static int which(const U8* ret, const U8* file, const char** path, unsigned* len) {
@@ -34,16 +41,16 @@ static bool aside(File& f, HANDLE theirs, const char* path, unsigned n, void* to
 static unsigned theirs(U8* file, unsigned len, void* to, unsigned at, unsigned high) { unsigned a = high, d = at, c = (unsigned)to; __asm__ volatile("pushl %%eax; pushl %%edx; pushl %%ecx; call *_swlpad_diskWas" : "+a"(a), "+d"(d), "+c"(c) : "S"(file), "D"(len) : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"); return a; }
 extern "C" { unsigned __cdecl swlpad_diskRead(const U8*, U8*, unsigned, void*, unsigned, unsigned) __asm__("_swlpad_diskRead"); }
 extern "C" __attribute__((used, force_align_arg_pointer)) unsigned __cdecl swlpad_diskRead(const U8* ret, U8* file, unsigned len, void* to, unsigned at, unsigned high) {
-    InterlockedIncrement(&g_in); DWORD e = GetLastError(); const char* path = 0; unsigned n = 0; HANDLE h = *(HANDLE*)(file + 0x24); int i = high || !len || !to || !h || h == INVALID_HANDLE_VALUE || !(file[4] & 1) ? -1 : which(ret, file, &path, &n); if (i < 0) { unsigned r = theirs(file, len, to, at, high); InterlockedDecrement(&g_in); return r; }
-    File& f = g_file[i]; bool met = InterlockedIncrement(&f.busy) > 1, own = false; L from = now(); if (met && g_users & BESIDE) own = aside(f, h, path, n, to, at, len); unsigned r = len; if (!own) { r = theirs(file, len, to, at, high); e = GetLastError(); } double t = ms(now() - from); InterlockedDecrement(&f.busy);
-    { Hold l; Sum& s = g_sum; s.n++; s.bytes += len; s.ms += t; s.worst = std::max(s.worst, t); s.met += met; if (own) { s.own++; s.ownMs += t; } else if (met) { s.waited++; s.waitedMs += t; } s.failed += r != len; if (g_dir.empty()) { unsigned k = n - 8; while (k && path[k - 1] >= '0' && path[k - 1] <= '9') k--; g_dir = wide(path, k); } if (g_note && r == len) g_note(i, at, len, t); }
+    InterlockedIncrement(&g_in); DWORD e = GetLastError(); const char* path = 0; unsigned n = 0; HANDLE h = *(HANDLE*)(file + 0x24); int i = high || !len || !to || !h || h == INVALID_HANDLE_VALUE || !(file[4] & 1) || (!g_counting && !(g_users & ~COUNTS)) ? -1 : which(ret, file, &path, &n); if (i < 0) { unsigned r = theirs(file, len, to, at, high); InterlockedDecrement(&g_in); return r; }
+    File& f = g_file[i]; bool met = InterlockedIncrement(&f.busy) > 1, own = false, counted = g_counting != 0; if (counted) g_span.step(1); L from = now(); if (met && g_users & BESIDE) own = aside(f, h, path, n, to, at, len); unsigned r = len; if (!own) { r = theirs(file, len, to, at, high); e = GetLastError(); } double t = ms(now() - from); if (counted) g_span.step(-1); InterlockedDecrement(&f.busy);
+    { Hold l; Sum& s = g_sum; s.n++; s.bytes += len; s.ms += t; s.worst = std::max(s.worst, t); s.met += met; if (own) { s.own++; s.ownMs += t; } else if (met) { s.waited++; s.waitedMs += t; } s.failed += r != len; if (counted) { Load& c = g_load; c.reads++; c.bytes += len; if (met) { c.met++; c.metMs += t; } g_slowest = std::max(g_slowest, t); } if (g_dir.empty()) { unsigned k = n - 8; while (k && path[k - 1] >= '0' && path[k - 1] <= '9') k--; g_dir = wide(path, k); } if (g_note && r == len) g_note(i, at, len, t); }
     SetLastError(e); InterlockedDecrement(&g_in); return r; // as after the client's own read
 }
 __attribute__((naked)) static void onDisk() { __asm__("movl 4(%ebp),%eax; pushl 12(%esp); pushl 12(%esp); pushl 12(%esp); pushl %edi; pushl %esi; pushl %eax; call _swlpad_diskRead; addl $24,%esp; ret $12"); } // the file in esi, the length in edi; the caller's frame is that of 0xF9A040
 static bool find() { static bool looked; if (!looked) { looked = true; using namespace patch; U8* p = only(client(), "8B 4D 10 8B 55 0C 8B 43 08 51 52 50 E8 ?? ?? ?? ?? 33 C9 3B C7 75 1A 3B 4D 18 75 15 8B 45 0C"); U8* f = p ? target(p + 12) : 0;
         if (f && same(f, "55 8B EC 83 EC 14 53 8B 5D 08 C7 45 08 00 00 00 00 85 FF") && same(f + 0x32, "F6 46 04 01") && same(f + 0x51, "8B 46 24 83 F8 FF")) { swlpad_diskWas = f; g_call = {p + 12, (void*)onDisk, f}; } } return g_call.at != 0; }
 static bool idle() { for (int i = 0; i < 200 && g_in; i++) Sleep(50); return patch::quiet(g_in); } // nobody new comes in when this is asked: only the longest read is waited for
-static bool use(int who) { if (!find()) return false; if (!g_made) { InitializeCriticalSection(&g_lock); g_made = true; } if (!g_users) { g_sum = {}; if (!patch::lead(g_call)) { patch::undo(g_call); return false; } } InterlockedOr(&g_users, who); return true; }
+static bool use(int who) { if (!find()) return false; if (!g_made) { InitializeCriticalSection(&g_lock); g_made = true; } if (who != COUNTS && !(g_users & ~COUNTS)) { Hold l; g_sum = {}; } if (!g_users) { if (!patch::lead(g_call)) { patch::undo(g_call); return false; } } InterlockedOr(&g_users, who); return true; }
 static bool leave(int who) { // false: our code must stay
     if (!(g_users & who)) return true; InterlockedAnd(&g_users, ~who); bool ok = true; if (!g_users) { ok = patch::undo(g_call); ok = idle() && ok; }
     int i = 0; if (who == BESIDE) for (auto& f : g_file) for (auto& o : f.own) { if (!o.file && !o.taken) continue; bool mine; while (!(mine = !InterlockedExchange(&o.taken, 1)) && i++ < 2000) Sleep(5); if (!mine) { ok = false; continue; } close(o); InterlockedExchange(&o.taken, 0); } return ok; // whoever still reads with one is waited for, 10 s in all; after that it stays open, never closed under a read

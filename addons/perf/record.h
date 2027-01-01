@@ -20,7 +20,7 @@ struct File {
 };
 static volatile LONG g_over; static HANDLE g_quit, g_thread; static std::string g_dir, g_name; static LONGLONG g_from; static int g_most = 7200; // g_on, in addon.cpp: it runs. over: 1 the player ended it, 2 the time is up, 3 logged out. quit: the addon is let go, or a new recording wants the place
 static HANDLE g_ways = INVALID_HANDLE_VALUE; static LONGLONG g_waysSize; enum { WAYS_MOST = 40 << 20 }; // written by the thread of watch.h, as frames.csv is
-static SRWLOCK g_memLock = SRWLOCK_INIT; static char g_mem[200];
+static SRWLOCK g_memLock = SRWLOCK_INIT; static char g_mem[200]; static std::string g_loads; // loads: the lines about loading screens, until the next second
 static double t_ms(LONGLONG at) { return (at - g_from) * 1000. / g_freq; }
 static int know(const char* key) { char b[24]; return g_host->data(g_host, key, b, sizeof b) > 0 ? atoi(b) : -1; }
 
@@ -77,7 +77,7 @@ static void around(double now) {
 
 // ---------- once a second ----------
 static void second(double now) {
-    State& s = *g_s; { char m[200]; AcquireSRWLockExclusive(&g_memLock); strcpy(m, g_mem); *g_mem = 0; ReleaseSRWLockExclusive(&g_memLock); if (*m) s.file[MEMORY].add("%.0f,%s\r\n", now, m); }
+    State& s = *g_s; { std::string l; AcquireSRWLockExclusive(&g_memLock); l.swap(g_loads); ReleaseSRWLockExclusive(&g_memLock); for (size_t a = 0, e; (e = l.find('\n', a)) != l.npos; a = e + 1) { std::string v = l.substr(a, e - a); std::replace(v.begin(), v.end(), ',', ';'); event("loading screen", v.c_str()); } } { char m[200]; AcquireSRWLockExclusive(&g_memLock); strcpy(m, g_mem); *g_mem = 0; ReleaseSRWLockExclusive(&g_memLock); if (*m) s.file[MEMORY].add("%.0f,%s\r\n", now, m); }
     double c[13] = {}; int n = 0; if (grow::g_total) { int to = *grow::g_now; if (to >= 0 && to < grow::SIZE) { if (s.client < 0) s.client = to; for (; s.client != to; s.client = (s.client + 1) % grow::SIZE, n++) { int i = s.client; stutter::Frame f = grow::frame(i); double v[] = {f.main, f.render, f.load + grow::g_uiMs[i], grow::g_gpu[i], f.flash, f.jobs, grow::value(0, i), grow::value(4, i), grow::value(6, i), (double)f.shaders, grow::value(8, i) / 1024}; for (int k = 0; k < 11; k++) c[k] += v[k]; } } }
     char scr[64] = ",,,,"; if (scripts::g_play.at) snprintf(scr, sizeof scr, "%.2f,%d,%d,%d,%d", s.script, s.scriptSteps, s.scriptN[0] + s.scriptN[1] + s.scriptN[2] + s.scriptN[3], s.scriptN[2], s.scriptN[3]); if (now >= s.nextLoad) { bool first = !s.load.at; auto l = grow::load(s.load); s.nextLoad = now + 5000; if (!first) snprintf(s.loads, sizeof s.loads, "%.1f,%.2f,%d", l.others, l.server, s.cores); }
     int d = std::max(n, 1); const rec::Second &u = s.sum, &e = s.lastSec; int chat = s.chat; int lines = std::max(0, chat - s.had); s.had = chat; char ui[200] = ",,,,,,,,,,,,,"; if (s.secs) snprintf(ui, sizeof ui, "%d,%d,%d,%d,%d,%s,%.2f,%d,%d,%d,%d,%d,%d,%d", s.secs, u.steps, u.ms, u.calls, u.worst, partOf(0, u.part), s.measuring, u.signals, u.drawn, e.players, e.enemies, e.window, u.opened, e.clips);
@@ -111,6 +111,7 @@ static bool join() { if (g_thread) { SetEvent(g_quit); if (WaitForSingleObject(g
 static void ways(const char* text) { // the lines of watch.h, each with the time of its frame in front
     if (!g_on || g_ways == INVALID_HANDLE_VALUE || g_waysSize > WAYS_MOST) return; char t[24]; int n = snprintf(t, sizeof t, "%.0f,", t_ms(g_ring[watch::g_of & (RING - 1)].at)); std::string o; for (const char* p = text; *p;) { const char* e = strchr(p, '\n'); e = e ? e + 1 : p + strlen(p); o.append(t, n); o.append(p, e - p); p = e; } DWORD w; WriteFile(g_ways, o.data(), (DWORD)o.size(), &w, 0); g_waysSize += o.size();
 }
+static void loading(const std::string& l) { if (!g_on) return; AcquireSRWLockExclusive(&g_memLock); g_loads += l + "\n"; ReleaseSRWLockExclusive(&g_memLock); } // from Perf's thread, as memory()
 static void memory(const Size& z) { AcquireSRWLockExclusive(&g_memLock); snprintf(g_mem, sizeof g_mem, "%u,%u,%u,%u,%u,%u,%u,%u", z.mapped, z.open, z.gap, z.resident, z.card, z.threads, z.handles, z.ms); ReleaseSRWLockExclusive(&g_memLock); }
 static std::string process() { FILETIME a, b, c, d; char t[24] = "0"; if (GetProcessTimes(GetCurrentProcess(), &a, &b, &c, &d)) snprintf(t, sizeof t, "%lx%08lx", a.dwHighDateTime, a.dwLowDateTime); return t; }
 static bool open(const std::string& name, LONGLONG from, const char* waysHead, const char* first = 0) { // false: the folder cannot be written

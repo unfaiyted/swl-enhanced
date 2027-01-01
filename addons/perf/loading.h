@@ -1,0 +1,49 @@
+// What a loading screen was spent with: the part that needs Windows. The sums and the lines are in loads.h. docs/perf-addon.md, "What a loading screen was spent with".
+// Always there while Perf is on, and only at work in a loading screen: between them each place of ours asks one flag and goes on. Nothing is changed, held up or decided here.
+//  - Files: the one place where the client reads its large files (t_disk.h). Downloads: the client's own numbers, those of a text it can write about its downloads (0x9570C0), and how many are still to come (0xBE8BBC, see t_loadsign.h). Read without its lock: a number of one moment ago does no harm here.
+//  - The driver: how long four functions of the Direct3D device take, in its table: buffers, textures, vertex and pixel shaders. On Windows that is where a driver works or makes the threads wait.
+//  - The threads: their processor time, four times a second, on Perf's own thread. What all but the main and the drawing thread use is called unpacking: loaders and what works for them.
+// What the client and the driver are asked stands in loadcount.h. Included in addon.cpp, as it needs the host, the two threads and the visits.
+#pragma once
+#include "loads.h"
+namespace loading {
+// ---------- between two looks ----------
+static ULONGLONG game() { FILETIME a, b, k, u; return GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u) ? grow::when(k) + grow::when(u) : 0; }
+static LONG readyMade() { auto& s = tweak::shipping::g_sum; return s.taken + s.again + s.ahead + s.moved; } static LONG compiled() { return tweak::shipping::g_stood[0].n + tweak::shipping::g_stood[1].n + tweak::shipping::g_elsewhere; }
+struct Before { // of all that only grows
+    LONGLONG at = 0; ULONGLONG game = 0; Used used = {}; LONG ours = 0, kind[3] = {}, ready = 0, made = 0, stood = 0; tweak::disk::Load disk; Span::Now driver; int files = 0, failed = 0; unsigned long long bytes = 0;
+    static Before now() { Before b; b.at = ticks(); b.game = loading::game(); b.used = ::used(); b.ours = tweak::forge::g_spent; for (int i = 0; i < 3; i++) b.kind[i] = g_made[i]; b.ready = readyMade(); b.made = compiled(); b.stood = g_stood; b.disk = tweak::disk::loaded(); b.driver = g_driver.now(); if (downloads()) { b.files = *g_finished; b.failed = *g_failed; b.bytes = received(); } return b; }
+};
+static loads::Phase g_phase; static loads::One g_one, g_last; static Before g_first, g_then; static grow::Before g_rest; static LONG g_restOurs; static double g_held; static DWORD g_listAt, g_sayAt, g_slowAt; static int g_n, g_calcs; static bool g_reads;
+static double ms(LONGLONG t) { return t * 1000. / g_freq; }
+static void slow() { // once a second: what costs half a millisecond, or is too coarse for a quarter of a second
+    DWORD t = GetTickCount(); if (t - g_slowAt < 1000 && g_slowAt) return; DWORD gone = g_rest.at ? t - g_rest.at : 0; auto l = grow::load(g_rest); LONG ours = tweak::forge::g_spent; if (gone) g_one.sum.others += std::max(0., l.others * gone - (ours - g_restOurs)); g_restOurs = ours; g_slowAt = t;
+    int cpu; double us = grow::calc(&cpu); auto& p = g_one.pc; g_calcs++; p.calc += (us - p.calc) / g_calcs; p.calcMost = std::max(p.calcMost, us);
+}
+static void begin() {
+    g_one = loads::One(); g_one.n = ++g_n; auto& p = g_one.pc; SYSTEM_INFO i; GetSystemInfo(&i); p.cores = g_one.sum.cores = std::max(1, (int)i.dwNumberOfProcessors); p.windows = !GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version"); SYSTEM_POWER_STATUS s; p.battery = GetSystemPowerStatus(&s) && s.ACLineStatus == 0; MEMORYSTATUSEX m; m.dwLength = sizeof m; if (GlobalMemoryStatusEx(&m)) p.freeMb = m.ullAvailPhys / 1048576., p.allMb = m.ullTotalPhys / 1048576.;
+    for (const char* n : {"beside", "foresee", "ready", "shipped", "downloads", "loadwait", "fetch", "logwait", "unpack", "store"}) if (int k = tweak::find(n); k >= 0 && tweak::g_all[k].on) p.on += (p.on.empty() ? "" : " ") + std::string(n);
+    g_one.c.held = g_held; g_held = 0; g_stoodMost = 0; g_stood = 0; InterlockedExchange(&tweak::disk::g_counting, 1); InterlockedExchange(&g_on, 1); tweak::disk::worst(true); g_rest = grow::Before(); g_slowAt = 0; g_calcs = 0; g_first = g_then = Before::now(); slow();
+    LONGLONG a = ticks(); for (int k = 0; k < 4; k++) Sleep(1); p.sleep = ms(ticks() - a) / 4; // our thread alone waits
+}
+static void look(int state, bool away) {
+    Before b = Before::now(); loads::Look l; l.ms = ms(b.at - g_then.at); l.state = state; l.away = away; l.files = downloads() ? waiting() : 0; l.came = b.bytes != g_then.bytes || b.files != g_then.files; l.read = ms(b.disk.span.area - g_then.disk.span.area); l.reading = ms(b.disk.span.any - g_then.disk.span.any); l.driver = ms(b.driver.area - g_then.driver.area);
+    l.game = (double)(b.game - g_then.game) / 1e4; l.main = b.used.main - g_then.used.main; l.render = tweak::g_render == tweak::g_main ? 0 : b.used.render - g_then.used.render; l.ours = b.ours - g_then.ours; DWORD still = GetTickCount() - g_shown; l.stood = (LONG)still >= STILL ? std::min((double)still, l.ms) : 0; // a picture that has not come for so long
+    g_one.sum.add(l); g_one.c.workers = std::max(g_one.c.workers, (unsigned)std::max(0L, (long)tweak::forge::g_did.workers)); g_then = b; slow();
+}
+static void finish() {
+    InterlockedExchange(&g_on, 0); InterlockedExchange(&tweak::disk::g_counting, 0); const Before &a = g_first, &b = g_then; auto& c = g_one.c; auto more = [](auto n, auto o) { return n > o ? (unsigned)(n - o) : 0u; }; g_one.kind = g_phase.kind; g_one.ms = g_phase.to - g_phase.from; // a count that began anew meanwhile: 0
+    c.files = more(b.files, a.files); c.failed = more(b.failed, a.failed); c.mb = b.bytes > a.bytes ? (b.bytes - a.bytes) / 1048576. : 0; c.reads = b.disk.reads - a.disk.reads; c.met = b.disk.met - a.disk.met; c.readMb = (b.disk.bytes - a.disk.bytes) / 1048576; c.metMs = b.disk.metMs - a.disk.metMs; c.readMost = tweak::disk::worst(false);
+    c.buffers = b.kind[0] - a.kind[0]; c.textures = b.kind[1] - a.kind[1]; c.shaders = b.kind[2] - a.kind[2]; c.ready = more(b.ready, a.ready); c.made = more(b.made, a.made); c.stoodMost = g_stoodMost; g_one.sum.stood = g_stood; // what the drawing thread has seen is exact; the looks only say who was the cause
+}
+static void say() { // a moment after the end: the number of the zone comes with our interface
+    g_sayAt = 0; g_last = g_one; g_last.zone = atoi(g_zone); g_last.visit = tour::g_visit; for (auto& l : {loads::line(g_last), loads::computer(g_last)}) { g_host->log(g_host, "%s", l.c_str()); record::loading(l); }
+}
+static void tick() { // four times a second, on Perf's thread
+    DWORD t = GetTickCount(); int state = depth::state(); bool out = tweak::gathering::g_out; if (state == 6) { char b[8]; if (g_listAt && g_host->data(g_host, "shaderwait", b, sizeof b) > 0 && *b == '1') g_held += t - g_listAt; g_listAt = t; } else { if (state == 12 || state == 1) g_held = 0; g_listAt = 0; }
+    DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); bool was = g_phase.on; if (was) { if (g_phase.to == 0) look(state, p != GetCurrentProcessId()); } auto w = g_phase.look(ms(ticks()), state, out);
+    if (w == loads::Phase::BEGINS) { if (g_sayAt) say(); begin(); } else if (w == loads::Phase::ENDS) { finish(); g_sayAt = t | 1; } else if (w == loads::Phase::DROPPED) { finish(); g_n--; } else if (g_sayAt && t - g_sayAt >= 1500) say();
+}
+static void start() { bool a = tweak::disk::use(tweak::disk::COUNTS), b = downloads(), c = hook(g_table); g_reads = a; g_host->log(g_host, "what loading screens are spent with: files %s, downloads %s, the graphics driver %s", a ? "counted" : "not counted", b ? "counted" : "not counted", c ? "counted" : "not counted"); }
+static bool stop() { InterlockedExchange(&g_on, 0); InterlockedExchange(&tweak::disk::g_counting, 0); bool ok = unhook(); return (!g_reads || tweak::disk::leave(tweak::disk::COUNTS)) && ok; }
+}

@@ -180,6 +180,23 @@ A game that ends stops all its threads first, ours too. If `Watch` had stopped t
 
 **What it does not see:** the first 25 ms of a frame, and what the threads do inside Windows or the graphics driver.
 
+## What a loading screen was spent with
+
+After every loading screen (from the list of characters into the world, a change of zone, a teleport of 2 s and more) Perf writes two lines into `swlpad.log`, whatever is set. They are made to be laid beside those of another computer. `/perf` says the last one in plain words, `/perf record` has them in `events.csv` and `report.txt`, and a problem report lets them through: only words and numbers, and the zone is its number.
+
+```
+[perf] loading 3: change of zone to 5060, visit 1, 32.0 s, mostly downloading (20.0 downloading, 10.0 unpacking, 2.0 server). Sums: downloads 23, 41.5 MB, open 20.0 s, 0 failed; disk 1234 reads, 310 MB, 2.0 s, 155 MB/s, slowest 31 ms, in use 30 times 0.4 s; unpacking 27.5 s; driver 2.5 s, 900 textures, 1200 buffers, 40 shaders; 2 compiled, 38 ready-made; no picture 1.2 s, longest 0.6; server 2.0 s
+[perf] loading 3, computer: Windows, 8 processors, busy: game 1.2 (main thread 0.2, drawing 0.2), our shaders 1.2 (at most 6 at once), other programs 0.3; a fixed sum 36 us, at worst 52; a sleep of 1 ms takes 1.9; memory free 3100 of 16200 MB; on battery; on: beside ready shipped downloads
+```
+
+- **mostly, and the brackets:** every quarter of a second goes to one cause, so these add up to the whole. It is a judgement: the main thread, if it works and there is no picture; downloading, if something arrives and the loaders have little to do; else whatever the loaders spend most time with (disk, unpacking, driver); else the server, until the game says that it may load or has loaded. "other": nothing we can see.
+- **Sums:** measured, and they overlap, as many things happen at once. *downloads*: the game's own count; *open*: how long at least one file was still to come. *disk*: reads of the game's large files; the seconds are those in which at least one read, and *in use* is how often a file was being read by another thread already, and how long these reads took. *unpacking* and *driver* are seconds of all threads together, so they can be more than the whole. Unpacking is the processor time of everything in the game but its main and its drawing thread and the driver. *driver*: the time Direct3D takes to make buffers, textures and shaders. *compiled*: shaders the game made itself; *ready-made*: from its file or our store.
+- **computer:** how many processors were kept busy, on average. *a fixed sum*: how long the same small calculation takes, so a processor that is slowed down by heat or a battery shows. *a sleep of 1 ms* is 1 to 2 ms as it should be; 15 would mean that Windows has gone back to its coarse clock. *the character list waited*: for our shaders, before you could enter the world; that is not part of the length.
+- **visit:** how often you were there since the game was started. The first one reads more.
+- **Cost:** two lines. Between loading screens each read of a large file and each new texture asks one flag; in a loading screen it is a look at the clock for each, and about a millisecond a second on Perf's own thread. Not measured in the game yet.
+
+To compare two computers: the same change of zone, once after a start of the game and once more right after, and then the lines side by side.
+
 ## Files, in `swlpad/addons/perf`
 
 Only with `Record`, but for the results of comparisons and for `frames.csv`, which belongs to `Watch`.
