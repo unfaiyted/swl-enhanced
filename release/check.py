@@ -30,7 +30,7 @@ for at, _, files in os.walk(root):
     for f in files:
         p = os.path.join(at, f); n = os.path.relpath(p, root).replace(os.sep, '/'); names.append(n); d = open(p, 'rb').read()
         if not re.fullmatch(MAY, n): bad.append(n + ': is not on the list')
-        if re.search(r'(^|/)(addons/(stage|dev)/|tools/(stage|dev|shoot|ask\.sh)$|tours/|tools/looks/)', n): bad.append(n + ': a tool for developers')
+        if re.search(r'(^|/)(addons/(stage|scenes|dev)/|tools/(stage|dev|shoot|ask\.sh)$|tours/|tools/looks/)', n): bad.append(n + ': a tool for developers')
         if b'only to look at, names may be in it' in d: bad.append(n + ': a picture of tools/dev, not made for others')
         if os.path.islink(p): bad.append(n + ': a link')
         if n.endswith('.swf'): swf(n, d)

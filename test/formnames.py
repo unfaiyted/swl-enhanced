@@ -39,6 +39,8 @@ src/update.cpp: L"Version " + V + L" is installed. The launcher opens again ..."
 addons/looks/addon.cpp: b in "%s"
 addons/looks/addon.cpp: c in "%s"
 addons/perf/addon.cpp: b in ""
+addons/scenes/addon.cpp: f in ""
+addons/scenes/addon.cpp: g_rec.zone.c_str()
 addons/perf/addon.cpp: b in "sunglow is off: %s"
 addons/perf/addon.cpp: b in "logwait is off: %s"
 addons/perf/addon.cpp: b in "loadsign is off: %s"
@@ -85,6 +87,8 @@ addons/perf/addon.cpp: t.name
 addons/perf/addon.cpp: t.why
 addons/perf/addon.cpp: why
 addons/stage/addon.cpp: why
+addons/scenes/addon.cpp: kind(o.f.type)
+addons/scenes/addon.cpp: kind(x.f.type)
 src/classic.h: what
 src/classic.h: with
 src/core.cpp: busy

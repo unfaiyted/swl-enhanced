@@ -1,6 +1,7 @@
 #!/bin/bash
 # ./install.sh          install; if the game is running, the new core goes live within a second
 # ./install.sh stage    also the developer's stage for taking pictures and for commands from a shell (docs/stage.md); without this word it is left out
+# ./install.sh scenes   also the developer's recorder of cutscenes (docs/cutscenes.md); without this word it is left out
 # ./install.sh remove   take it all back out
 # SWL_MODE=native       at the first installation: the game's own controls, without the question in the game; controller: the controller, without it (docs/native.md)
 # SWL_BUILD=<folder>    take the files from there instead of build/ (the installer of a release does that)
@@ -16,7 +17,7 @@ if [ -f "$B"/ui/SwlPad/SwlPadBar.swf ]; then
   for f in "$B"/ui/SwlPad/*; do [ -f "$f" ] || continue; n=$(basename "$f"); cmp -s "$f" "$G/$U/$n" || { put "$f" "$U/$n"; echo "ui: $n (type /reloadui)"; }; done
   M="$B"/ui/SwlPad/maps; if [ -f "$M/stamp" ] && ! cmp -s "$M/stamp" "$G/$U/maps/stamp"; then rm -rf "$G/$U/maps.new"; cp -r "$M" "$G/$U/maps.new" && rm -rf "$G/$U/maps" && mv "$G/$U/maps.new" "$G/$U/maps" && echo "ui: maps"; fi # pictures from this computer's own game files
 fi
-for a in "$B"/addons/*/; do n=$(basename "$a"); [ "$n" != stage ] || [ "$1" = stage ] || [ -e "$G/swlpad/addons/stage/addon.dll" ] || continue; D="swlpad/addons/$n"; mkdir -p "$G/$D"; [ -e "$G/$D/addon.ini" ] || put "$a/addon.ini" "$D/addon.ini"; for f in options.ini cards.ini; do [ ! -e "$a/$f" ] || cmp -s "$a/$f" "$G/$D/$f" || put "$a/$f" "$D/$f"; done; for f in "$a"/addon.dll "$a"/*.exe "$a"/*.lua; do [ -e "$f" ] || continue; cmp -s "$f" "$G/$D/${f##*/}" || { put "$f" "$D/${f##*/}"; echo "addon: $n"; }; done; done
+for a in "$B"/addons/*/; do n=$(basename "$a"); case $n in stage|scenes) [ "$1" = "$n" ] || [ -e "$G/swlpad/addons/$n/addon.dll" ] || continue;; esac; D="swlpad/addons/$n"; mkdir -p "$G/$D"; [ -e "$G/$D/addon.ini" ] || put "$a/addon.ini" "$D/addon.ini"; for f in options.ini cards.ini; do [ ! -e "$a/$f" ] || cmp -s "$a/$f" "$G/$D/$f" || put "$a/$f" "$D/$f"; done; for f in "$a"/addon.dll "$a"/*.exe "$a"/*.lua; do [ -e "$f" ] || continue; cmp -s "$f" "$G/$D/${f##*/}" || { put "$f" "$D/${f##*/}"; echo "addon: $n"; }; done; done
 bash ./keys.sh   # also with the game's own controls: they take no key away, and a later change to the controller then needs no restart
 put "$B/swlpad_core.dll" swlpad_core.dll && echo "core installed"
 cmp -s "$B/swlpad_launcher.dll" "$G/swlpad_launcher.dll" || { put "$B/swlpad_launcher.dll" swlpad_launcher.dll && echo "the part for Funcom's launcher: from its next start"; }
