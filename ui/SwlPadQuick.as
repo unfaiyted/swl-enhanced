@@ -4,7 +4,7 @@ class SwlPadQuick {
     static var MANY:Number = 3; static var WAIT:Number = 3000; // ms for the game to answer
     static var due:Object; // what was asked for and has not been seen yet: {n, id, pos, name, at}, id undefined: to be empty
     static function place(n:Number):Number { return SwlPadBar.inst.pocketBase + n; }
-    static function at(n:Number):Object { var s:Object = Shortcut.m_ShortcutList[place(n)]; if (s == undefined) return undefined; var v = new com.GameInterface.Inventory(s.m_InventoryId); var it:Object = v.GetItemAt(s.m_InventoryPos); return it == undefined ? undefined : {id:s.m_InventoryId, pos:s.m_InventoryPos, name:it.m_Name}; }
+    static function at(n:Number):Object { var s:Object = Shortcut.m_ShortcutList[place(n)]; if (s == undefined) return undefined; var it:Object = SwlPadBar.inst.acts.pocket(s.m_InventoryId).GetItemAt(s.m_InventoryPos); return it == undefined ? undefined : {id:s.m_InventoryId, pos:s.m_InventoryPos, name:it.m_Name}; }
     static function holds(n:Number, id:Object, pos:Number):Boolean { var o:Object = at(n); return o != undefined && o.pos == pos && o.id.Equal(id); }
     static function of(id:Object, pos:Number):Number { for (var n:Number = 0; n < MANY; n++) if (holds(n, id, pos)) return n; return -1; } // which one it is, -1: none
     static function rows(id:Object, pos:Number):Array {

@@ -88,7 +88,7 @@ class SwlPadAction {
         if (d.kind == "spell" || d.kind == "pocket") {
             var s:ShortcutData = Shortcut.m_ShortcutList[d.pos]; if (s == undefined) return r;
             r.icon = s.m_Icon; r.name = s.m_Name;
-            if (d.kind == "pocket") { var n:String = s.m_InventoryId.GetType() + "_" + s.m_InventoryId.GetInstance(); var inv:Inventory = pockets[n]; /* one for each bag, until the character is another one */ if (inv == undefined) inv = pockets[n] = new Inventory(s.m_InventoryId); it = inv.GetItemAt(s.m_InventoryPos); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; r.count = it.m_StackSize; } }
+            if (d.kind == "pocket") { it = pocket(s.m_InventoryId).GetItemAt(s.m_InventoryPos); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; r.count = it.m_StackSize; } }
         } else if (d.kind == "gadget") { it = gadgets.GetItemAt(_global.Enums.ItemEquipLocation.e_Aegis_Talisman_1); if (it != undefined) { r.icon = it.m_Icon; r.name = it.m_Name; } }
         else if (d.kind == "potion") { r.icon = potionIcon; r.count = character.GetStat(_global.Enums.Stat.e_PotionCount); }
         else if (d.kind == "item") { var b:Object = items["i" + d.id]; if (b != undefined) { r.icon = b.item.m_Icon; r.name = b.item.m_Name; r.count = b.count; } else { r.name = "Item not in your bag"; r.count = 0; } }
@@ -96,6 +96,7 @@ class SwlPadAction {
         else if (d.kind == "tag") { var g:Object = host.tag(d.id); r.icon = g.icon; r.name = g.name; r.caption = g.caption; }
         return r;
     }
+    function pocket(id:ID32):Inventory { var n:String = id.GetType() + "_" + id.GetInstance(); var v:Inventory = pockets[n]; if (v == undefined) v = pockets[n] = new Inventory(id); return v; } // what a quick item points into: one for each bag, until the character is another one
     function title(key:String):String {
         var a:Array = host.named(key); var d:Object = describe(key); if (d.kind == "empty") return "Empty";
         var n:String = look(d).name; if (n == undefined || n == "") n = undefined;
