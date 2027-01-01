@@ -37,7 +37,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |
 | `test/place.sh` | an ability placed on the ground: its own button or Cross sets it down once, Circle gives it up, and a client that is not as expected is left alone |
 | `test/follow.sh` | the addon follow over a stand-in for the game's `/follow`: distance, every way it ends, core swap, switching off, and a client that is not as expected is left alone |
-| `test/crash.sh`, `test/report.sh`, `test/reportwindow.sh`, `test/reportgame.sh` | "Report a problem": the note about a crash, what is in a report and what never is, its window, and `/padreport`, see [report.md](report.md#tests) |
+| `test/crash.sh`, `test/report.sh`, `test/reportwindow.sh`, `test/reportgame.sh`, `test/diagnose.sh`, `test/logs.sh` | "Report a problem": the note about a crash, what is in a report and what never is, its window, `/padreport`, the scripts that collect by themselves, and whether `tools/diagnose` finds the cause, see [report.md](report.md#tests) |
 | `test/addons.sh` | addons are found, switched, reloaded, drawn and fed with data, and stay off after a crash at start |
 | `test/rumble.sh` | events and `/rumble test` reach the motors of a stand-in pad, and these stop by themselves, with the addon and with the core |
 | `test/clicks.sh` | every press in a menu is felt: quick, in turn, two at once and held; how long after the press; `FRAME=33` for a slow UI |

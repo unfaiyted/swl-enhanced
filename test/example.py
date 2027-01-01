@@ -1,9 +1,9 @@
 #!/usr/bin/env -S python3 -I
-"""A made-up report in the form that the next step is to have (docs/logging.md): report.txt with a summary, timeline.txt, logs, crash, perf, settings, client.txt, boxes. To build tools on before a player sends one.
+"""A made-up report as src/report.h makes it (docs/report.md): report.txt with a summary, timeline.txt, logs, crash, perf, settings, client.txt, boxes. For tests of tools/report and tools/diagnose; test/diagnose.py makes its cases from it.
 Everything in it is invented: a player whose game broke in the world after a long stop, and whose launcher had stood once. usage: test/example.py <out.zip>       The same file every time."""
 import os, sys, zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'tools')); import swlbox as B
-V, R0, R1, RL = '0.1.0-pre.12', '270101-194136-07', '270101-180210-41', '270101-194120-77'; T = 134117196960000000  # 2027-01-01 19:41:36 UTC
+V, R0, R1, RL = '0.1.0-pre.12', '270101-194136-07', '270101-180210-41', '270101-194120-77'; T = 134433060960000000  # 2027-01-01 19:41:36 UTC
 def head(run, part, clock): return '== run %s, %s, version %s, 2027-01-01 %s, UTC-06:00, Windows 10.0.22631, up 47.2 days' % (run, part, V, clock)
 def files():
     b = B.BEGINS; f = B.FAILED; n = B.name
@@ -13,8 +13,10 @@ def files():
     boxl = B.make(RL, 1, 'ClientPatcher.exe', started=T - 160000000, part=2, track=[(0, 'LOADED', 0, 0), (5, 'PANELDLL', b, 0), (40, 'PANELDLL', 0, 0), (45, 'KNOWN', b, 0), (60, 'KNOWN', 0, 0), (700, 'WINDOW', 0, 0), (720, 'PICTURE', 0, 0), (1900, 'FLASH', 0, 0), (1950, 'PANEL', 0, 0), (15800, 'START', 0, 0), (15900, 'LETGO', 0, 0)], end=1, alive=15900, picture=15700)
     old = B.make('', started=T - 60000000000, version='0.1.0-pre.11', end=1, alive=900000, picture=899990, steps=0x3E)[:144]; old = old[:8] + (144).to_bytes(4, 'little') + old[12:]
     log = lambda *l: '\n'.join(l) + '\n'; o = {}
-    o['report.txt'] = log('SWL Enhanced, problem report, format 2', '', '== summary', 'run: %s' % R0, 'version: %s' % V, 'made: 2027-01-01 14:05:00, UTC-06:00', 'system: Windows 10.0.22631', 'ended: crashed, after 1311 s, last picture at 1310 s, zone 3030', *('SWL-%d: %s' % (c, B.CODES[c]) for c in (202, 502)),
-        'longest stop: 9400 ms, after 1300 s, zone 3030', '', '== starts', '0: game %s, crashed' % R0, '1: game %s, closed normally' % R1, '2: game (has no number), closed normally', 'launcher 0: %s, closed normally' % RL, '', '== computer', 'processor: 8 cores', 'memory: 16384 MB', '', '== what the player says', 'It stood still for a while and then it was gone.')
+    o['report.txt'] = log('SWL Enhanced: problem report, format 2', 'made: 2027-01-01 14:05', 'from: the launcher', 'version: ' + V, '', '== Summary, for us (the codes are in docs/problems.md)', 'run: %s' % R0, 'version: %s' % V, 'system: Windows 10.0.22631, on for 47.2 days, scaling 100 %, 1 screen', 'mode: 0, the controller',
+        'last game: crashed, after 1311 s, zone 3030', 'last step of it: 1311.0 s begins: switch of Perf shaders, NEVER FINISHED', 'last launcher: closed normally, after 15 s', 'games: 1 of 3 ended badly; the last good one with version ' + V, 'codes: SWL-202, SWL-502, SWL-201', 'unusual here: on for 47 days', '', '== What happened, in your words', 'It stood still for a while and then it was gone.', '',
+        '== How the last games ended (0 is the last one)', '0: 2027-01-01 13:41:36 crashed, after 1311 s, last picture at 1310 s, zone 3030, came to: loaded graphics picture core world, code c0000005, version ' + V, '1: 2027-01-01 12:02:10 closed normally, after 3000 s, last picture at 2999 s, zone 0, came to: loaded, version ' + V, '2: 2027-01-01 12:02:10 closed normally, after 900 s, last picture at 899 s, zone 0, came to: loaded, version 0.1.0-pre.11', '',
+        '== How the last starts of the launcher ended', '0: 2027-01-01 13:41:20 closed normally, after 15 s, last picture at 15 s, our part good, 0 bad starts in a row, start %s, version %s' % (RL, V), '', '== This computer', 'system: Windows 10.0.22631', 'memory: 16384 MB, 8000 MB free; page file 20000 MB, 12000 MB free', 'scaling: 100 %', '', '== Programs', *('%s: 1000 bytes, of 2027-01-01, 0123456789abcdef' % n for n in ('SecretWorldLegendsDX11.exe', 'faultrep.dll', 'swlpad_core.dll', 'swlpad_launcher.dll')), '', "== Other DLLs in the game's folder", 'none')
     lines = lambda run, path, who: ['', '== %s %s' % (who, run)] + ['%10.3f s  %s' % (ms / 1000, t) for ms, t in B.timeline(B.read(path))]
     o['timeline.txt'] = log('Times are from the start of each program.', *lines(RL, boxl, 'launcher'), *lines(R0, box0, 'game'))
     o['logs/0.log'] = log(head(R0, 'game', '13:41:36'), '13:41:36.100 swlpad loaded in <folder>/SecretWorldLegendsDX11.exe', '13:41:36.101 Windows 10.0.22631', '13:41:38.700 Present hooked', '14:03:27.020 client reported a crash')

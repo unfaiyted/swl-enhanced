@@ -638,6 +638,8 @@ $say = @(
     'Windows [-+0-9a-fx. ]{1,20}\.[-+0-9a-fx. ]{1,20}\.[-+0-9a-fx. ]{1,20}',
     'Windows did not start the program that u',
     'Wine ',
+    '\[(?:follow|looks|perf|rumble|scenes|stage|status)\] ',
+    '\[(?:notes|sprint|watch)\] (?:chat command /|no room for |not a usable )',
     'a button of the controller was pressed: ',
     'a click on ',
     'a click talks and opens doors, and does ',
@@ -1047,7 +1049,7 @@ function Hide-Names([string]$s, [bool]$log = $false) {
 }
 
 # Of the logs only lines that our own sources write, by how they begin ($say above), and what addons of ours say. Whatever else is in them, such as chat, is counted and left out
-$ours = New-Object regex ('^(?:' + $headLine + '|\d\d:\d\d:\d\d\.\d{3} (?:\[(?:follow|looks|notes|perf|rumble|scenes|sprint|stage|status|watch)\] |' + ($say -join '|') + '))')
+$ours = New-Object regex ('^(?:' + $headLine + '|\d\d:\d\d:\d\d\.\d{3} (?:' + ($say -join '|') + '))')
 $oursUpdate = New-Object regex ('^(?:' + $headLine + '|' + ($say -join '|') + ')')
 $uiLine = New-Object regex ('^\[[^\]]{1,40}\] \[ID:\d+\] WARNING: Scaleform\.SwlPad - ((?:' + ($sayUi -join '|') + ').*)$')
 # our own note of a crash (src/crashnote.h)

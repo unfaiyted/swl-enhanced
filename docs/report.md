@@ -48,11 +48,30 @@ With the heap locked by the broken thread the list of the other threads is missi
 
 ## What is in it
 
-`report.txt` (how the last games ended, computer, programs, other DLLs in the game's folder, what Windows noted about the game in the last 14 days, the player's sentence), the logs of our mod, the notes about crashes, the cleaned `CrashLog.txt` and `RawCallstack.txt`, tables of Perf, switches and numbers of our settings, and of the client's log only what our own interface wrote about itself. At most 10 MB.
+However a report is made, it has the same files under the same names: the button and `/padreport` run `swlpad_update.exe report`, `install.ps1 -Logs` runs the same program with `collect`, and only where that is not possible, and on Linux for `get.sh ... logs`, the script collects by itself.
+
+| File | In it |
+|---|---|
+| `report.txt` | On top a summary for us: versions, how the last game and launcher ended, the last step, [codes](problems.md#codes), what is unusual here. Then the player's sentence, how each of the last starts ended, the computer (also scaling, places of the screens, "compatibility" settings, virus scanners), our files with a checksum, other DLLs, what Windows noted about the game and stopped of ours in 14 days |
+| `timeline.txt` | The steps of launcher and game in one list |
+| `logs/` | `0.log` to `5.log`, `launcher-0.log` to `launcher-5.log`, `update.log`; 0 is the last start |
+| `boxes/` | The box of each start as it is: numbers, our version, the program |
+| `crash/` | Our notes about crashes, the cleaned `CrashLog.txt` and `RawCallstack.txt` |
+| `client.txt`, `client-1.txt` ... | Of the client's log what our own windows wrote, and what it says about its connection, of the last five games |
+| `launcher.txt` | The same of Funcom's launcher: did it reach its servers? |
+| `perf/`, `settings/` | Tables of Perf, switches and numbers of our settings |
+
+**Lines of the client and of Funcom's launcher** are never copied. `src/phrases.h` has how a few of them begin, and the sentence of ours that stands in the report instead, such as "the connection broke". So no name and no address of a server comes along.
+
+**Programs inside of the game.** Overlays, recorders and virus scanners put DLLs of their own into games. `src/guests.h` has a list of those we know; only these are named, others are counted. Our log's thread looks ten seconds after the first picture and five minutes later, never the game's own threads.
+
+**Windows' record of a crash** is matched with the box by program and time. So a crash that left no note of ours is called one all the same, with the DLL it was in.
+
+At most 10 MB in all. Of a log larger than that the first MB and the last six are read.
 
 ## What never is
 
-`MiniDump.dmp` or any other memory, command lines, the environment (both hold the key of the login), names of accounts, characters, players and cabals, chat, mail, names of the computer and of its user, folders, addresses of the network, and Funcom's launcher logs. None of those files is opened, except the client's log, for our own lines.
+`MiniDump.dmp` or any other memory, command lines, the environment (both hold the key of the login), names of accounts, characters, players and cabals, chat, mail, names of the computer and of its user, folders, and addresses of the network. Of the client's log and `Patcher.log` of Funcom's launcher only the lines named above are used; the launcher's other logs are not opened.
 
 `src/sieve.h` works with a list of what may go in, not of what may not:
 
@@ -64,7 +83,11 @@ With the heap locked by the broken thread the list of the other threads is missi
 
 **What is left to the player:** their own sentence goes in as it is written, without the known names, mail addresses and folders. We cannot know the name of a friend in it. The window says that the file should be looked at first. A DLL that somebody named after themselves is in the list if we do not know the name. The model of the processor and graphics card, the version of the system and the size of memory and disk are in it on purpose.
 
+**The two scripts** (`-Logs`, `logs`) cannot use the sieve. They let a line through by how it begins; these lists, too, are made from our sources (`tools/forms.py lists`), and the tests fail if they are old.
+
 ## Reading one
+
+`tools/diagnose <zip>` first. It reads reports and also old `-Logs` zips, and prints one timeline over launcher, game and updater, the likely cause with the lines it rests on, what else was found, what is unusual on that computer, and at most three questions for the player. "nothing unusual" means that no rule fits, not that nothing is wrong. Each rule is a small function at the end of a row with its code and question, so a fault that we met once gets a rule, and a case in `test/diagnose.py`.
 
 `tools/report <zip>` prints how it ended, the crash with names, the last hitches and what is unusual. Places in the client get the nearest address that [client](client/) knows. Places in our DLLs get the name of the function from the linker's maps in `build/maps`, which `build.sh` writes. **A release need not keep its maps:** the same sources give the same DLLs, so check out its tag, run `release/package.sh <version>`, and the maps are there. The tool compares the sizes of the DLLs and says so if they are of another build.
 
@@ -80,6 +103,9 @@ The zip comes from strangers. It is read in memory, with limits; nothing is unpa
 | `test/crash.sh` | what the launcher asks about and what not, in some twenty cases; a program that really crashes: while it closes, when it has no threads any more, null pointer, in another thread, with the heap or the loader locked, six threads at once, before it begins, `abort`, ended from outside, standing still; the last five logs; a folder for reading only, a full disk |
 | `test/logcost.sh` | nobody who logs waits, also with a slow disk; no line is lost without being counted |
 | `test/report.sh` | the program given to players in a made-up game's folder full of private words; giant and damaged logs, a full disk, a folder for reading only, no desktop; then `tools/report`, also with damaged and hostile zips |
+| `test/diagnose.py` (part of `./build.sh test`) | `tools/diagnose`: the seven cases players really had, some forty others, healthy ones, old zips, damaged and hostile ones |
+| `test/diagnose.sh` | the same with the real program for the report, after starts that really went wrong |
+| `test/logs.sh [pwsh]` | `get.sh logs` and `install.ps1 -Logs` without our program: nothing private, and both the same |
 | `test/reportwindow.sh` | the window, with the controller and the mouse, and each button once |
 | `test/reportgame.sh` | `/padreport` in the real DLL, by the chat and by our typing bar |
 | `test/launcher.sh` | the question and the button in the panel |

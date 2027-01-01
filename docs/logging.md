@@ -65,9 +65,11 @@ What looks at the computer (the check of ourselves, other programs hooked in, Wi
 
 - `test/example.py` is the form: `report.txt` with `== summary` on top, `timeline.txt`, `logs/`, `crash/`, `perf/`, `settings/`, `client.txt`, and the boxes as they are in `boxes/`. In a box are numbers, our version, the number of the start and the name of the program, nothing else.
 - Done already: the sieve lets the first line through in exactly that form and no other; the report takes `logs/launcher-0.log` to `launcher-5.log`, and takes `swlpad/logs/0.log` where `swlpad.log` is gone because the mod was removed.
-- Not done: the summary, the timeline and the boxes in a real report; `tools/report` does not open boxes yet and lists them as unknown; `install.ps1 -Logs` has lists of its own and not yet the sieve.
+- Since P3 the summary, the timeline and the boxes are in every report, `tools/report` and `tools/diagnose` read them, and `-Logs` has the same files ([report.md](report.md#what-is-in-it)).
+- `tools/diagnose` works from the boxes and, where a step is not written yet, from the log lines. Who adds a step or changes one of those lines runs `test/diagnose.py`.
+- A new line of a log: `tools/forms.py lists` puts how it begins into `install.ps1` and `get.sh`. `test/formnames.py` fails if that was forgotten.
 - `tools/swlbox.py` believes nothing in a box beyond its numbers and prints only plain letters.
 
 ## Words of a player in `-Logs`
 
-`install.ps1` cannot use the sieve. The places behind which a person's own words can stand are the same, though: `tools/forms.py ps1` writes the list into it, and the tests fail if it is an old one. There only a number stays, else `<text>`. Paths: the game's folder is `<game>`, of every other one only the file's name stays. The names of the folders of the client's settings (accounts, characters) are read to take them out.
+`install.ps1` and `get.sh` cannot use the sieve. The places behind which a person's own words can stand are the same, though: `tools/forms.py lists` writes them into both, and the tests fail if it is an old one. There only a number stays, else `<text>`. Paths: the game's folder is `<game>`, of every other one only the file's name stays. The names of the folders of the client's settings (accounts, characters) are read to take them out.

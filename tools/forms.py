@@ -33,7 +33,7 @@ def begins(form): # how such a line begins, as a pattern that PowerShell and Pyt
         else: break
         at = m.end()
     return out if len(re.findall('[A-Za-z]', re.sub(re.escape(NUMBER), '', out))) >= 4 else None
-def said(): # of every line that the loader, the core, the launcher's part and the updater write to a log: how it begins. What addons say has their name in front and is let through by that
+def said(): # of every line that the loader, the core, the launcher's part and the updater write to a log: how it begins. What addons of ours in C++ say has their name in front and is let through by that. One in Lua can print words of the player, such as a note, so of those only what the core says about them
     out = set(); call = re.compile(r'(?<!\w)(?:\w+(?:->|\.|::))*(?:logf_|g_log|log|SAY|say|sayLine)\s*\(((?:[^"();]|\((?:[^"()]|"(?:[^"\\]|\\.)*")*\))*)((?:(?:L|u8)?"(?:[^"\\]|\\.)*"[^";]{0,60})+)'); lit = re.compile(r'(?:L|u8)?"((?:[^"\\]|\\.)*)"')
     for f in sorted(glob.glob('src/*.h') + glob.glob('src/*.cpp')):
         for m in call.finditer(open(f, encoding='utf-8', errors='replace').read()):
@@ -44,6 +44,8 @@ def said(): # of every line that the loader, the core, the launcher's part and t
     for f in sorted(glob.glob('src/*.h') + glob.glob('src/*.cpp')):
         if os.path.basename(f) in ('phrases.h', 'gather.h', 'report.h', 'codes.h', 'steps.h'): continue
         for t in texts(f): u = plain(t); m = u and re.match(r'[a-z][a-z ]{2,14}: ', u); b = m and m[0] in topics and begins(u); b and out.add(b)
+    each = sorted(os.path.basename(d) for d in glob.glob('addons/*') if os.path.isdir(d)); talk = [a for a in each if any(re.search(r'\b(?:log|say|SAY)\(', open(f, encoding='utf-8', errors='replace').read()) for f in glob.glob('addons/%s/*.cpp' % a) + glob.glob('addons/%s/*.h' % a))]
+    out |= {r'\[(?:%s)\] ' % '|'.join(talk), r'\[(?:%s)\] (?:chat command /|no room for |not a usable )' % '|'.join(a for a in each if a not in talk)}
     o = sorted(out); return [b for b in o if not any(b != c and b.startswith(c) for c in o)]
 def phrases(): # src/phrases.h
     s = open('src/phrases.h', encoding='utf-8').read(); return [[(a, b, c == 'true') for a, b, c in re.findall(r'\{"([^"]*)", "([^"]*)", (true|false)\}', re.search(r'Phrase %s\[\].*?\{0, 0' % n, s, re.S)[0])] for n in ('CLIENT', 'LAUNCHER')]
@@ -87,8 +89,8 @@ def main():
     words.update(w.lower() for t in re.findall(r'"([^"\\]*)"', open('ui/SwlPadBig.as', encoding='utf-8').read()) for w in re.findall('[A-Za-z]+', t)) # its lines go into swlpad.log as "big %.*s"
     for f in sorted(glob.glob('addons/*/*.ini')) + ['src/swlpad.ini']: # the names of switches and settings, and the sections
         for k in re.findall(r'^\s*\[?([A-Za-z][A-Za-z0-9]*)', open(f, encoding='utf-8', errors='replace').read(), re.M): words.add(re.sub(r'\d+$', '', k).lower())
-    words.update(w.lower() for w in re.findall(r'"([mi]_[A-Za-z]+)', open('src/launch.h', encoding='utf-8').read())) # buttons of Funcom's launcher, as it calls them
-    words = {w for w in words if 1 < len(w) <= 24} | {'a', 'i', 'x', 'y', 'z', 's', 'r', 'l', 'nanx', 'xnan', 'nanxnan'}
+    words.update({'root', 'patcher', 'm'} | {w.lower() for w in re.findall(r'"[mi]_([A-Za-z]+)', open('src/launch.h', encoding='utf-8').read())}) # buttons of Funcom's launcher, as it calls them
+    words = {w for w in words if 1 < len(w) <= 24} | {'a', 'i', 'm', 'x', 'y', 'z', 's', 'r', 'l', 'nanx', 'xnan', 'nanxnan'}
     q = lambda t: '"' + t.replace('\\', '\\\\').replace('"', '\\"').replace('??', '?""?') + '"'
     print('// made by tools/forms.py, not kept in the repository\n#pragma once\nnamespace sieve {\nstatic const char* const kForms[] = {'); print(',\n'.join(q(t) for t in sorted(forms))); print('};\nstatic const char* const kOpen[] = { // the longest first\n' + ',\n'.join(q(o) for o in sorted(OPEN, key=lambda o: (-len(o), o)))); print('};\nstatic const char* const kAddons[] = {' + ','.join(q(os.path.basename(d)) for d in sorted(glob.glob('addons/*')) if os.path.isdir(d)) + '};\nstatic const char* const kWords[] = {')
     print(',\n'.join(','.join(q(w) for w in l) for l in [sorted(words)[i:i + 12] for i in range(0, len(words), 12)])); print('};\n}')

@@ -169,7 +169,7 @@ try {
     Ok 'open, and without our strictness' (Said 'still here, Continue, $') $true
     Ok 'took the new one meanwhile' (Read-Game 'swlpad.version').Trim() '0.0.3'
     Ok 'a report, into the folder one is in' (Enter-Line (With '-Report -Quiet')) 0
-    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "== run 270101-194136-07, game, version 0.1.0-pre.12, 2027-01-01 13:41:36, UTC-06:00, Windows 10.0.22631, up 47.2 days`r`n12:00:00.000 swlpad loaded in X`r`n12:00:00.100 [perf] mark Kiesweg seven`r`n12:00:00.200 config: ignoring Kiesweg`r`n12:00:00.300 addon looks: title=Kiesweg`r`n12:00:00.400 config loaded: from D:\Kiesweg 7\other place\swlpad.ini`r`n12:00:00.500 [perf] mark 12`r`n== run Kiesweg`r`n12:00:01.000 [chat] Somebody: private words`r`n12:00:02.000 login: for name=Somebody`r`n")
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "== run 270101-194136-07, game, version 0.1.0-pre.12, 2027-01-01 13:41:36, UTC-06:00, Windows 10.0.22631, up 47.2 days`r`n12:00:00.000 swlpad loaded in X`r`n12:00:00.100 [perf] mark Kiesweg seven`r`n12:00:00.200 config: ignoring Kiesweg`r`n12:00:00.300 addon looks: title=Kiesweg`r`n12:00:00.400 swlpad loaded in D:\Kiesweg 7\other place\swlpad.ini`r`n12:00:00.500 [perf] mark 12`r`n== run Kiesweg`r`n12:00:01.000 [chat] Somebody: private words`r`n12:00:02.000 login: for name=Somebody`r`n")
     [IO.File]::WriteAllText((Join-Path $game 'swlpad_launcher.log'), "12:00:00.000 ready`r`n12:00:00.100 the launcher's window is there`r`n")
     [void][IO.Directory]::CreateDirectory((Join-Path $game 'swlpad/logs')); [void][IO.Directory]::CreateDirectory((Join-Path $game 'Data/Gui/Custom/Kiesweg')); [IO.File]::WriteAllText((Join-Path $game 'Data/Gui/Custom/Kiesweg/Kiesweg.swf'), 'x')
     [IO.File]::WriteAllText((Join-Path $game 'swlpad/logs/launcher-1.log'), "== run 270101-194136-07, launcher, version 0.1.0-pre.12, 2027-01-01 13:41:36, UTC-06:00, Windows 10.0.22631, up 47.2 days`r`n12:00:00.000 the launcher is as expected`r`n")
@@ -189,7 +189,7 @@ try {
         Ok 'what is about the program is in it' ($all -match 'swlpad loaded in X' -and $all -match 'launcher: the list of the game''s files is there' -and $all -notmatch 'fine') 'True'
         Ok 'what our windows say in the log of the game is in it, too' ($all -match 'ui: started, potion icon true') 'True'
         Ok 'nor what a player has written, nor folders' ($all -match 'Kiesweg') 'False'
-        Ok 'but that there was something, and a number' ($all -match '\[perf\] mark <text>' -and $all -match '\[perf\] mark 12' -and $all -match 'from <folder>/swlpad\.ini') 'True'
+        Ok 'but that there was something, and a number' ($all -match '\[perf\] mark <text>' -and $all -match '\[perf\] mark 12' -and $all -match 'loaded in <folder>/swlpad\.ini') 'True'
         Ok 'the first line of our log' ($all -match '(?m)^\W?== run 270101-194136-07, game, .+up 47\.2 days') 'True'
         Ok 'the start of the launcher before' ([IO.File]::ReadAllText((Join-Path $in 'logs/launcher-1.log')) -match 'launcher, version .+\s+12:00:00\.000 the launcher is as expected') 'True'
         Ok 'chat, names and accounts are not' ($all -match 'private words|Somebody') 'False'

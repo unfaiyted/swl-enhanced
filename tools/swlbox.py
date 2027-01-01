@@ -64,7 +64,7 @@ def show(b):
     if not b['whole']: o.append('no steps: of 0.1.0-pre.11 or older')
     return o + ['%9.3f s  %s' % (ms / 1000, t) for ms, t in timeline(b)]
 def make(run='270101-120000-07', who=0, exe='SecretWorldLegendsDX11.exe', version='0.1.0-pre.12', started=0, track=(), found=(), part=0, bad=0, count=None, sure=(), **more):  # a box for tests; track: (ms, name or number, flags, value); sure: the same with its number before it
-    f = dict.fromkeys(OLDS + NEWS, 0); f.update(size=WHOLE, pid=4242, started=started, boot=max(0, started - 36000000000), exe=exe.encode(), version=version.encode(), who=who, run=run.encode(), steps=2); f.update(more)
+    f = dict.fromkeys(OLDS + NEWS, 0); f.update(size=WHOLE, pid=4242, started=started, boot=max(0, started - 36000000000), loop=more.get('picture', 0), exe=exe.encode(), version=version.encode(), who=who, run=run.encode(), steps=2); f.update(more)
     slots = [b'\0' * STEP.size] * (FIRST + RING)
     for i, (ms, code, flags, value) in enumerate(track): slots[i if i < FIRST else FIRST + (i - FIRST) % RING] = STEP.pack(ms, (NUMBER[code] if isinstance(code, str) else code) | flags, i & 0xFFFF, value)
     return OLD.pack(b'SWLBOX1\0', *(f[k] for k in OLDS)) + NEW.pack(*(f[k] for k in NEWS), *(list(found) + [0] * 16)[:16], 0, 0, part, bad, len(track) if count is None else count) + b''.join(slots) + struct.pack('<I', len(sure)) + b''.join(STEP.pack(ms, NUMBER[c] | f, i, v) for i, ms, c, f, v in sure).ljust(LAST * STEP.size + 4, b'\0')
