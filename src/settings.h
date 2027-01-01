@@ -82,11 +82,11 @@ inline bool parsePress(const char* s, Bind* b) {
 }
 // "act <n> <key>": a click on the hotbar or its pages: once what a button with that key would do. The same keys as in swlpad.ini.
 inline bool parseAct(const char* s, Bind* b) { char v[40]; if (!(s = uiCommand(s, "act"))) return false; snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && b->vk && b->vk != NONE && !b->alt; }
-// "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result.
-enum { LIGHT = 0x100, SCREENS = 35, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
+// "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result. "<number>++": L1 and R1 too, to turn pages; PAGES is added as well.
+enum { LIGHT = 0x100, PAGES = 0x200, SCREENS = 35, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
-    int light = *s == '+' ? s++, LIGHT : 0; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS && !(n == SMALL && light) ? n + light : 0;
+    int light = *s == '+' ? s++, LIGHT : 0; if (light && *s == '+') s++, light |= PAGES; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS && !(n == SMALL && light) ? n + light : 0;
 }
 // "follow <n> now": the small UI has put the game's /follow into its chat input, after the player chose "Follow" or typed /padfollow; one tap of Enter sends it. The only key pressed with the game's own controls, and only while the addon follow runs.
 inline bool parseFollow(const char* s) { s = uiCommand(s, "follow"); return s && !strncmp(s, "now", 3) && (!s[3] || s[3] == '\r'); }
@@ -171,7 +171,7 @@ struct Menu {
     // "now <n> <opening> <screen>": the UI went to another screen by itself, from the menu to one of its windows or because the game asked something. LIGHT is added for one beside the game.
     void moved(unsigned which, unsigned v) {
         int to = v & 0xFF; if (!which || which != opening() || v >= 2 * LIGHT || to < 1 || to > SCREENS) return; if (to == MAP) { if (open != MAP) takeMap(); return; }
-        open = to; rep = 0; still = true; newsAt = seen; if (v & LIGHT) { forget(); light = true; owned = prev; }
+        open = to; rep = 0; still = true; newsAt = seen; pages = false; if (v & LIGHT) { forget(); light = true; owned = prev; }
     }
     bool still = false; uint32_t newsAt = 0; // still: the left stick was held when the screen came and chooses nothing until it is let go. newsAt: the last press that may have opened a step
     static bool asks(int n) { return n == 10 || n == 21 || n == 24 || n == 28; } // screens over a window of the game that Enter could answer: chat lines wait for those, see waits() in SwlPadLog.as
@@ -193,7 +193,7 @@ struct Menu {
     void feel(int what) { if (what > felt) felt = what; }
     static int kind(int b) { return b < 4 || b == LB || b == RB || b == LT || b == RT ? 2 : b == 13 ? 4 : 3; } // FEEL_MOVE, FEEL_BACK, FEEL_PRESS
     void push(int b) { for (int i = 0; i < 7; i++) last[i] = last[i + 1]; last[7] = (unsigned char)b; count++; }
-    void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = still = true; newsAt = 0; walked = false; rest(); }
+    void show(uint32_t down, int which = 1) { opens(); light = which & LIGHT; pages = light && which & PAGES; open = which & 0xFF; prev = down; rep = 0; waitRelease = false; l1Used = fresh = still = true; newsAt = 0; walked = false; rest(); }
     void hide(const char* reason = "") { forget(); why = reason; open = 0; walked = false; waitRelease = !light; light = false; rest(); } // closing buttons must not leak into the game
     // The Escape key of the keyboard closes all of ours at once, however deep, as Circle does it from the first page. The UI hears of it as a press, for what lies under a question. The on-screen keyboard is typing: only that is left, and the UI goes back to where it came from.
     enum { ESCAPE = 99, WRITING = 14 }; bool beside = false; // beside: the map is open without the pad
@@ -203,9 +203,10 @@ struct Menu {
     // Returns the buttons left for the game. One that began here stays here until it is let go, so nothing leaks when the screen closes.
     // The menu for a person takes less: Triangle still jumps, and Cross is the menu's only after the D-pad has chosen something in it. So a Cross meant for a door or for loot never answers it.
     // Whoever walks on for a while after choosing does not mean the menu any more, and whoever uses the hotbar has something else to do: both close it, here, so that no Cross in between can count.
-    enum { WALKED = 4000, STRIDE = 1000 }; bool light = false, picked = false; uint32_t owned = 0, pickedAt = 0, stoodAt = 0; // picked: the D-pad was used in this opening, pickedAt: when last. stoodAt: when the left stick was at rest last
+    // With pages L1 and R1 belong to the screen as well. The UI asks for them only outside a fight, and gives them back when one begins: R1 is the dodge.
+    enum { WALKED = 4000, STRIDE = 1000 }; bool light = false, pages = false, picked = false; uint32_t owned = 0, pickedAt = 0, stoodAt = 0; // picked: the D-pad was used in this opening, pickedAt: when last. stoodAt: when the left stick was at rest last
     uint32_t share(uint32_t down, uint32_t now) {
-        static const uint32_t OWN = 0xF | 1u << 12 | 1u << 13 | 1u << 15, OTHER = 1u << 4 | 1u << 5 | 1u << LB | 1u << 11 | 1u << LT | 1u << RT, SLOTS = 0xF | 0xFu << 12;
+        const uint32_t turn = pages ? 1u << LB | 1u << RB : 0, OWN = 0xF | 1u << 12 | 1u << 13 | 1u << 15 | turn, OTHER = (1u << 4 | 1u << 5 | 1u << LB | 1u << 11 | 1u << LT | 1u << RT) & ~turn, SLOTS = 0xF | 0xFu << 12;
         owned &= down; if (!light) return down & ~owned; const bool person = open == PERSON; const uint32_t news = down & ~prev & ~owned; prev = down;
         if (person) {
             const char* end = asked && now - askedAt >= ANSWER ? ", the UI did not answer Circle" : down & (1u << LT | 1u << RT) && news & SLOTS ? ", the hotbar was used" : picked && now - pickedAt >= WALKED && now - stoodAt >= STRIDE ? ", walked on" : 0; if (end) { hide(end); return down & ~owned; }

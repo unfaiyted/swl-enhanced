@@ -64,7 +64,7 @@ class SwlPadQuests {
     }
     function away():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); } // makes room for a window of the game
     var resume:Object; // where to go on once the picture is closed
-    function watch(m:Object):Void { var e:Object = list.current(); resume = {tab:tab, id:e.id, region:region}; host.screens[28].from(4); away(); QuestsBase.ShowMedia(m.type, m.id); }
+    function watch(m:Object):Void { var e:Object = list.current(); resume = {tab:tab, id:e.id, region:region}; host.screens[28].from(4); SwlPadMedia.asked = {q:e.q.quest, last:seen(e.q), at:getTimer()}; away(); QuestsBase.ShowMedia(m.type, m.id); }
     function map(q:Object):Void { SwlPadMapWin.quest(q.quest.m_ID); } // our large map, or the game's if that is of no use
     function reportPress(b:Number, e:Object):Void {
         if (b == 7 && SwlPadQuestData.waiting() > 0) { host.showScreen(0); SwlPadCfg.tap("CTRL+R"); return; }

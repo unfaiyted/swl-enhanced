@@ -33,13 +33,19 @@ The client loads these with names we do not know, so `find` goes through `_root`
 | keypad | `KeypadNumberToKeypadButton`, `m_Skin`, `m_NumDisplay` | the keys' `onPress` / `onRelease`, `onBackspaceButton...`, `onEnterButton...`, `CloseButtonHandler` |
 | computer | `m_ComputerInterfaceWindow.m_UserInputField`, `m_TextArea` | `ComputerPuzzleIF.AcceptPlayerInput`, `SlotButtonSelected` (pages), `CloseComputerPuzzle` |
 | text adventure | `m_Window.m_Content.m_DisplayText`, `m_CurrentRoom` | `SubmitInput`, `GoToRoom`, `CloseWindowHandler` |
-| pictures and films | `m_Window.m_EscToClose` | `CloseWindowHandler`, `m_VideoPlayer.PausePlayVideo` |
+| pictures and films | `m_Window.m_EscToClose` | `CloseWindowHandler`, `m_VideoPlayer.PausePlayVideo`, for paging `SetImage` and `SetText` of its content |
 
 - Six keypad pictures: `vault`, `metal`, `staffofmoses`, `egyptian`, `zombie`, `phone`. The staff has no delete key; the Egyptian one keeps 0, 8, 9 and delete as empty clips outside the picture, so clips without a size are skipped. The game's own delete and enter functions work in all of them. On the phone delete clears everything.
 - We never name the marked key: on the Egyptian picture that would tell which sign is which number.
 - `ComputerPuzzleIF.GetQuestions` holds the accepted commands, some marked `{hide}`. We do not read it. Every word on the screen can be chosen, whatever it is.
 - `getCharBoundaries` and `getLineIndexOfChar` are extensions of Scaleform. With them a word gets a frame and up / down follow the drawn lines; without them it is only coloured and underlined, and lines are paragraphs.
-- The media window has no next or previous. It shrinks pictures and text to fit, so scrolling is only for one that is still higher than the screen. `FullscreenVideoPlayer` only plays the films at the start of the game; Circle sends Esc there already.
+- **Several pictures of one mission** (`SwlPadMedia`). The media window gets one picture each time it opens and has no next or previous. Nothing in the client's interface names all pictures of a mission: the journal has one picture, recording or film at most per step (`m_MediaRDBID`), and what is used in the world opens the window with one picture from the client itself. So the pages are:
+  - the pictures the journal names, up to the step you are at, of the mission that names the one shown, or of the mission whose page asked for it;
+  - and those the player has seen since the UI started. If no mission names the picture, it counts for the mission the player follows (`ActiveQuestID`). Without one it stands alone.
+  - So "Picture 2 of 5" counts the ones known so far, and the first look at a thing in the world has no pages yet.
+  - Another picture goes into the same window with the content's own `SetImage`, the words beside it with `SetText`. `m_RdbId` stays, so closing tells the game the same number as ever.
+  - L1 and R1 come with `screen <n> 28++` (`PAGES` in `settings.h`), only with more than one picture and outside a fight, as R1 is the dodge. The D-pad turns pages in a fight too. The mouse uses the picture of the D-pad in our line.
+- The media window shrinks pictures and text to fit, so scrolling is only for one that is still higher than the screen. `FullscreenVideoPlayer` only plays the films at the start of the game; Circle sends Esc there already.
 - The windows close themselves when aiming begins, so we go back to aiming only after they are gone, and only if the player was aiming before.
 - The keyboard for a computer goes where there is room beside the window (`beside`): the depth the client gives these windows is not known, and one above ours would cover it.
 - MTASC reads `typeof(x) == "y" ? a : b` as `typeof(...)` of all of it; the comparison needs brackets.

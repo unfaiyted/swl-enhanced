@@ -2,6 +2,7 @@
 
 ## Not released
 
+- **Back and on between the pictures of a mission.** When a picture of a mission is open and you know more than one, L1 / R1, left / right on the D-pad or a click turn to the others, and the line below says which one it is, such as "Picture 2 of 5". The game never says how many a mission has. So these are the ones its journal names and those you have looked at since you started the game. In a fight L1 and R1 stay with the game. Not tried in the game yet
 
 ## 0.1.0-pre.10, 2026-12-31
 

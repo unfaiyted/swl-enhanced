@@ -98,7 +98,7 @@ class SwlPadCfg {
     static function whisper(who:String):Void { type("/" + _global.com.Utils.LDBFormat.LDBGetText("ChatCommands", "TellCommand_Name") + " " + who + " "); }
     static function type(s:String):Void { tap("NONE"); seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "type " + seq + " " + s); } // opens our typing bar
     static function ask(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n); }
-    static function askLight(n:Number):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n + "+"); } // D-pad, Cross, Circle and Triangle only: the player goes on moving and fighting
+    static function askLight(n:Number, pages:Boolean):Void { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "screen " + seq + " " + n + (pages ? "++" : "+")); } // D-pad, Cross, Circle and Triangle only: the player goes on moving and fighting. pages: L1 and R1 too
     static function load(x:XML):Boolean {
         var r:XMLNode = x.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling;
         if (r == null) return false;
