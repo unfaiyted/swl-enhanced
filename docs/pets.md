@@ -25,7 +25,7 @@ Its six levels are feats, named by the game tweaks `SprintTier1Feat` to `SprintT
 
 The addon `sprint`, off by default. `ui/SwlPadSprint.as` does it in both UIs; `addons/sprint` is only its line, switch and setting in the addons window. Written from the sources above, not tried in the game yet.
 
-- **When it starts:** outside a fight, once you have run (2 m/s or more) for `After` seconds, 2 by default. It calls `SummonMountFromTag()`, so it is the sprint or mount you have chosen, as with the game's button. That call switches on and off, so the six buffs are read right before.
+- **When it starts:** outside a fight, once you have run (2 m/s or more) for `After` seconds: 2 by default, 0.3 to 10 in steps of a tenth. Its place is looked at about ten times a second, so that is as fine as it gets. It calls `SummonMountFromTag()`, so it is the sprint or mount you have chosen, as with the game's button. That call switches on and off, so the six buffs are read right before.
 - **When not:** in a fight and 5 s after it; during a cast and 1 s after it; while you talk, trade, or use a shop, the bank or the auction house; while one of our windows has the controller; while you follow somebody; and when `PetsSprints_Allowed` is false.
 - **You ended the sprint yourself:** it leaves it alone until you stand still or switch the addon on with its slot. It sees only that the buff is gone without a fight, a cast or a new place, so an end by the game for another reason counts as yours.
 - **The server:** asked once, then 4 s for the answer. Each refusal makes the next pause longer: 10 s, 30 s, 1, 2, 5 minutes. A sprint that works sets that back. Standing still does not.

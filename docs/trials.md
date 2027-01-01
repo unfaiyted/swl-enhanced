@@ -169,7 +169,7 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 
 What it is: [pets.md](pets.md#sprint-by-itself). Somewhere quiet, with a weak enemy near; for the last point a friend in your group. `swlpad.log` has a line beginning with `sprint:` for everything it does.
 
-1. Addons, "Sprint" on. Run: does the sprint start after about 2 seconds, and only once? Does it stay on?
+1. Addons, "Sprint" on. Run: does the sprint start after about 2 seconds, and only once? Does it stay on? Then lower "Starts after running for" step by step, to 0.5 or less: which value feels right, without a few steps starting it? That one becomes the default.
 2. End it with your own key while you run: does it stay off? Stand still, run again: does it come back?
 3. Fight while sprinting. Is it quiet in the fight, and back about 5 seconds after it while you run?
 4. Use an ability that takes time to cast outside a fight, talk to somebody, go through a loading screen, ride a lift. Does it start at a wrong moment?

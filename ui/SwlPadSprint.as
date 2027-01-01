@@ -4,7 +4,7 @@
 import com.GameInterface.SpellBase; import com.GameInterface.DistributedValue; import com.GameInterface.Game.Character;
 class SwlPadSprint {
     static var BUFFS:Array = [7481588, 7758936, 7758937, 7758938, 9114480, 9115262]; // one for each speed, the same for every mount; the mounts window has the same list
-    static var EVERY:Number = 200; static var GAP:Number = 2500; static var ANSWER:Number = 4000; static var QUIET:Number = 5000; static var PAUSES:Array = [10, 30, 60, 120, 300]; // ms between two looks; a longer one is a scene or a loading screen; for the server; after a fight; seconds after the first refusal, the second and so on
+    static var EVERY:Number = 90; static var GAP:Number = 2500; static var ANSWER:Number = 4000; static var QUIET:Number = 5000; static var PAUSES:Array = [10, 30, 60, 120, 300]; // ms between two looks; a longer one is a scene or a loading screen; for the server; after a fight; seconds after the first refusal, the second and so on
     static var SHOPS:Array = ["bank_window", "tradepost_window"];
     static var STANDS:Number = .5; static var RUNS:Number = 2; static var JUMP:Number = 40; // metres a second: below it you stand, from it on you run, and what no legs and no mount can do
     var at:Number; var x:Number; var z:Number; var zone:Number; var ran:Number; var stood:Number; var was:Boolean; var asked:Number; var fails:Number; var wait:Number; var off:Boolean; var lost:Number; var fought:Number; var casts:Boolean; var castAt:Number; var who:Object; // ran: since when you run; was: you sprinted at the last look; asked: when, 0 no answer is awaited; off: ended by hand; lost: when
@@ -36,7 +36,7 @@ class SwlPadSprint {
         if (c.IsInCombat() == true) { if (n - lost < 3000) off = false; /* the fight has ended it */ fought = n; asked = 0; ran = undefined; was = now; return; }
         if (was && !now) { asked = 0; if (!casts && n - castAt > 1500) { off = true; lost = n; say("ended, not by us, so it rests until you stand still"); } } was = now;
         if (asked > 0) { if (now) { asked = fails = 0; say("on"); } else if (n - asked > ANSWER) { asked = 0; var s:Number = PAUSES[Math.min(fails, PAUSES.length - 1)]; wait = n + s * 1000; fails++; say("refused " + fails + " times, the next try in " + s + " s at the earliest"); } }
-        if (v < STANDS) { if (++stood > 1) { ran = undefined; off = false; } return; } stood = 0; if (led || v < RUNS) { ran = undefined; return; } if (ran == undefined) ran = n;
+        if (v < STANDS) { if (stood == 0) stood = n; else if (n - stood >= 200) { ran = undefined; off = false; } return; } stood = 0; if (led || v < RUNS) { ran = undefined; return; } if (ran == undefined) ran = n;
         if (now || off || asked > 0 || busy || casts || n - castAt < 1000 || n - fought < QUIET || n < wait || n - ran < after * 1000 || talks()) return; if (DistributedValue.GetDValue("PetsSprints_Allowed", true) == false) return;
         asked = n; say("asked the game, after " + Math.round((n - ran) / 100) / 10 + " s"); var S:Object = SpellBase; S.SummonMountFromTag(); // without a number: what the game's sprint button does, with the sprint or mount chosen there
     }
