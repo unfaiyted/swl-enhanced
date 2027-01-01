@@ -1,0 +1,2 @@
+-- Reminder. The work is done by our interface (ui/SwlPadRemind.as), which sees your effects, agents and currencies.
+-- This file is here so that it is an addon like the others: a line in the list, a switch, a page with settings. It draws nothing and costs nothing.

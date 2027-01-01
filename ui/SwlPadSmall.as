@@ -73,7 +73,8 @@ class SwlPadSmall {
         if (values["Addons.sprint"] == undefined) { print("The addon Sprint is not installed."); return; } w = w.toLowerCase(); if (w != "" && w != "on" && w != "off") { print("/padsprint switches it on or off; also /padsprint on and /padsprint off"); return; }
         var v:Boolean = w == "" ? !sprinting() : w == "on"; if (v != sprinting()) change("Addons.sprint", v ? "1" : "0"); sprints(v);
     }
-    function sprintLook():Void { if (!sprinting()) { if (sprint != undefined) { sprint.rest(); sprint = undefined; } return; } if (sprint == undefined) sprint = new SwlPadSprint(); sprint.look(num("Addon.sprint.After", 2), false, trail.going); }
+    function remind():Void { SwlPadRemind.look(num("Addon.remind.Effects", 1) != 0 ? num("Addon.remind.Minutes", 2) : 0, num("Addon.remind.Agents", 1) != 0, num("Addon.remind.Money", 1) != 0, num("Addon.remind.Day", 1) != 0); } // see SwlPadRemind
+    function sprintLook():Void { if (values["Addons.remind"] > 0) remind(); if (!sprinting()) { if (sprint != undefined) { sprint.rest(); sprint = undefined; } return; } if (sprint == undefined) sprint = new SwlPadSprint(); sprint.look(num("Addon.sprint.After", 2), false, trail.going); }
     // Moving things on the screen: a clip of its own (SwlPadMove), only there while somebody does it. late: when it should have come; from: where to go back to with "Done", "" for nowhere
     function moving(from:String):Void {
         if (move != undefined) { move.shut(); return; } if (hidden) return; if (DistributedValue.GetDValue("SwlPadMove") == undefined) { print("Moving things on the screen: restart the game once, as it is new."); return; }
@@ -140,7 +141,7 @@ class SwlPadSmall {
     }
 
     // ---- what addons want to know, as in SwlPadData ----
-    function wanted():Boolean { for (var i:Number = 0; i < addons.length; i++) { var k:String = addons[i].key; if (addons[i].main && k != "Addons.stage" && k != "Addons.rumble" && k != "Addons.sprint" && num(k, 0) != 0) return true; } return false; }
+    function wanted():Boolean { for (var i:Number = 0; i < addons.length; i++) { var k:String = addons[i].key; if (addons[i].main && k != "Addons.stage" && k != "Addons.rumble" && k != "Addons.sprint" && k != "Addons.remind" && num(k, 0) != 0) return true; } return false; }
     function data(k:String, v:Object):Void { var s:String = v == undefined || (typeof v == "number" && isNaN(Number(v))) ? "" : String(v).split("\n").join(" ").substr(0, 100); if (last[k] === s) return; last[k] = s; send("data", k + "=" + s); }
     function person(p:String, c:Character):Void { var S:Object = _global.Enums.Stat; var any:Boolean = c != undefined; data(p + "name", any ? c.GetName() : ""); data(p + "level", any ? c.GetStat(S.e_Level, 2) : ""); data(p + "health", any ? Math.round(c.GetStat(S.e_Health, 2)) : ""); data(p + "healthmax", any ? Math.round(c.GetStat(S.e_Life, 2)) : ""); }
     var place:Number; var zone:String; var asked:Number; var from:Number; var mission:String; var due:Number; // names that were asked for, and when

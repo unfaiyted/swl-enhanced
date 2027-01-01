@@ -204,3 +204,7 @@ Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere els
 ## Currencies and group search in the main menu
 
 Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?
+
+## Reminder
+
+Switch the addon Reminder on. Use something that lasts longer than ten minutes: does the line come two minutes before its end, once, with the right name? Send an agent on a short mission: does a line come when he is back, and is the line of the game itself not enough? Somewhere between 06:30 and 07:00 UTC: does the line about the day come, and do the challenges really start over at 07:00?

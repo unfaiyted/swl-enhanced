@@ -195,6 +195,19 @@ The server decides damage, cooldowns and loot, so addons change how the game loo
 
 `addons/follow` watches over the game's own `/follow`: see [follow.md](follow.md). The core knows it by its name: while it says `[follow] 1`, Circle only ends it.
 
+## Reminder
+
+`addons/remind` says things you would like to know in time, in one quiet line where the game shows its own notices. It only tells: it casts, buys and collects nothing. Off at first, and like Sprint a script that does nothing, because our UI does the work (`ui/SwlPadRemind.as`), with the controller and with mouse and keyboard.
+
+| Switch | It says | When |
+| --- | --- | --- |
+| Effects | "... ends in 2 minutes" | An effect you gave yourself that lasts 10 minutes or longer. `Minutes`: how early, 1 to 9 |
+| Agents | "An agent is back from a mission" | Once for each mission |
+| Money | "...: nearly as much as you can keep" | From 90 % of the limit, and again only after you were below 80 % |
+| Day | "Daily challenges and login rewards start over in ..." | Once, in the last half hour before 07:00 UTC |
+
+Never in a fight, while you are dead, or while a window of ours is open: then it waits. It looks every 2.5 seconds at one of the four in turn, so at each every ten seconds, and not at all while the addon is off. What it has said is kept until you leave the game. Keys for dungeons are left out on purpose. Whether the game still tells its limits for currencies only the game can show ([trials.md](trials.md)); without them `Money` says nothing.
+
 ## Looks
 
 `addons/looks` is for things that look wrong though the game counts them right. **Enemies that you kill fall over when your blow lands**, not as soon as the server says they are dead. The game already waits like this with the damage numbers. Only the start of the fall waits, up to `Longest` (600 ms, at most 700); health, target, collision, loot and experience are as quick as ever, and nothing is sent. Players, bosses, finishing moves, and what others or lasting effects kill fall as before, with two small exceptions that [client/deaths.md](client/deaths.md) names, as it does everything else about it.
