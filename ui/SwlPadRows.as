@@ -18,12 +18,12 @@ class SwlPadRows {
         return {mc:l, hot:hot, head:head, star:star, art:art, icon:undefined, path:"", arrows:arrows, slider:s, fill:fill, tick:tick, knob:knob, sw:w, lit:lit, dot:dot, key:new SwlPadHint(l, "k", 24, 4, 250, 14, "left", false, SwlPadArt.TEXT), name:SwlPadArt.text(l, "n", 22, 3, 390, 14, "left", false, SwlPadArt.TEXT), title:words_, val:SwlPadArt.text(l, "v", 0, 3, 10, 14, "right", false, SwlPadArt.COIN)};
     }
     function show(a:Array, at:Number):Void { L = a; row = at < a.length ? at : 0; if (L[row].head != undefined) row++; top = 0; calm(); }
-    function calm():Void { said = ""; undo = undefined; } // no question, no answer
+    function calm():Void { said = ""; undo = undefined; before = undefined; leaving = 0; } // no question, no answer: what is no longer on the screen is no longer armed
 
     // ---- buttons ----
-    function deep():Boolean { return undo.all === false; }
+    function deep():Boolean { return undo.all === false || (leaving > 0 && before == undefined); } // a question: Circle leaves it, not the window
     function press(b:Number):Boolean { // false: not one of ours
-        var M:Object = SwlPadMenu; var t:Number = getTimer(); many = b == was && t - wasAt < 170 ? many + 1 : 0; was = b; wasAt = t; if (b != M.CROSS || t - leaving > 15000) leaving = 0; if (b != M.TRIANGLE) undo = undefined; said = "";
+        var M:Object = SwlPadMenu; var t:Number = getTimer(); many = b == was && t - wasAt < 170 ? many + 1 : 0; was = b; wasAt = t; if (b != M.CROSS || t - leaving > 15000) { leaving = 0; before = undefined; } if (b != M.TRIANGLE) undo = undefined; said = "";
         if (!L.length) return false; if (b == M.UP || b == M.DOWN) step(b == M.UP ? -1 : 1); else if (b == M.L2 || b == M.R2) page(b == M.L2 ? -1 : 1); else if (b == M.TRIANGLE) standard(); else if (b == M.LEFT || b == M.RIGHT || b == M.CROSS) adjust(L[row], b); else return false; return true;
     }
     function step(d:Number):Void { var n:Number = L.length; for (var i:Number = 0; i < n; i++) { row = (row + d + n) % n; if (L[row].head == undefined) return; } }
@@ -41,7 +41,7 @@ class SwlPadRows {
     static function changed(e:Object):Boolean { if (e.r == undefined || SwlPadCfg.values[e.key] == undefined) return false; var d:String = SwlPadMenuRows.def(e.r); return e.r[2] == "k" ? SwlPadCfg.str(e.key).toUpperCase() != d.toUpperCase() : Math.abs(SwlPadCfg.num(e.key) - Number(d)) > .001; }
     function set(e:Object, v:String):Void { SwlPadCfg.change(e.key, v); }
     var whom:Number; function follow(e:Object):Void { // a link: another window, or something that is done here
-        var n:Number = e.link; if (n > 0) { host.showScreen(n); return; } if (n != whom) { leaving = 0; whom = n; } // a click with the mouse on another line is no answer
+        var n:Number = e.link; if (n > 0) { host.showScreen(n); return; } if (n != whom) { leaving = 0; before = undefined; whom = n; } // a click with the mouse on another line is no answer
         if (n == SwlPadMode.HERE) { said = "You play this way now."; SwlPadSound.play("done"); }
         else if (SwlPadMode.picks(n)) { if (leaving > 0 && getTimer() - leaving > 350) SwlPadMode.pick(host, n); else { leaving = getTimer(); said = SwlPadMode.ASK; SwlPadSound.play("ask"); } }
         else if (n == -2) { host.tip.again(); said = SwlPadCfg.num("Settings.Tips") != 0 ? "All tips will be shown again." : "They will be shown again once \"Show button tips\" is on."; SwlPadSound.play("done"); }

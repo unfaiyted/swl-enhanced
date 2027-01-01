@@ -42,7 +42,7 @@ The game's texts are only hidden (`_visible`), never changed; the pictures lie i
 
 ## Windows (`SwlPadWorld`, screen 28)
 
-The client loads these with names we do not know, so `find` goes through `_root` and looks at what a clip is made of. One that looks similar but lacks something we need is left alone, with a line in the log.
+The names of two of them are known from the program since 2027-01-01: it opens `Keypad.swf` (0xD1E517) and `ComputerPuzzle.swf` (0x10059EF) with the function that names every window after its file (see [hud.md](hud.md)), so they are `keypad` and `computerpuzzle`, each also with a number behind it. `SwlPadDeskGame.MORE` and `SwlPadTheirs.NAMES` look for exactly these beginnings. Here the names are not needed: `find` goes through `_root` and looks at what a clip is made of. One that looks similar but lacks something we need is left alone, with a line in the log.
 
 | Window | Known by | What we call |
 |---|---|---|

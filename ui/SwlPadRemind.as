@@ -12,7 +12,7 @@ class SwlPadRemind {
     static function plain(s:String):String { if (s == undefined) return ""; var a:Number; while ((a = s.indexOf("<")) >= 0) { var b:Number = s.indexOf(">", a); if (b < 0) return s.substring(0, a); s = s.substring(0, a) + s.substr(b + 1); } return s; }
     static function in_(s:Number):String { var m:Number = Math.ceil(s / 60); return m < 2 ? "in a minute" : "in " + m + " minutes"; }
     static function look(minutes:Number, agents:Boolean, money:Boolean, day:Boolean):Void { // minutes: before an effect ends, 0: not wanted
-        var n:Number = getTimer(); if (n - at < EVERY) return; at = n; var c:Object = Character.GetClientCharacter(); if (c == undefined || c.IsInCombat() == true || c.IsDead() == true) return; turn = (turn + 1) % 4;
+        var n:Number = getTimer(); if (n - at < EVERY) return; at = n; var c:Object = Character.GetClientCharacter(); if (c == undefined || !(c.GetStat(_global.Enums.Stat.e_Level, 2) > 0) || c.IsInCombat() == true || c.IsDead() == true) return; /* without a level: the choice of characters, or still on the way in, where the lists are empty */ turn = (turn + 1) % 4;
         if (turn == 0) { if (minutes > 0) effects(c, minutes * 60); } else if (turn == 1) { if (agents) missions(); } else if (turn == 2) { if (money) purse(c); } else if (day) night();
     }
     static function effects(c:Object, before:Number):Void {
@@ -25,7 +25,7 @@ class SwlPadRemind {
         }
     }
     static function missions():Void {
-        var m:Object = memory(); var A:Object = _global.com.GameInterface.AgentSystem; var a:Array = A.GetActiveMissions(); var s:String = ""; var n:Number = 0;
+        var m:Object = memory(); var A:Object = _global.com.GameInterface.AgentSystem; var a:Array = A.GetActiveMissions(); var s:String = ""; var n:Number = 0; if (!(a.length > 0)) return; /* nobody is out, or the list is not there yet after a teleport: then what was said stays said */
         for (var i:Number = 0; i < a.length; i++) { var id:Number = a[i].m_MissionId; if (!(id > 0) || A.IsMissionComplete(id) != true) continue; s += "," + id + ","; if (m.agents.indexOf("," + id + ",") < 0) n++; }
         if (s != m.agents) m.agents = s; if (n > 0) tell(n == 1 ? "An agent is back from a mission" : n + " agents are back from their missions");
     }

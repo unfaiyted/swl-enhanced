@@ -90,7 +90,7 @@ class SwlPadSmallPage {
         else if (b == P.UP || b == P.DOWN || over < 0) { var d:Number = b == P.UP ? -1 : 1; var i:Number = over < 0 ? (d < 0 ? L.length : -1) : top + over; do { i += d; } while (L[i].head != undefined); if (i >= 0 && i < L.length) { said = sure = ""; if (i < top) top = i; if (i >= top + ROWS) top = i - ROWS + 1; over = i - top; } }
         else { var e:Object = L[top + over]; if (b == P.CROSS) turn(over, e.open != undefined ? 9 : 0); else if (b == P.LEFT || b == P.RIGHT) { var to:Number = b == P.RIGHT ? 1 : -1; if (e.kind == "n" || e.kind == "e" || (e.kind == "b" && (value(e) != 0) != (to > 0))) turn(over, to); } } redraw();
     }
-    function value(e:Object):Number { return view == "addon" && e.runs == undefined ? data.num(e) : host.num(e.key, e.def); }
+    function value(e:Object):Number { return view == "addon" && e.runs == undefined ? data.num(e) : host.num(e.key, e.now != undefined ? e.now : e.def); }
     function certain(k:String):Boolean { if (sure == k && getTimer() - sureAt > 350) { sure = ""; return true; } if (sure != k) { sure = k; sureAt = getTimer(); } return false; } // asked twice
     function turn(i:Number, d:Number):Void {
         var e:Object = rows()[top + i]; if (e == undefined || e.head != undefined) return; if (sure != e.key) sure = ""; said = ""; over = i; if (d == 9) { if (e.open != undefined) go("addon", e.open); return; } if (e.kind == "go") { e.go(); return; }

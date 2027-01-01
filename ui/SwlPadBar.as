@@ -126,7 +126,7 @@ class SwlPadBar {
     }
     // A screen asks for the pad because the game opened something. The DLL answers by setting m, which shows it.
     function request(n:Number):Void { SwlPadRota.wake(); if (shown == 0 || opening == 0) SwlPadCfg.ask(n); else { claim = n; claimAt = getTimer(); showScreen(n); } } // opening 0: the pad is only half ours, which is not enough for this screen
-    function showScreen(n:Number):Void { next = n; SwlPadRota.opens(screens[n]); if (n != shown) mouse.spots.came = getTimer(); if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) { SwlPadArt.work(true); screens[n].show(true); } tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
+    function showScreen(n:Number):Void { next = n; SwlPadRota.opens(screens[n]); if (n != shown) { mouse.spots.came = getTimer(); SwlPadSure.round++; } if (n == 0) SwlPadSound.closing(); if (shown > 0 && n > 0 && shown != n) cameAt = getTimer(); if (shown > 0 && shown != n) screens[shown].show(false); shown = n; if (n > 0) { SwlPadArt.work(true); screens[n].show(true); } tracker.redraw(); if (n == 0) told = 0; else if (opening > 0 && n != told) tell(n, false); }
     // The DLL has to know which screen has the pad: chat, map and screens beside the game are treated differently there. It answers by setting m, which then changes nothing.
     function tell(n:Number, light:Boolean):Void { told = n; echoes.push(n); SwlPadCfg.steps("now", opening, light ? n + 256 : n); }
     function showLight(n:Number):Void { var full:Boolean = opening > 0; told = n; showScreen(n); if (full) tell(n, true); } // back to a screen beside the game

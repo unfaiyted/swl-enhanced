@@ -32,7 +32,7 @@ class SwlPadSetKey {
 
     // ---- a press ----
     function use(id:Number):Boolean { // true: it was one of ours
-        if (!mine(id)) return false; var t:Number = getTimer(); if (wait != undefined && t - wait.at > 2 * ANSWER) end(); /* nobody has looked: never blocked for good */ if (id == SAVE) { if (t >= saveUntil) { if (wait != undefined) message("One moment, a build is being put on"); else save(); } return true; } if (t < until || wait != undefined) return true; var no:String = refusal(id); if (no != "") { message(no); return true; }
+        if (!mine(id)) return false; var t:Number = getTimer(); if (wait != undefined && t - wait.at > 2 * ANSWER) end(); /* nobody has looked: never blocked for good */ if (id == SAVE) { sure = undefined; if (t >= saveUntil) { if (wait != undefined) message("One moment, a build is being put on"); else save(); } return true; } if (t < until || wait != undefined) return true; var no:String = refusal(id); if (no != "") { sure = undefined; message(no); return true; }
         var n:String = name(id); if (sure != undefined && sure.id == id && t - sure.at < STANDS) { if (t - sure.at >= DOUBLE) go(id, n); return true; } sure = undefined; var a:Array = SwlPadSets.names(); var first:Array = []; var rest:Array = []; for (var i:Number = 0; i < a.length; i++) if (a[i] != n) { if (a[i] == kept || seen["s" + code(a[i])].worn == true) first.push(a[i]); else rest.push(a[i]); }
         wait = {name:n, at:t, id:id, left:first.concat(rest)}; if (first.length) look_(); if (wait.left != undefined) { clearInterval(looks); looks = setInterval(this, "look_", 30); } return true;
     }
@@ -64,6 +64,7 @@ class SwlPadSetKey {
     function onError(c:Number):Void { if (wait == undefined) return; var n:String = wait.name; end(); message(n + ": " + SwlPadSets.refusal(c)); }
     function end():Void { done_(); wait = undefined; listen(false); fresh(); }
     function frame():Void { // a few times a second
+        if (sure != undefined && (acts.host.shown > 0 || acts.host.page.open || SwlPadSets.fight())) sure = undefined; // a window over it, or a fight: the line with the question is not what you look at any more
         if (wait == undefined || wait.left != undefined || getTimer() - askedAt < 200) return; askedAt = getTimer(); var n:String = wait.name; var late:Boolean = getTimer() - wait.at > ANSWER; if (wait.save) { if (SwlPadSets.has(n)) { end(); message("Saved as " + n); } else if (late) { end(); message("The game has not saved it"); } return; }
         nowAt = -99999; if (worn(G().GetBuild(n))) { end(); message("You wear " + n + " now"); } else if (late) { end(); message("Not all of " + n + " was put on. The game refuses while you cast and while an ability is on cooldown"); }
     }
