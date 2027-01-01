@@ -88,3 +88,19 @@ Everything lives in `swlpad.ini` in the game's folder. The menu in the game edit
 ## Not in this repository
 
 The compilers, Microsoft's DLLs, the game API declarations and Funcom's fonts and UI source are fetched or read from your own install. Funcom's licence does not allow republishing its UI source, and the built `SwlPadBar.swf` contains the game's fonts, so don't publish `build/ui` either. The zip that `release/package.sh` makes is free of all that: its installer adds the game's parts on the player's computer.
+
+## Logs when nothing starts
+
+On Windows, for when neither "Report a problem" in the launcher nor `/padreport` in the game can be reached:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Logs
+```
+
+It changes nothing and sends nothing. It puts `swl-logs-<date>.zip` on the desktop, and you decide who gets it. In it are:
+
+- our own logs of the last starts of the game, of the launcher part and of updates, and notes about crashes
+- from the logs of the game and its launcher only the kinds of lines we know and need: errors, connection states, and what our windows wrote there, for the last five games. These logs outlive taking the mod out
+- our settings, the list of our files with their checksums, Windows, processor, graphics card, screens, and what Windows noted about crashes of the game
+
+Chat, names of characters, accounts, command lines and memory dumps are left out. Look inside before you pass it on.

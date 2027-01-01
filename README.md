@@ -55,7 +55,7 @@ They work in every way to play. With mouse and keyboard, hold Alt and click the 
 | | |
 |---|---|
 | **Perf** | makes the game run faster and smoother, and can show the frames per second |
-| **Looks** | for what looks wrong: enemies fall when your blow lands, not before; names and fight numbers never fill the screen. Both off at first, and nobody has confirmed them in the game yet |
+| **Looks** | for what looks wrong: enemies fall when your blow lands, not before; names and fight numbers never fill the screen. Both off at first. The first was tried in the game and looks better; for the second nobody can say yet, as what it repairs is rare |
 | **Status** | a small display with the clock, frames per second, latency, zone and target |
 | **Notes** | a small list on the screen for your own notes: `/note` |
 | **Follow** | walks behind a friend of your group: `/padfollow`. Not yet confirmed in the game |
@@ -157,6 +157,7 @@ The line at the bottom of each window names its buttons. Everything is in [docs/
 ## Help
 
 - Something does not work: [docs/problems.md](docs/problems.md) has the usual causes
+- On Windows, neither the launcher nor the game can be used: the install line with `-Logs` at the end instead of `-Pre` puts one zip with our logs on the desktop. It sends nothing ([what is in it](docs/install.md#logs-when-nothing-starts))
 - It crashed or looks wrong: "Report a problem" in our panel in the launcher, or `/padreport` and what happened in the chat. It makes one zip on your computer and sends nothing. Look inside, and if you like, add it to an [issue](https://github.com/unfaiyted/swl-enhanced/issues/new/choose); everybody can read it there. Chat, account, characters and memory of the game are left out ([how](docs/report.md))
 
 ## More
