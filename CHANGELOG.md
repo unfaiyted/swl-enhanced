@@ -6,6 +6,16 @@
 - **A whisper never goes out as public chat, or to somebody else.** In our chat with the controller, and with a real keyboard there too, a whisper was sent to whoever was your target when you pressed send. If you had lost the target, the line was said to everybody near. Now the name is fixed when you choose Whisper, it stands above the line, and only you can change it. The same for answers: they go to the one who had whispered when you began, also if somebody else whispers meanwhile. If your group, raid or cabal is gone or is another one, nothing is sent: your line stays, the window says why, and you choose anew where it goes (L1 / R1, or Tab). A line left unfinished keeps its receiver; after a reload of the interface it asks you. All earlier versions have this fault.
 - **What was said and written no longer stays on the disk.** Our chat window reads files in the game's folder: the latest 600 lines, whispers too, and the line typed last. They stayed there after the game was closed. Now they go when it closes, when you change to the game's own controls, and after a crash at the next start of the game or its launcher; a typed line goes as soon as it is sent. [What is there, and how long](docs/problems.md#is-my-chat-kept-on-the-disk).
 - **The chat never holds up the game or the controller.** A thread of its own writes its files. Before, the one that reads the controller did that, and the game could have to wait for it with its next line.
+- **Two quick presses on slots both count** when they are ones that the interface works for: items, mounts, emotes, builds, targets. The first one could be lost.
+- **A saved build on a slot no longer takes away a setup that you have not saved.** If what you have now is in none of your builds, the first press says so, and a second one within five seconds puts the build on. Otherwise one press is enough, as before.
+- **Questions of the game wait while you aim,** also with the quest list, the chat or another small display open beside the game. There an invitation could take the whole controller away in a fight.
+- **Finished quests are not handed in by themselves during a fight.** They go as soon as it is over.
+- **Options and a held Circle close everything in one press,** also the bank, the shop or the auction house under a question of the game. They came back by themselves.
+- **After R3, the game's own window:** Crafting and the auction house, opened again from the main menu, take the work over again. Crafting refused everything after the first thing.
+- **The shop has R3, too:** the game's own window, where clothes can be tried on.
+- **Umlauts, accents and the sharp s on the keyboard on the screen:** the key "Signs" has one page more.
+- **"Return to Agartha" says why it does not go:** the time that is left, or that the way is not unlocked yet. Nothing happened before.
+- Smaller things: the character window comes back after a question of the game; undoing "all slots back to default" gives back the first slot, too; when the game refuses the sale of a part of a stack, its reason stays to be read; a line emptied on a computer of the game stays empty; "Friends" opens the friends also if the cabal window had been waiting under a question; questions whose window never comes are forgotten.
 
 ## 0.1.0-pre.11, 2027-01-01
 
