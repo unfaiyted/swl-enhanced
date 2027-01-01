@@ -8,10 +8,11 @@ class SwlPadMapMarks {
     static var kinds:Object;
     var map:SwlPadMapWin; var list:Array; var place:Number; var at:Number; var looked:Number; var seen:String; var loading:Boolean; var dead:Boolean; var told:Boolean; var asks:Boolean; var next:XMLNode; var had:Object; var made:Array; var rest:Boolean; // asks: the DLL reads for us; next, had, made: a file being taken; rest: some have no sign yet
     function SwlPadMapMarks(m:SwlPadMapWin) { map = m; list = []; place = 0; at = -AGAIN; looked = 0; loading = dead = told = asks = rest = false; had = {}; }
-    function always():Void { // while the map is open
-        var now:Number = getTimer(); var pf:Number = map.pf; if (dead || !(pf > 0)) return; if (pf != place) { place = pf; list = []; seen = undefined; at = -AGAIN; next = undefined; had = {}; }
-        if (next != undefined) more(); else if (rest) map.read();
+    function always():Boolean { // while the map is open. True: the markers were read in this step, so the map need not do it again
+        var now:Number = getTimer(); var pf:Number = map.pf; if (dead || !(pf > 0)) return false; if (pf != place) { place = pf; list = []; seen = undefined; at = -AGAIN; next = undefined; had = {}; }
+        var did:Boolean = false; if (next != undefined) more(); else if (rest) { map.read(); did = true; }
         if (now - at > AGAIN) { at = now; asks = true; looked = now - EVERY + SOON; SwlPadCfg.seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "marks " + SwlPadCfg.seq + " " + place); } else if (!loading && now - looked > EVERY) { looked = now; load(); }
+        return did;
     }
     function opened():Void { if (getTimer() - at > EVERY) at = -AGAIN; } // the map comes up: ask at once
     function closed():Void { if (!asks) return; asks = false; at = -AGAIN; SwlPadCfg.seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "marks " + SwlPadCfg.seq + " 0"); } // the DLL need not go on reading

@@ -209,7 +209,7 @@ class SwlPadMapWin {
     function always():Void { // every frame, with or without the pad
         var now:Number = getTimer(); var dt:Number = Math.min(.1, (now - last) / 1000); last = now; if (!open || maps == undefined) { signs.closed(); return; } var t:Number = host.tick;
         if (pf < 0 || t % 15 == 0) locate();
-        if (t % 3 == 0 || now - stirred < 400) { where(); view_ = looking(); if (Math.abs(px - drawn.x) + Math.abs(pz - drawn.z) > .01) { stirred = now; stale = true; } else if (apart(heading, drawn.h) || apart(view_, drawn.v)) { stirred = now; aim(); } } wells.always(); signs.always(); if (t % 12 == 0) read(); // every frame while something moves
+        if (t % 3 == 0 || now - stirred < 400) { where(); view_ = looking(); if (Math.abs(px - drawn.x) + Math.abs(pz - drawn.z) > .01) { stirred = now; stale = true; } else if (apart(heading, drawn.h) || apart(view_, drawn.v)) { stirred = now; aim(); } } wells.always(); if (!signs.always() && t % 12 == 0) read(); /* never twice in one frame: that would be twice the new signs */ // every frame while something moves
         hand.always(); if (hand.drag == "" && focused) sticks(dt);
         var to:Object = goal != undefined ? goal : follow ? {x:px, z:pz} : undefined; if (to != undefined) { var need:Boolean = stale; var a:Number = cx; var b:Number = cz; cx += (to.x - cx) * .25; cz += (to.z - cz) * .25; keep(); if (goal != undefined && Math.abs(cx - a) + Math.abs(cz - b) < .2) { x = sx(goal.x); y = sy(goal.z); goal = undefined; } else if (Math.abs(cx - a) + Math.abs(cz - b) < .02) stale = need; }
         if (stale) draw(); var hover:Boolean = hand.hover;
