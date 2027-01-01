@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include "driverask.h"
 #include "chatfiles.h"
 #include "updater.h"
 #include "host.h"
@@ -72,13 +73,13 @@ static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
 }
 static HRESULT STDMETHODCALLTYPE hCreateSC(IDXGIFactory* f, IUnknown* d, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** out) {
     const bool had = g_present.slot, was = g_present.aside();
-    HRESULT h = ((CreateSCFn)g_create.real)(f, d, desc, out); const bool ok = SUCCEEDED(h) && out && *out;
+    HRESULT h = ((CreateSCFn)g_create.real)(f, d, desc, out); driverask::tell(logf_); const bool ok = SUCCEEDED(h) && out && *out;
     if (ok && g_present.put(table(*out, 8), was)) { if (had) logf_("Present hooked again, for another swap chain (%lx)", h); else logf_("Present hooked"); came(session::GRAPHICS); }
     else if (was) g_present.put(g_present.slot, true);
     return h;
 }
 static HRESULT WINAPI hCreateFac(REFIID r, void** out) {
-    session::fine(g_box, parts::GRAPHICS);
+    session::fine(g_box, parts::GRAPHICS); driverask::start(g_dir, logf_);
     const bool had = g_create.slot, was = g_create.aside(); HRESULT h = oCreateFac(r, out);
     if (SUCCEEDED(h) && out && *out && g_create.put(table(*out, 10), was)) { if (!had) logf_("DXGI factory hooked"); } else if (was) g_create.put(g_create.slot, true);
     return h;

@@ -70,6 +70,10 @@ __asm__(".text\n_fk_nul: ret $8\n_fk_nop: ret\n.balign 16\n_fk_mode: .byte 0x55,
     ".globl _fk_guard\n_fk_guard: pushl %ebx; pushl %esi; movl 12(%esp),%esi; movb $1,%bl; .byte 0x80,0x7E,0x4D,0,0x74,0x12; call _fk_mode; .byte 0x83,0xE0,4,0x33,0xD2,0x0B,0xC2,0x74,4,0x32,0xDB,0xEB,0x3E,0x84,0xDB,0x74,0x3A; .fill 0x3A,1,0x90; movzbl %bl,%eax; popl %esi; popl %ebx; ret\n"
     "_fk_state: .byte 0xA1; .long _fk_session; .byte 0x85,0xC0,0x75,0x24,0x50,0x6A,8,0x68,0xB0,1,0,0; call _fk_nop; .byte 0x83,0xC4,0x0C,0x85,0xC0,0x74,9,0x8B,0xF0; call _fk_nop; .byte 0xEB,2,0x33,0xC0,0xA3; .long _fk_session; .byte 0x8B,0x40,0x24,0x83,0xF8,0x0C,0x75,0; ret\n"
     "_fk_isSteam: .byte 0xA0; .long _fk_steam; ret\n_fk_bind: .byte 0xBF; .long _fk_isSteam; call _fk_nop; .byte 0x6A,0x0D,0x68; .long _fk_sname; ret; .fill 32,1,0x90\n.section .rdata,\"dr\"\n_fk_name: .asciz \"guimode\"\n_fk_sname: .asciz \"IsSteamClient\"\n.text\n");
+// The place src/driverask.h looks for, with the client's bytes: is the driver outdated, and has the player not ticked that away? fk_old: what the client's own look at the driver found. fk_drivers: 1 if it would ask
+extern "C" { volatile unsigned char fk_old __attribute__((used)); int fk_drivers(); extern unsigned char fk_drv[]; }
+__asm__(".text\n_fk_yes: movb $1,%al; ret\n.globl _fk_drivers\n_fk_drivers: pushl %ebp; movl %esp,%ebp; subl $0x70,%esp; pushl %ebx; pushl %esi; pushl %edi; movl $0,-0x48(%ebp)\n.globl _fk_drv\n_fk_drv: .byte 0x80,0x3D; .long _fk_old; .byte 0,0x74,0x36,0xB8; .long _fk_dname; .byte 0x8D,0x75,0xDC; call _fk_nop; .byte 0x8B,0xD6,0x52,0xC7,0x45,0xB8,3,0,0,0; call _fk_nop; .byte 0x83,0xC4,4,0x8D,0x7D,0xC0; call _fk_nop; .byte 0x8B,0xC8; call _fk_yes;"
+    ".byte 0xC6,0x45,0xBF,1,0x84,0xC0,0x75,4,0xC6,0x45,0xBF,0,0xF6,0x45,0xB8,2,0x74,0x0C,0x83,0x65,0xB8,0xFD,0x8D,0x4D,0xC0; call _fk_nop; .byte 0xF6,0x45,0xB8,1,0x74,8,0x8D,0x4D,0xDC; call _fk_nop; .byte 0x80,0x7D,0xBF,0,0x0F,0x84,0,0,0,0; movzbl -0x41(%ebp),%eax; popl %edi; popl %esi; popl %ebx; movl %ebp,%esp; popl %ebp; ret\n.section .rdata,\"dr\"\n_fk_dname: .asciz \"DriverUpdate_VersionToNotShowAgain\"\n.text\n");
 static __attribute__((noinline)) int hooks() { // how many places in this program lead into the core right now
     void* at[] = {kTable.f[2], fcNodeTable.f[7], (void*)PeekMessageA, (void*)GetAsyncKeyState, (void*)GetKeyState, (void*)GetKeyboardState, (void*)SetCursor, (void*)ShowCursor}; int n = 0;
     for (void* p : at) { HMODULE h; char f[MAX_PATH] = ""; if (GetModuleHandleExA(6, (LPCSTR)p, &h)) GetModuleFileNameA(h, f, sizeof f); n += strstr(f, "swlpad_") != 0; } return n; }
@@ -102,13 +106,14 @@ int main(int c, char**) {
     SetForegroundWindow(h); SetFocus(h); SetCursorPos(200, 200);
     int W = 640, H = 360; if (getenv("FAKE_SIZE")) sscanf(getenv("FAKE_SIZE"), "%dx%d", &W, &H);
     bool srgb = is("FAKE_FMT", "srgb"), msaa = is("FAKE_FMT", "msaa");
+    if (is("FAKE_DRIVER", "other")) { DWORD o; VirtualProtect(fk_drv + 16, 1, PAGE_EXECUTE_READWRITE, &o); fk_drv[16] = 0xD8; VirtualProtect(fk_drv + 16, 1, o, &o); } // a client with other code there
     IDXGIFactory* f; CreateDXGIFactory(__uuidof(IDXGIFactory), (void**)&f);
     ID3D11Device* d; ID3D11DeviceContext* x; HRESULT r = D3D11CreateDevice(0, D3D_DRIVER_TYPE_HARDWARE, 0, 0, 0, 0, D3D11_SDK_VERSION, &d, 0, &x);
     if (FAILED(r)) { printf("no graphics chip (%08lx), drawing in software\n", r); r = D3D11CreateDevice(0, D3D_DRIVER_TYPE_WARP, 0, 0, 0, 0, D3D11_SDK_VERSION, &d, 0, &x); }
     printf("device %08lx\n", r); if (FAILED(r)) return 1;
     DXGI_SWAP_CHAIN_DESC s = {}; s.BufferDesc.Width = W; s.BufferDesc.Height = H; s.BufferDesc.Format = srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
     s.SampleDesc.Count = msaa ? 4 : 1; s.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; s.BufferCount = 1; s.OutputWindow = h; s.Windowed = TRUE;
-    IDXGISwapChain* sc; r = f->CreateSwapChain(d, &s, &sc); printf("swapchain %08lx\n", r);
+    fk_old = getenv("FAKE_DRIVER") && !is("FAKE_DRIVER", "new"); IDXGISwapChain* sc; r = f->CreateSwapChain(d, &s, &sc); printf("swapchain %08lx\n", r); if (getenv("FAKE_DRIVER")) printf("drivers: %s\n", fk_drivers() ? "ASKED" : "not asked");
     ID3D11Texture2D* bb; ID3D11RenderTargetView* v; auto target = [&] { sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&bb); d->CreateRenderTargetView(bb, 0, &v); }; target();
 
     // The game's own drawing: an orange block whose pipeline is set up once and never again, so anything our Present hook leaves behind shows.
