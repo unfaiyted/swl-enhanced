@@ -4,7 +4,7 @@ class SwlPadCfg {
     static var LOOK:Array = [ // label, key, type, default, min, max, step, unit or names
         ["Show the cross hotbar", "Bar.Show", "b", 1], ["Size", "Bar.Scale", "n", 100, 60, 200, 5, "%"], ["Left / right", "Bar.X", "n", 0, -800, 800, 5, ""], ["Height", "Bar.Y", "n", -84, -900, -40, 4, ""],
         ["Grow the held side", "Bar.Grow", "n", 18, 0, 50, 2, "%"], ["Soft shadow behind the held side", "Bar.Glow", "n", 70, 0, 100, 10, "%"], ["Opacity when idle", "Bar.Idle", "n", 85, 10, 100, 5, "%"], ["Opacity of the other side", "Bar.Fade", "n", 45, 0, 100, 5, "%"],
-        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1], ["{R1} and {shape} change the page", "Settings.BarPages", "b", 1], ["Dodge", "Settings.DodgeTwice", "e", 1, ["Tap {R1} once", "Tap {R1} twice"]], ["Size of all menus", "HUD.MenuSize", "n", 100, 70, 170, 5, "%"], ["Text size in menus", "HUD.TextSize", "n", 100, 90, 125, 5, "%"], ["Size of everything on the screen", "HUD.Size", "n", 100, 70, 150, 5, "%"], ["Sounds in our menus", "Settings.Sounds", "e", 1, ["Off", "On", "On, but not when moving"]], ["Show button tips", "Settings.Tips", "b", 1]];
+        ["Empty slots", "Bar.Empty", "e", 2, ["Hidden", "On the held side", "Always shown"]], ["Weapon energy on the bar", "Bar.Energy", "b", 1], ["{R1} and {shape} change the page", "Settings.BarPages", "b", 1], ["Dodge", "Settings.DodgeTwice", "e", 1, ["Tap {R1} once", "Tap {R1} twice"]], ["Size of all menus", "HUD.MenuSize", "n", 100, 70, 170, 5, "%"], ["Text size in menus", "HUD.TextSize", "n", 100, 90, 125, 5, "%"], ["Size of everything on the screen", "HUD.Size", "n", 100, 70, 150, 5, "%"], ["Sounds in our menus", "Settings.Sounds", "e", 1, ["Off", "On", "On, but not when moving"]], ["Show button tips", "Settings.Tips", "b", 1], ["Sizes for a small screen", "Settings.SmallScreen", "b", 0]];
     static var HUD:Array = [
         ["Controller test overlay (top left)", "Settings.Overlay", "b", 0], ["Reload this UI by itself after an update", "Settings.AutoReload", "b", 1], ["Say when something was updated", "Settings.Notices", "b", 1], ["Less stutter: clean up while standing still", "Settings.SmoothUI", "b", 1],
         ["Ability bar", "HUD.AbilityBar", "h", 1, ["ability_bar_visibility"], "abilitybar"], ["Weapon energy strips", "HUD.WeaponEnergy", "h", 1, ["left_energy", "right_energy"]],
@@ -86,7 +86,7 @@ class SwlPadCfg {
     static function size(part:String):Number { return num(part + ".Scale") * whole(); } // in percent
     static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var v:Object = Stage["visibleRect"]; var most:Number = Math.max(Math.abs(n), key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
     static function slot(i:Number, p:Number):String { var v:String = values[slotKey(i, p)]; return v == undefined ? "NONE" : v.toUpperCase(); }
-    static function change(key:String, v:String):Void { values[key] = v; nums = {}; queue[key] = v; dirty = true; age = 0; }
+    static function change(key:String, v:String):Void { values[key] = v; nums = {}; SwlPadSizes.change(values, key, v, queue); dirty = true; age = 0; }
     static function flush():Void {
         if (!dirty) return; dirty = false;
         for (var k:String in queue) { seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "set " + seq + " " + k + "=" + queue[k]); }
@@ -105,7 +105,7 @@ class SwlPadCfg {
         ADDONS.splice(0); defs = {}; SwlPadChat.LIST = []; SwlPadChat.PEOPLE = []; SwlPadData.last = {}; // the DLL may be a new one that knows nothing yet
         var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) { v[c.attributes.k] = String(c.attributes.v); var t:Object = c.attributes; if (t.t != undefined) ADDONS.push(t.y == undefined ? [t.t, t.k, "b", 0, 0, 0, 0, "", Number(t.r), t.i] : ["      " + t.t, t.k, t.y, Number(t.d), Number(t.a), Number(t.b), Number(t.s), ""]); } else if (c.attributes.n != undefined) SwlPadChat.LIST.push({name:c.attributes.n, help:c.attributes.h}); else if (c.attributes.e != undefined) SwlPadChat.PEOPLE.push({id:Number(c.attributes.e), name:c.attributes.t, group:c.attributes.w == "2", why:c.attributes.h == undefined ? "" : c.attributes.h});
         for (var q:String in queue) v[q] = queue[q]; // not sent yet
-        values = v; nums = {}; SwlPadFinds.want(num("Addons.perf") != 0 && num("Addon.perf.Notices") != 0); return true;
+        values = v; nums = {}; SwlPadSizes.take(v); SwlPadFinds.want(num("Addons.perf") != 0 && num("Addon.perf.Notices") != 0); return true;
     }
     static function action(key:String):Array { for (var i:Number = 0; i < ACTIONS.length; i++) if (ACTIONS[i][0] == key) return ACTIONS[i]; return undefined; }
 }

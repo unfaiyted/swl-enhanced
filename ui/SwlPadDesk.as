@@ -46,7 +46,7 @@ class SwlPadDesk {
     // ---- settings ----
     function read():Void { var o:XML = new XML(); o.ignoreWhite = true; var self:SwlPadDesk = this; o.onLoad = function(ok:Boolean) { if (SwlPadDesk.inst == self && ok) self.load(o); }; o.load("SwlPad/bar.xml"); }
     function load(o:XML):Void {
-        var r:XMLNode = o.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) v[c.attributes.k] = String(c.attributes.v); values = v; focus = undefined; sizes();
+        var r:XMLNode = o.firstChild; while (r != null && r.nodeName != "Config") r = r.nextSibling; if (r == null) return; var v:Object = {}; for (var c:XMLNode = r.firstChild; c != null; c = c.nextSibling) if (c.attributes.k != undefined) v[c.attributes.k] = String(c.attributes.v); values = v; focus = undefined; SwlPadSizes.take(v); sizes();
         var w:Number = wayOf(v); if (w == 0) { if (!chosen && tick < 90) again = tick + 15; /* just started: the file may still say what was before */ else leave(); return; } chosen = true; way = w; if (ready) apply(); page.redraw();
     }
     var sized:String; function sizes():Void { // of our window here: "Size of all menus" and "Text size in menus", as the small UI has them
@@ -166,7 +166,7 @@ class SwlPadDesk {
         if (was) return; tick++; if (tick % 2 == 0) poll(); if (!ready) { if (tick % 10 == 1 && cfg != "" && values["Settings.Mode"] != undefined) first(); return; } if (tick % 4 == 1) typing();
         if (!live && (tick & 1) && (held || over != undefined || !CharacterBase.IsInReticuleMode())) { var nx:Number = _root._xmouse; var ny:Number = _root._ymouse; if (nx != x || ny != y) { if (held) move(nx, ny); x = nx; y = ny; hover(false); } }
         cover(); page.frame(tick); game.frame(tick);
-        if (tick % 30 == 2) { var v:Object = Stage["visibleRect"]; if (v.width != seenX || v.height != seenY) settle(); if (acts.bagNews || tick % 240 == 2) { acts.count(tick % 240 == 2); awake = true; } } tags.frame(tick); target.frame(tick); talk.frame(tick); if (away.on_) away.frame(tick); work();
+        if (tick % 30 == 2) { var v:Object = Stage["visibleRect"]; if (v.width != seenX || v.height != seenY) { if (SwlPadSizes.put(values)) sizes(); settle(); } if (acts.bagNews || tick % 240 == 2) { acts.count(tick % 240 == 2); awake = true; } } tags.frame(tick); target.frame(tick); talk.frame(tick); if (away.on_) away.frame(tick); work();
     }
     function work():Void { // the same few slots a frame, however many there are: six of them are looked at in turn, and only those in which something moves are drawn
         var all:Array = slots; if (awake) { awake = false; acts.faces(); lively = []; var now:Number = Utils.GetGameTime(); for (var i:Number = 0; i < all.length; i++) { var s:Object = all[i]; if (s.t1 > now || s.cooling || s.push > 0 || s.lit || s.glow > 0) lively.push(s); } }

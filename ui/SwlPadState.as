@@ -3,8 +3,11 @@ class SwlPadState {
     static var serial:String; static var calm:Number = 0; static var kept:Object; // the number of the last writing, how often it was taken in full since, and what the chat hears of in every step
     // True: nothing was written since, and what must go on in every step is done. A new number is taken in full three times, as a file can be read while it is being written; and twice a second everything is, whatever the number says. A DLL without a number: always
     static function same(b:SwlPadBar, a:Object):Boolean {
-        if (a.r != undefined) SwlPadMode.told(b, a.r); if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
+        if (b.tick % 30 == 11) screen(b); if (a.r != undefined) SwlPadMode.told(b, a.r); if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
         chat(b); b.mouse.told(a.f); if (b.placing.up) b.placing.look(); return true;
+    }
+    static var wide:Number; static var high:Number; static function screen(b:SwlPadBar):Void { // another resolution, or the Deck on a television: everything takes its place, in the sizes that count there
+        var v:Object = Stage["visibleRect"]; if (v.width == wide && v.height == high) return; var first:Boolean = wide == undefined; wide = v.width; high = v.height; if (first || SwlPadCfg.values["Settings.Mode"] == undefined) return; if (SwlPadSizes.put(SwlPadCfg.values)) SwlPadCfg.nums = {}; b.applyConfig();
     }
     static var INSIDE:Array = ["loot", "prompt", "game", "scene", "swap", "ask"]; // parts of our screens that put a mark into a window of the game
     static function pictures(b:SwlPadBar):Void { // another kind of controller, or the setting: all buttons on the screen are drawn anew, at once

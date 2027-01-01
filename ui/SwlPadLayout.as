@@ -38,7 +38,7 @@ class SwlPadLayout {
     }
     function reset(p:Array):Void {
         if (note(p)) { shift(p, "X", 0); shift(p, "Y", 0); if (SwlPadMessages.scales(p)) shift(p, "Scale", 100); return; }
-        if (own(p)) { var k:Array = p[2] == "Map" ? [".X", ".Y", ".Width", ".Height"] : [".X", ".Y", ".Scale"]; for (var i:Number = 0; i < k.length; i++) SwlPadCfg.change(p[2] + k[i], SwlPadCfg.def(p[2] + k[i])); host.applyConfig(); return; }
+        if (own(p)) { var k:Array = p[2] == "Map" ? [".X", ".Y", ".Width", ".Height"] : [".X", ".Y", ".Scale"]; for (var i:Number = 0; i < k.length; i++) SwlPadCfg.change(p[2] + k[i], SwlPadSizes.usual(p[2] + k[i], SwlPadCfg.def(p[2] + k[i]))); host.applyConfig(); return; }
         SwlPadPlaces.reset(p);
     }
     function press(b:Number):Void {
