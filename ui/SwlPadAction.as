@@ -64,7 +64,7 @@ class SwlPadAction {
     static var PAUSE:Object = {CMDMARK:3, CMDPERF:10, CMDCOST:300, CMDSPRINT:2, CMDFOLLOW:2, FOLLOW:2}; // seconds until one of our commands can be used again (src/mapper.h, Pause); the last one measures so long
     static var FIRST:Number = 40; function command(id:Number):Void { // it has run: the slot rests
         var k:String = ["CMDMARK", "CMDPERF", "CMDCOST", "CMDSPRINT", "CMDSPRINT", "CMDFOLLOW", "CMDFOLLOW"][id - FIRST]; var too:String = k == "CMDFOLLOW" ? "FOLLOW" : k; cool(k, PAUSE[k]); if (too != k) cool(too, PAUSE[too]); // both ways to follow rest together
-        for (var i:Number = 0; i < slots.length; i++) if (slots[i].key == k || slots[i].key == too) flash(slots[i]);
+        for (var i:Number = 0; i < slots.length; i++) if (slots[i].key == k || slots[i].key == too) { flash(slots[i]); lamp(slots[i]); } // its light as well, at once
     }
     static var SWITCHES:Object = {CMDSPRINT:true, CMDFOLLOW:true, FOLLOW:true}; // commands that are on or off. On: the slot has a lit edge, also in a fight and while it rests
     function lamp(s:Object):Void {
