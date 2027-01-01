@@ -200,3 +200,7 @@ Play one match to its end with the controller. The score comes up: does one Cros
 ## Timers and counters of missions at a place of your own
 
 Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere else and make it larger. Then a mission with a timer, or a scenario: does it stand there, in that size? Open "Move the HUD" while it runs: is the frame around the real one? The same for the score of PvP in a match.
+
+## Currencies and group search in the main menu
+
+Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?

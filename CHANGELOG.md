@@ -15,6 +15,7 @@
 - **More for the slots of both hotbars and for the buttons, none of which needs a key of the game:** yourself and members 2 to 5 of your group as a target, the target of your friend ("Attack what your friend attacks"), group search, lockouts, screenshot, hide the interface, walk or run, draw the weapon.
 - **The score at the end of a PvP match closes with Cross or Circle,** and you aim again. Until now it lay over the screen until you took the mouse. In a fight it waits: D-pad left gives it the buttons.
 - **The timers, counters and progress bars of missions, and the score of PvP, can be moved and sized** with the controller (main menu, "Move the HUD") and with the mouse ("Move things on the screen"). You do not have to wait until the game shows one: an example stands in its place.
+- **Currencies and group search in the main menu** (Activities). Currencies shows all you have, with the most you can keep where the game tells it, and the keys for dungeons, scenarios and lairs. What is nearly full says so. Group search opens the game's own window.
 - **Following somebody ends when nobody can say any more whether you are in a fight,** for instance because the interface is being loaded again.
 
 ## 0.1.0-pre.11, 2027-01-01
