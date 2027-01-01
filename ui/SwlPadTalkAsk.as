@@ -14,7 +14,7 @@ class SwlPadTalkAsk {
         n = getTimer(); var r:Object; if (SwlPadCfg.num("Settings.OurPrompts") != 0) r = current(); else if (wait.length) wait = []; /* the game's own business */ if (r != now) { unmark(); now = r; if (r != undefined && open) begin(); if (r != undefined && beside()) host.screens[12].leave("the game asks something"); } if (r == undefined) return;
         var w:MovieClip = r.d.m_Window; if (open) { redraw(); return; }
         // only when the game itself has let go of the controls, or a window of ours has the whole pad: an invitation must not take it away in a fight, also not with the quest list, the chat or the like open beside it
-        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && ((host.shown > 0 && host.opening > 0) || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = beside() ? 0 : host.shown; talk.beside = host.opening == 0; host.request(10); }
+        if (w._visible && r.tries < 3 && (r.tries == 0 || n - r.at >= 3000) && ((host.shown > 0 && host.opening != 0) || !CharacterBase.IsInReticuleMode())) { r.tries++; r.at = n; talk.from = beside() ? 0 : host.shown; talk.beside = host.opening == 0; host.request(10); }
     }
     function beside():Boolean { return host.shown == 12 && host.opening == 0; } // the menu for a person, while the player goes on: it goes when a question takes the pad
     function begin():Void { // two answers start on the safe one
