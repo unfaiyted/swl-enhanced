@@ -86,6 +86,7 @@ addons/looks/addon.cpp: falls::WORDS[f.why]
 addons/looks/addon.cpp: why
 addons/perf/addon.cpp: t.name
 addons/perf/addon.cpp: t.why
+addons/perf/addon.cpp: what
 addons/perf/addon.cpp: why
 addons/stage/addon.cpp: why
 addons/scenes/addon.cpp: kind(o.f.type)

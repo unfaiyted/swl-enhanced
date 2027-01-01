@@ -18,7 +18,7 @@ struct One { int slot; void* to; }; static const One g_one[] = {
 SWLPAD_COUNT(X)
 #undef X
 };
-static bool slot(void** at, void* to, void* was) { DWORD o; if (!VirtualProtect(at, 4, PAGE_READWRITE, &o)) return false; bool ok = InterlockedCompareExchangePointer(at, to, was) == was; VirtualProtect(at, 4, o, &o); return ok; }
+static bool slot(void** at, void* to, void* was) { DWORD o; if (!VirtualProtect(at, 4, PAGE_EXECUTE_READWRITE, &o)) return false; /* with the right to run: such a table of Windows or a driver may share its page with code another thread is in */ bool ok = InterlockedCompareExchangePointer(at, to, was) == was; VirtualProtect(at, 4, o, &o); return ok; }
 static bool can(char* why, int size) {
     using namespace patch; static bool looked, found; if (!looked) { looked = true; HMODULE m = client(); U8* f = only(m, "55 8B EC 8B 46 0C 8D 48 FF 83 EC 0C 83 F9 07 77 15 FF 24 8D ?? ?? ?? ?? B8 02 00 00 00 EB 0C B8 03 00 00 00 EB 05 B8 01 00 00 00 8B 0D ?? ?? ?? ?? 8B 11 57 8D 7D F4 57 6A 00 50 8B 46 14 6A 00 50 51 8B 4A 38 FF D1 5F 85 C0 78 27 8B 56 10 8B 46 08");
         Text t[8]; for (int i = 0, k = f ? texts(m, t, 8) : 0; i < k; i++) for (U8 *p = t[i].at, *e = p + t[i].len - 5; p < e && (p = (U8*)memchr(p, 0xE8, e - p)); p++) if (p + 5 + *(int*)(p + 1) == f && g_ups < 64) g_up[g_ups++] = {p, (void*)onUpload, f};
