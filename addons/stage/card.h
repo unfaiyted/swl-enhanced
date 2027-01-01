@@ -6,7 +6,7 @@
 #include <vector>
 #include "addon.h"
 namespace card {
-struct Words { char no[24], title[80], place[64], say[400], state[16], note[160], next[160]; int best, secs, from; }; // state: ready, waits, records, saves, saved, busy, trouble. secs: how long it may be; from: seconds that lie before now already
+struct Words { char no[24], title[80], place[64], say[400], state[16], note[160], next[160]; int best, secs, from; }; // state: ready, change (to another way to play), waits, records, saves, saved, busy, trouble. secs: how long it may be; from: seconds that lie before now already
 struct Card { Words w = {}; bool on = false; unsigned began = 0; char was[16] = ""; };
 inline void put(char* o, size_t cap, const std::string& v) { size_t n = v.size() < cap - 1 ? v.size() : cap - 1; while (n && n < v.size() && ((unsigned char)v[n] & 0xC0) == 0x80) n--; memcpy(o, v.data(), n); o[n] = 0; } // never half a letter
 inline Words read(const std::string& t) {
@@ -26,12 +26,12 @@ inline std::vector<std::string> spread(const AddonCanvas* c, float size, float w
 enum : unsigned { GROUND = 0xE0000000, TEXT = 0xFFFFFFFF, SOFT = 0xFFD2D2D2, FAINT = 0xFFAAAAAA, GOLD = 0xFFFFD24A, COIN = 0xFFFFD98A, BAD = 0xFFFF8A7A, GOOD = 0xFF9BE3B0, RED = 0xFFE5483B, LINE = 0x50FFFFFF, TRACK = 0xFF444444 };
 inline void draw(const AddonCanvas* c, Card& k, unsigned tick) {
     const Words& w = k.w; if (strcmp(k.was, w.state)) { strcpy(k.was, w.state); k.began = tick; } const float W = 560, X = 16, R = W - 16; auto is = [&](const char* s) { return !strcmp(w.state, s); };
-    static std::string of; static float wideNo, wideBest; static std::vector<std::string> say, note, next; std::string all = std::string(w.say) + "|" + w.note + "|" + w.no + "|" + w.next; if (all != of) { of = all; say = wrap(c, 17, R - X, w.say, 5); note = wrap(c, 14, R - X - 16, w.note, 2); next = spread(c, 14, R - X, w.next); wideNo = c->textWidth(c, 14, w.no); wideBest = c->textWidth(c, 13, "one of the best ten"); } // measuring makes a font each time, so once for each text
+    static std::string of; static float wideNo, wideBest; static std::vector<std::string> say, note, next; std::string all = std::string(w.say) + "|" + w.note + "|" + w.no + "|" + w.next; if (all != of) { of = all; say = wrap(c, 17, R - X, w.say, 5); note = wrap(c, 14, R - X - 16, w.note, 2); next = spread(c, 14, R - X, w.next); wideNo = c->textWidth(c, 14, w.no); wideBest = c->textWidth(c, 13, "one of the best"); } // measuring makes a font each time, so once for each text
     const bool rec = is("records"); int s = rec ? w.from + (int)((tick - k.began) / 1000) : 0; if (rec && s > w.secs) s = w.secs; float y = 42; const float H = y + say.size() * 22 + 8 + 26 + note.size() * 18 + (next.empty() ? 0 : next.size() * 18 + 10) + 6;
     c->panel(c, (c->width - W) / 2, 14, W, H); c->box(c, 0, 0, W, H, 5, GROUND); c->box(c, 0, 0, 3, H, 1, rec ? RED : is("saved") ? GOOD : is("trouble") ? BAD : GOLD);
-    c->text(c, X, 11, 14, FAINT, w.no, 0); c->text(c, X + wideNo + 12, 9, 17, TEXT, w.title, 0); if (w.best) { c->box(c, R - wideBest - 13, 15, 7, 7, 3.5f, GOLD); c->text(c, R, 12, 13, COIN, "one of the best ten", 2); } else c->text(c, R, 12, 13, FAINT, w.place, 2); c->box(c, X, 34, R - X, 1, 0, LINE);
+    c->text(c, X, 11, 14, FAINT, w.no, 0); c->text(c, X + wideNo + 12, 9, 17, TEXT, w.title, 0); if (w.best) { c->box(c, R - wideBest - 13, 15, 7, 7, 3.5f, GOLD); c->text(c, R, 12, 13, COIN, "one of the best", 2); } else c->text(c, R, 12, 13, FAINT, w.place, 2); c->box(c, X, 34, R - X, 1, 0, LINE);
     for (auto& l : say) { c->text(c, X, y, 17, TEXT, l.c_str(), 0); y += 22; } y += 8;
-    char t[64]; unsigned col = rec ? RED : is("saved") ? GOOD : is("trouble") ? BAD : is("waits") ? COIN : TEXT; if (rec) snprintf(t, sizeof t, "Recording  %d of %d s", s, w.secs); else snprintf(t, sizeof t, "%s", is("ready") ? "Ready" : is("waits") ? "Waiting for it to begin" : is("saves") ? "Saving" : is("saved") ? "Saved" : is("busy") ? "The tool plays this one" : is("trouble") ? "Not taken" : w.state);
+    char t[64]; unsigned col = rec ? RED : is("saved") ? GOOD : is("trouble") ? BAD : is("waits") ? COIN : TEXT; if (rec) snprintf(t, sizeof t, "Recording  %d of %d s", s, w.secs); else snprintf(t, sizeof t, "%s", is("ready") ? "Ready" : is("change") ? "First change how you play" : is("waits") ? "Waiting for it to begin" : is("saves") ? "Saving" : is("saved") ? "Saved" : is("busy") ? "The tool plays this one" : is("trouble") ? "Not taken" : w.state);
     c->box(c, X, y + 5, 9, 9, 4.5f, col); c->text(c, X + 16, y, 16, col, t, 0); if (rec) { c->box(c, X + 200, y + 7, R - X - 200, 5, 2.5f, TRACK); if (w.secs > 0 && s > 0) c->box(c, X + 200, y + 7, (R - X - 200) * s / w.secs, 5, 2.5f, RED); } y += 26;
     for (auto& l : note) { c->text(c, X + 16, y - 2, 14, SOFT, l.c_str(), 0); y += 18; } y += 4; for (auto& l : next) { c->text(c, X, y, 14, COIN, l.c_str(), 0); y += 18; }
 }

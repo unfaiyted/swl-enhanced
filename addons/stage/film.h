@@ -6,8 +6,8 @@
 #include <d3d11.h>
 namespace film {
 enum { PLACES = 6, COPIES = 4, FIRST = 65536, OFF = 0, ON = 1, ENDS = 2 }; 
-struct Head { UINT magic, width, height, kind, place; volatile UINT head, tail, lost; struct { UINT ms, no; } of[PLACES]; }; // kind: see bytes() in addon.cpp. ms: since the film began
-enum { FREE, COPIED, MAPPED, CARRIED }; struct Copy { ID3D11Texture2D* t = 0; volatile LONG state = FREE; const BYTE* p = 0; UINT pitch = 0, ms = 0; };
+struct Head { UINT magic, width, height, kind, place; volatile UINT head, tail, lost; struct { UINT ms, no; } of[PLACES]; UINT at[PLACES]; }; // kind: see bytes() in addon.cpp. ms: since the film began. at: the pointer, see pointer() in addon.cpp; tools/shoot draws it in
+enum { FREE, COPIED, MAPPED, CARRIED }; struct Copy { ID3D11Texture2D* t = 0; volatile LONG state = FREE; const BYTE* p = 0; UINT pitch = 0, ms = 0, at = 0; };
 static Copy g_c[COPIES]; static UINT g_put, g_map, g_free, g_done; // each counts up: copies asked for, mapped, given back; carried away by our thread
 static ID3D11Texture2D* g_flat; static ID3D11DeviceContext* g_x; static D3D11_TEXTURE2D_DESC g_d; static volatile LONG g_state; static LONGLONG g_from, g_next, g_hz; static int g_fps; static const char* volatile g_why = "";
 static HANDLE g_file = INVALID_HANDLE_VALUE, g_section, g_wake, g_worker; static Head* g_head; static volatile LONG g_leave;
@@ -17,7 +17,7 @@ static DWORD WINAPI carry(void*) {
         Copy& c = g_c[g_done % COPIES]; Head& h = *g_head; UINT n = h.head;
         if (n - h.tail >= PLACES) h.lost = h.lost + 1;
         else if (BYTE* o = (BYTE*)MapViewOfFile(g_section, FILE_MAP_WRITE, 0, FIRST + (n % PLACES) * h.place, h.place)) {
-            for (UINT y = 0; y < h.height; y++) memcpy(o + y * h.width * 4, c.p + y * c.pitch, h.width * 4); UnmapViewOfFile(o); h.of[n % PLACES].ms = c.ms; h.of[n % PLACES].no = n; MemoryBarrier(); h.head = n + 1;
+            for (UINT y = 0; y < h.height; y++) memcpy(o + y * h.width * 4, c.p + y * c.pitch, h.width * 4); UnmapViewOfFile(o); h.of[n % PLACES].ms = c.ms; h.of[n % PLACES].no = n; h.at[n % PLACES] = c.at; MemoryBarrier(); h.head = n + 1;
         } else h.lost = h.lost + 1;
         g_done++; MemoryBarrier(); c.state = CARRIED;
     }
@@ -43,7 +43,7 @@ static bool end(HANDLE quit) { // false: the game draws nothing, so nothing coul
 }
 static void leave() { if (!g_worker) return; bool drawn = g_state == OFF; close(); if (!drawn) release(); g_state = OFF; } // the addon goes away, nobody draws any more
 // ---- on the game's drawing thread ----
-static void frame(IDXGISwapChain* sc, bool ready, int (*kindOf)(DXGI_FORMAT)) {
+static void frame(IDXGISwapChain* sc, bool ready, UINT at, int (*kindOf)(DXGI_FORMAT)) {
     LONG s = g_state; if (s == OFF) return;
     while (g_free != g_map && g_c[g_free % COPIES].state == CARRIED) { Copy& c = g_c[g_free % COPIES]; g_x->Unmap(c.t, 0); c.p = 0; c.state = FREE; g_free++; }
     while (g_map != g_put) { Copy& c = g_c[g_map % COPIES]; D3D11_MAPPED_SUBRESOURCE m; HRESULT r = g_x->Map(c.t, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &m); if (r == DXGI_ERROR_WAS_STILL_DRAWING) break; if (FAILED(r)) { fail("cannot read the picture"); g_put = g_map; break; } c.p = (const BYTE*)m.pData; c.pitch = m.RowPitch; MemoryBarrier(); c.state = MAPPED; g_map++; SetEvent(g_wake); }
@@ -53,6 +53,6 @@ static void frame(IDXGISwapChain* sc, bool ready, int (*kindOf)(DXGI_FORMAT)) {
     if (!g_x) { ID3D11Device* dev = 0; bb->GetDevice(&dev); dev->GetImmediateContext(&g_x); g_d = d; bool ok = kindOf(d.Format) && d.Width == g_head->width && d.Height == g_head->height; g_head->kind = kindOf(d.Format); D3D11_TEXTURE2D_DESC q = d; q.SampleDesc = {1, 0}; q.MipLevels = q.ArraySize = 1; q.MiscFlags = 0; q.CPUAccessFlags = 0; q.Usage = D3D11_USAGE_DEFAULT; q.BindFlags = D3D11_BIND_RENDER_TARGET;
         if (ok && d.SampleDesc.Count > 1) ok = SUCCEEDED(dev->CreateTexture2D(&q, 0, &g_flat)); q.Usage = D3D11_USAGE_STAGING; q.BindFlags = 0; q.CPUAccessFlags = D3D11_CPU_ACCESS_READ; for (auto& c : g_c) ok = ok && SUCCEEDED(dev->CreateTexture2D(&q, 0, &c.t)); dev->Release(); if (!ok) { bb->Release(); return fail("no film of this kind of picture"); } }
     if (d.Width != g_d.Width || d.Height != g_d.Height || d.Format != g_d.Format) { bb->Release(); return fail("the game's picture has another size now"); }
-    Copy& c = g_c[g_put % COPIES]; if (g_flat) g_x->ResolveSubresource(g_flat, 0, bb, 0, d.Format); g_x->CopyResource(c.t, g_flat ? g_flat : bb); bb->Release(); c.ms = (UINT)((t.QuadPart - g_from) * 1000 / g_hz); c.state = COPIED; g_put++;
+    Copy& c = g_c[g_put % COPIES]; if (g_flat) g_x->ResolveSubresource(g_flat, 0, bb, 0, d.Format); g_x->CopyResource(c.t, g_flat ? g_flat : bb); bb->Release(); c.ms = (UINT)((t.QuadPart - g_from) * 1000 / g_hz); c.at = at; c.state = COPIED; g_put++;
 }
 }

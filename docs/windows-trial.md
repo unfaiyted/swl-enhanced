@@ -17,7 +17,7 @@ For the first person who runs the mod in the game on a real Windows, with mouse 
    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Pre
    ```
 
-   It asks nothing unless it cannot find the game, and ends with "Version ... is installed". What it does, and how to read it first, is in the [README](../README.md#install). If Windows or a virus scanner reports something, stop: see [below](#if-windows-warns).
+   It asks nothing unless it cannot find the game, and ends with "Version ... is installed". What it does, and how to read it first, is in [install.md](install.md#what-the-line-does-and-how-to-read-it-first). If Windows or a virus scanner reports something, stop: see [below](#if-windows-warns).
 3. **Start the game.** The launcher has a panel of ours where the advertisement was, with "Play with: the game's own controls"; leave it like that. Enter the world with a character. After some seconds, out of a fight, a window asks **"How do you want to play?"**
    - Choose **the game's own controls**, leave "make the game run better" on yes, and click Done. If it does not come within a minute, type `/padsetup` in the chat and note that.
    - Then the game must look and play as before: same bars, same keys, same mouse, no cross hotbar. New is only a **small dark button under the game's bar at the top**.

@@ -77,7 +77,7 @@ The page of the UI tests has its own clock: time passes only in `run(ms)`, frame
 - No game file is changed; `install.sh remove` undoes everything it installed.
 - Funcom's UI source (`Data/Gui/Custom/Flash/Sources` in the game folder) is for reading only. Don't copy it here.
 - The game's process command line contains a login session key: never log or print it.
-- Add a line to `CHANGELOG.md` for each feature, and update the state table in the README.
+- Add a line to `CHANGELOG.md` for each feature, and its state in [features.md](features.md). The README stays short: what most players need, for every way to play; the rest goes into `docs/` with one link.
 
 `test/wine.sh [test ...]` runs the tests of the real DLL one after another and waits if another copy of the repository is testing. `test/ui.sh` does not wait: all copies share twelve places for scenes, and the longest scenes start first (times in `build/uitimes`). Feature branches live in git worktrees under `.worktrees/`, with `toolchain`, `toolchain-as2`, `vendor` and `ui/api` linked from the main folder. Only the main folder installs into the game.
 

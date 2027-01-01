@@ -107,6 +107,8 @@ A new version of our UI does not load by itself here, as that needs a key press:
 
 The addon Follow is started by you, with "Follow" in the game's menu for a player of your group or with `/padfollow`, and then walks for you as always ([follow.md](follow.md)). The rumble has nothing to shake.
 
+**For pictures:** while the director runs ([showcase.md](showcase.md)), and only then, the small UI hides names and the chat, and opens its pages to show them (`SwlPadSmallStage.as`). Nobody else can ask for that; without the director the core refuses it. Nothing of it costs anything otherwise.
+
 ## Our windows with mouse and keyboard (not built)
 
 Mode 1 would be: our hotbar, windows, chat and quest list for somebody without a controller. Looked at on 2026-12-29. The plan since then, with a hotbar for keys and the game's own windows: [styles.md](styles.md).

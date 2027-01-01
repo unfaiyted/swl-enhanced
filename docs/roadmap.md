@@ -29,7 +29,7 @@ What comes next, part by part: [next.md](next.md).
 
 ## Next
 - **Performance**: analysed, first a measuring addon, then one thing at a time ([performance.md](performance.md))
-- **Pictures and clips for the README**: planned scene by scene, with a card in the game that says what to do and commands to record ([showcase.md](showcase.md)); when there is an evening for it
+- **Pictures and clips for the README**: planned scene by scene for every way to play, with a card in the game that says what to do ([showcase.md](showcase.md)); when there is an evening for it
 - **One experience bar with marks for AP and SP**: built, the default, with two more lines or experience only as a setting ([hud.md](hud.md)). To see in the game, below the highest level and at it: do the marks stand where the game's bar has them, do they move on when a point is earned, and do the numbers at the highest level agree with those the game shows under the mouse
 - **The D-pad before login**: built, waits for a try in the game (docs/login.md)
 - **Camera and movement as in FFXIV's legacy mode**: built as "Free camera" (`FreeCamera`), off, waits for its first try in the game. The client can move and look separately, and the server is told nothing new: [movement.md](movement.md#can-it-move-and-look-separately). To find out there: what abilities hit, how it looks to others, and whether the dodge goes the stick's way. Then: on for everybody, or not

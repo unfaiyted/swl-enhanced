@@ -79,6 +79,8 @@ A clip is recorded from the screen the game fills, or from the place of its wind
 
 The director ([showcase.md](showcase.md)) uses the same way, with the commands `shoot on`, `shoot off`, `play`, `card`, `say`, `buzz`, `roll` and `still`, and a second mode, `play`, in which only names are hidden and the stage can open and press nothing.
 
+**With mouse and keyboard** the large interface is not there, so `tools/stage` says "only with the controller's interface". The director alone can do something then: `start`, `play`, `stop`, and `page` in place of `open` and `press`. `page open settings|addons|hotbars|setup|slots|move` or the name of an addon, `page tab 2`, `page row 3`, `page card 1` (of "How do you want to play?"), `page part compass` (a display, while things can be moved), `page close`. All of it only opens and marks; `PAGES` in `src/stage.h` and `ui/SwlPadSmallStage.as` are the two lists. The order reaches the small interface through `say.xml`, and it answers with the same `stage` lines. It ends for the same reasons. `mode` in `done.txt` says how somebody plays: 0 controller, 1 our hotbars, 2 the game's own, 3 that with extra hotbars.
+
 `STAGE_DIR`, `STAGE_OUT` and `STAGE_WAIT` change the addon's folder, the folder for pictures and how many seconds to wait for a quiet moment.
 
 ## Commands from a shell: `tools/dev`

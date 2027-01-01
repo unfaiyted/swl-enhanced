@@ -2,6 +2,9 @@
 
 ## Not released
 
+- **The README is for everybody now,** and shorter: speed first, then the addons, then the ways to play, with the controller as one of them. The details have pages of their own: [installing](docs/install.md), [when something is wrong](docs/problems.md), [what there is and how sure it is](docs/features.md), and [a list of all documents](docs/README.md).
+- For developers: `tools/shoot` has eleven scenes for mouse and keyboard, 39 in all: addons, the question at the start, settings, moving things, extra hotbars, our hotbars. They are grouped by the way to play; the card asks you to change it and never does so itself. Names and the chat are hidden there, too, F8 and Shift+F8 go on and repeat, and the pointer is drawn into the films. Not tried in the game yet.
+- **Picking up a controller is noticed beside people who have a mission or something to say, too.** The sign over their head counted as an open window of the game, so you were not asked whether to change to the controller. Not tried in the game yet.
 
 ## 0.1.0-pre.10, 2026-12-31
 

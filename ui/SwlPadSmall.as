@@ -24,10 +24,10 @@ class SwlPadSmall {
 
     function SwlPadSmall(mc:MovieClip) { root = mc; tick = busy = waits = again = 0; cfg = ""; values = {}; addons = []; list = []; last = {}; }
     function start():Void {
-        front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this); pick = new SwlPadSmallPick(this);
+        SwlPadSmallStage.begin(); front(0); say("small: started, fonts: " + SwlPadArt.chooseFonts(root)); pad = new SwlPadSmallPad(); button = new SwlPadSmallButton(root.createEmptyMovieClip("button", 5), this); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); trail = new SwlPadSmallFollow(this); pick = new SwlPadSmallPick(this);
         number = DistributedValue.Create("SwlPadCommand"); if (Number(number.GetValue()) > 0) number.SetValue(0); number.SignalChanged.Connect(typed, this); read();
     }
-    function stop():Void { SwlPadFinds.want(false); SwlPadRecord.stop(); front(3); trail.stop(); pick.rest(); unwish(); move.shut(); dodge.remove(); dodge = undefined; number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
+    function stop():Void { SwlPadSmallStage.told(this, 0); SwlPadFinds.want(false); SwlPadRecord.stop(); front(3); trail.stop(); pick.rest(); unwish(); move.shut(); dodge.remove(); dodge = undefined; number.SignalChanged.Disconnect(typed, this); page.shut(); setup.shut(); button.shut(); }
 
     // ---- settings ----
     function read():Void {
@@ -125,8 +125,8 @@ class SwlPadSmall {
         busy = tick; line.load("SwlPad/state.xml");
     }
     function heard(a:Object):Void {
-        if (a.k == undefined || a.k.length != 16) return; if (SwlPadHint.pads(a.b)) SwlPadHint.repaint(root); pad.heard(a); pick.told(a.r); if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } var n:Number = parseInt(a.o, 10); if (isNaN(n) || n == told) return; var from:Number = told; told = n; if (from == undefined || n < from) return;
-        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (!(i > from && i <= n)) continue; if (c.nodeName == "D" && c.attributes.c == "big") SwlPadBig.mark(); else if (c.nodeName == "D") SwlPadSmallDev.run(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); else if (s.substr(0, 9) == "[follow] ") SwlPadSmall.inst.trail.told(s.substr(9).split(" ")); else if (!SwlPadRecord.heard(SwlPadSmallRec, s)) SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
+        if (a.k == undefined || a.k.length != 16) return; if (SwlPadHint.pads(a.b)) SwlPadHint.repaint(root); SwlPadSmallStage.told(this, parseInt(a.e, 10)); pad.heard(a); pick.told(a.r); if (a.c != cfg && getTimer() > waits) { if (cfg != "") read(); cfg = a.c; } var n:Number = parseInt(a.o, 10); if (isNaN(n) || n == told) return; var from:Number = told; told = n; if (from == undefined || n < from) return;
+        var x:XML = new XML(); x.ignoreWhite = true; x.onLoad = function(ok:Boolean) { if (ok) for (var c:XMLNode = x.firstChild.firstChild; c != null; c = c.nextSibling) { var i:Number = parseInt(c.attributes.n, 10); var s:String = c.attributes.t; if (!(i > from && i <= n)) continue; if (c.nodeName == "D" && c.attributes.c == "big") SwlPadBig.mark(); else if (c.nodeName == "D" && String(c.attributes.c).substr(0, 6) == "stage ") SwlPadSmallStage.order(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); else if (c.nodeName == "D") SwlPadSmallDev.run(SwlPadSmall.inst, parseInt(c.attributes.i, 10), String(c.attributes.c)); else if (s.substr(0, 9) == "[follow] ") SwlPadSmall.inst.trail.told(s.substr(9).split(" ")); else if (!SwlPadRecord.heard(SwlPadSmallRec, s)) SwlPadSmall.print(s); } }; x.load("SwlPad/say.xml");
     }
 
     // ---- what addons want to know, as in SwlPadData ----
@@ -148,10 +148,10 @@ class SwlPadSmall {
     function frame():Void {
         if (SwlPadArt.fades.length > 0) SwlPadArt.fade_();
         if (hidden != was) { was = hidden; if (was) rest(); else { front(0); if (Number(number.GetValue()) > 0) number.SetValue(0); busy = 0; line = undefined; told = undefined; last = {}; button.config(); } }
-        if (was) return; tick++; if (wants != undefined && move == undefined && getTimer() > late) { unwish(); print("Moving things on the screen did not open: the file SwlPadMove.swf is missing or damaged. Install SWL Enhanced again."); } if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (tick % 15 == 7) SwlPadBig.look(num("Addon.looks.Big", 1) != 0, num("Addon.looks.Flat", 0) != 0); trail.frame(tick); if (page.open) page.frame(); setup.frame(); pick.frame(); pad.frame(tick); button.frame(); dodge.step(tick); if (page.open || setup.open) shutAt = getTimer(); else if ((page.made || setup.made) && getTimer() - shutAt > LONG && tick % 60 == 0 && !Character.GetClientCharacter().IsInCombat()) idle();
+        if (was) return; tick++; if (wants != undefined && move == undefined && getTimer() > late) { unwish(); print("Moving things on the screen did not open: the file SwlPadMove.swf is missing or damaged. Install SWL Enhanced again."); } if (tick % 12 == 1 || (pad.win != undefined && tick % 2 == 0)) poll(); if (tick % 8 == 3 && cfg != "") tell(); if (tick % 15 == 7) SwlPadBig.look(num("Addon.looks.Big", 1) != 0, num("Addon.looks.Flat", 0) != 0); trail.frame(tick); if (page.open) page.frame(); setup.frame(); pick.frame(); pad.frame(tick); button.frame(); dodge.step(tick); if (page.open || setup.open) shutAt = getTimer(); else if ((page.made || setup.made) && getTimer() - shutAt > LONG && tick % 60 == 0 && !Character.GetClientCharacter().IsInCombat()) idle(); if (SwlPadSmallStage.live) SwlPadSmallStage.frame(this);
     }
     static var LONG:Number = 60000; var shutAt:Number; function idle():Void { // windows closed for a minute go with all their parts, as in the large UI: the client goes through everything there is, also what is hidden
         if (page.made) { page.mc.removeMovieClip(); page = new SwlPadSmallPage(root.createEmptyMovieClip("page", 10), this); } if (setup.made) { setup.mc.removeMovieClip(); setup = new SwlPadSmallSetup(root.createEmptyMovieClip("setup", 12), this); }
     }
-    function rest():Void { page.shut(); button.shut(); setup.rest(); pick.rest(); unwish(); move.shut(); front(3); } // a cutscene: nothing of ours stays open, so the mouse, Escape and a controller are the game's
+    function rest():Void { SwlPadSmallStage.told(this, 0); page.shut(); button.shut(); setup.rest(); pick.rest(); unwish(); move.shut(); front(3); } // a cutscene: nothing of ours stays open, so the mouse, Escape and a controller are the game's
 }

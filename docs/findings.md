@@ -78,7 +78,7 @@
 
 ## Performance under Proton
 - Wine's `d3dcompiler_43` failed on tens of thousands of this game's shaders and made it crawl. Microsoft's DLLs fix it (`install-directx.sh`).
-- On this machine the desktop session forces the integrated GPU, which hides the NVIDIA card; hence the launch options in the README.
+- On this machine the desktop session forces the integrated GPU, which hides the NVIDIA card; hence the launch options in [problems.md](problems.md).
 
 ## Memory
 
