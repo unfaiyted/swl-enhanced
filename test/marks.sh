@@ -6,7 +6,7 @@ say() { printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - %s\
 begin() { rm -rf "$T/Data"; mkdir -p "$U"; echo '<marks v="1" p="3140" ok="1"><m k="8"/></marks>' > "$U/marks.xml"; rm -f "$T/swlpad.log" "$T/out.txt" "$T/ClientLog.txt"; cp test/test.ini "$T/swlpad.ini"; cp build/swlpad_core.dll "$T/"; pad 0; FAKE_PAD=front FAKE_DO=$1 FAKE_MS=$2 ./test/headless.sh > /dev/null & H=$!; till 'grep -q "controller 0 connected" $T/swlpad.log'; say "front 1 0"; sleep 1.5; }
 v() { sed 's/.* v="\([0-9]*\)".*/\1/' "$U/marks.xml"; }
 begin marks 26000; ck "nobody asked: nothing there, also not the file of an earlier session" '[ ! -e $U/marks.xml ] && ! grep -q "marks:" $T/swlpad.log'
-say "marks 41 3140"; till 'grep -q "ok=\"1\"" $U/marks.xml'; m=$(grep -o '<m [^>]*/>' "$U/marks.xml")
+say "marks 41 3140"; till 'grep -q "ok=\"1\"" $U/marks.xml'; m=$(grep -o '<m [^>]*/>' "$U/marks.xml"); n=" mk=\"$(v)\""; till 'grep -q "$n" $U/state.xml'; ck "the UI is told the number of the file:$n" 'grep -q "$n" $U/state.xml'
 want='<m k="4" i="77" x="12.0" z="13.0" r="0" s="0" l="One long name that does not fit into sixteen" t="" b="" d="ShowMissionWaypoints"/>
 <m k="8" i="3" x="700.5" z="410.0" r="0" s="0" l="" t="&lt;localized id=29867 category=51000 /&gt;" b="minimap_bank.tga" d="ShowShopWaypoints"/>
 <m k="12" i="55" x="21.0" z="22.0" r="0" s="0" l="" t="" b="" d=""/>

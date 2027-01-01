@@ -3,8 +3,8 @@ import { tools } from '../raid.mjs';
 export default async ({ st, conf, logs, run, check, fire, js, shot }) => {
   const T = await tools({ st, js, run, fire }), { look, cost, now, made } = T, tell = async () => { await fire('raid:tell', 0); const [name, kind, state, hp, effects, rows] = logs.filter(l => l.startsWith('RAID ')).pop().slice(5).split('|'); return { name, kind, state, hp, effects: +effects, rows: +rows }; };
   const per = (o, k) => o == null ? 0 : o.n(k) / o.s, say = (w, c, t) => st.chat.push([++st.h, w, c, '', t]); let marks = 0, v = 1;
-  st.marks = () => { marks++; return `<marks v="${v}" p="3030" ok="1">` + Array.from({ length: 80 }, (_, i) => `<m k="4" i="${i}" x="${100 + i * 37 % 800}" z="${100 + i * 61 % 800}" r="0" s="0" l="Somebody ${i}" t="" b="${i % 3 ? 'minimap_vendor.tga' : ''}" d=""/>`).join('') + '</marks>'; };
-  await fire('chatwindow'); await fire('map'); await fire('map:at:330:380'); await fire('frames:start', 900); await fire('gains:ready', 300); st.chat = []; st.h = 0; for (let i = 0; i < 30; i++) say('General', 'ChatgroupVicinity', `line ${i}`); st.w = 0; st.hear = true; await run(4500); await fire('raid:quick', 60);
+  st.marks = () => { marks++; return `<marks v="${String(v).padStart(5, '0')}" p="3030" ok="1">` + Array.from({ length: 80 }, (_, i) => `<m k="4" i="${i}" x="${100 + i * 37 % 800}" z="${100 + i * 61 % 800}" r="0" s="0" l="Somebody ${i}" t="" b="${i % 3 ? 'minimap_vendor.tga' : ''}" d=""/>`).join('') + '</marks>'; };
+  st.mk = () => v; await fire('chatwindow'); await fire('map'); await fire('map:at:330:380'); await fire('frames:start', 900); await fire('gains:ready', 300); st.chat = []; st.h = 0; for (let i = 0; i < 30; i++) say('General', 'ChatgroupVicinity', `line ${i}`); st.w = 0; st.hear = true; await run(4500); await fire('raid:quick', 60);
   const raid = {};
   for (const people of [10, 40]) {
     await fire('raid:start:' + people + (T.timed ? ':plain' : ''), 1500); await fire('frames:aim:2', 100); await fire('raid:effects:40', 300); await cost('battle:1'); await run(1000);
