@@ -145,6 +145,7 @@ SAY = [
   'a click talks and opens doors, and does ',
   'a controller is there\\. Only its buttons ',
   'a controller plays',
+  'a fault of the test: this thread says no',
   'a report: its window opens',
   'a report: swlpad_update\\.exe did not star',
   'addon (?:follow|looks|notes|perf|remind|rumble|scenes|sprint|stage|status|watch): ',

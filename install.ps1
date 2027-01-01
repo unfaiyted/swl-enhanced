@@ -416,7 +416,7 @@ function Save-Logs {
 }
 
 function Remove-Mod {
-    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad.ini.bak', 'swlpad.ini.bak.new', 'swlpad.ini.new', 'swlpad.ini.damaged', 'swlpad.ini.older', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
+    $files = @('swlpad_core.dll', 'swlpad_launcher.dll', 'swlpad.version', 'swlpad.ini', 'swlpad.ini.bak', 'swlpad.ini.bak.new', 'swlpad.ini.new', 'swlpad.ini.damaged', 'swlpad.ini.older', 'swlpad/update.txt', 'swlpad/started.txt', 'swlpad/extras.bin', 'swlpad/extras.bin.new', 'swlpad/extras.txt', 'swlpad/update.log', 'swlpad/swlpad_update.exe', 'swlpad/swlpad_update.old', 'swlpad.log', 'swlpad_launcher.log', 'swlpad/reports/made.txt', 'swlpad/reports/said.txt', 'swlpad/reports/try.tmp' | ForEach-Object { Join-Path $Game $_ })
     if (Test-OtherLoader) { Write-Host 'faultrep.dll in the game''s folder is not ours, leaving it alone' } else { $files += Join-Path $Game 'faultrep.dll' }
     foreach ($f in 'SwlPadBar.swf', 'SwlPadLogin.swf', 'SwlPadSmall.swf', 'SwlPadDesk.swf', 'SwlPadMove.swf', 'Modules.xml', 'Modules.bxml', 'CharPrefs.xml', 'CharPrefs.bxml', 'bar.xml', 'state.xml', 'say.xml', 'chat.xml', 'chatall.xml', 'typed.xml', 'wells.xml', 'marks.xml', 'addon.xml') { $files += Join-Path $Game "$ui/$f" }
     $names = @('follow', 'looks', 'notes', 'perf', 'remind', 'rumble', 'sprint', 'status', 'watch') # the folders of our addons hold only what we and they have written; those of others stay
@@ -677,6 +677,7 @@ $say = @(
     'a click talks and opens doors, and does ',
     'a controller is there\. Only its buttons ',
     'a controller plays',
+    'a fault of the test: this thread says no',
     'a report: its window opens',
     'a report: swlpad_update\.exe did not star',
     'addon (?:follow|looks|notes|perf|remind|rumble|scenes|sprint|stage|status|watch): ',

@@ -20,9 +20,15 @@ class Work {
     std::string failFile() const { return dir + "swlpad\\extras.txt"; }
     fetch::Fails fails() { fetch::Fails f; File r(failFile()); const U64 n = r.good() ? r.size() : 0; if (n && n < 2u << 20) { std::string t((size_t)n, 0); if (r.read(0, &t[0], (U)n)) f.read(t.c_str()); } return f; }
     void note() { fetch::Fails f = fails(); f.add(failed, snap); const std::string t = f.text(); if (FILE* o = fopen(failFile().c_str(), "wb")) { fwrite(t.data(), 1, t.size(), o); fclose(o); } log("clothes and figures: %u files did not come", (unsigned)failed.size()); failed.clear(); }
-    void space() { ULARGE_INTEGER f; room = GetDiskFreeSpaceExA((dir + "RDB").c_str(), &f, 0, 0) ? (long)(f.QuadPart / 1000000 > 0x7FFFFFFF ? 0x7FFFFFFF : f.QuadPart / 1000000) : -1; }
+    long roomHere = -1; // a test's
+    void space() { if (roomHere >= 0) { room = roomHere; return; } ULARGE_INTEGER f; room = GetDiskFreeSpaceExA((dir + "RDB").c_str(), &f, 0, 0) ? (long)(f.QuadPart / 1000000 > 0x7FFFFFFF ? 0x7FFFFFFF : f.QuadPart / 1000000) : -1; }
     static DWORD WINAPI run(void* p) { ((Work*)p)->works(); return 0; }
-    void works() { DWORD looked = 0; while (!over) { beat = GetTickCount(); saver.work(hands); if (phase == LOOK) { look(); phase = FOUND; } else if (phase == NOTE) { note(); phase = FREE; }
+    void works() { DWORD looked = 0; while (!over) {
+#ifdef STANDIN
+            { static const DWORD since = GetTickCount(); static char f[24]; static const DWORD silent = GetEnvironmentVariableA("FAKE_FAULT", f, sizeof f) && !strncmp(f, "silent:", 7) ? atoi(f + 7) : 0; if (silent && GetTickCount() - since > silent) { log("a fault of the test: this thread says nothing more"); Sleep(INFINITE); } }
+            { static char r[16]; static const bool full_ = GetEnvironmentVariableA("FAKE_ROOM", r, sizeof r); if (full_) { roomHere = atol(r); } }
+#endif
+            beat = GetTickCount(); saver.work(hands); if (phase == LOOK) { look(); phase = FOUND; } else if (phase == NOTE) { note(); phase = FREE; }
             if (getting && due::since(GetTickCount(), looked) > 2000) { space(); plays = updater::gameRuns(); looked = due::stamp(GetTickCount()); } WaitForSingleObject(wake, getting || phase != FREE ? 200 : 1000); } }
     void say(const char* what) { log("clothes and figures: %s, %u of %u files, %u of %u MB", what, job.have, job.files, fetch::Job::mb(job.got), fetch::Job::mb(job.all)); }
 public:
@@ -41,7 +47,7 @@ public:
         if (!idle) { hands.drop(); if (hands.done()) other = true; /* a mark is set, or it ends: it says "done" until it has begun, and so another state has to come first */ else other = false, fresh = true; }
         const bool may = idle && !other; if (may && fresh && quiet && !hands.take()) { fresh = false; log("clothes and figures: the launcher's memory is not as expected, nothing is fetched"); } else if (may && fresh && quiet) { fresh = false; full = false; if (job.is == fetch::OFF || job.is == fetch::ALL || job.why == fetch::BUSY) wants = true, wantedAt = now; }
         if (wants && due::age(now, wantedAt) > 10000) { wants = false; log("clothes and figures: the launcher is busy with its index, nothing is fetched"); }
-        if (wants && may && quiet && !fresh && phase == FREE && hands.same() && hands.snapshot(snap)) { wants = false; if (snap.lists.empty()) log("clothes and figures: the launcher's index is not as expected, nothing is fetched"); else { check = !on; stop = false; percent = done = seen = 0; if (on) job.look(now); phase = LOOK; SetEvent(wake); } }
+        if (wants && may && quiet && !fresh && phase == FREE && hands.same() && hands.snapshot(snap)) { wants = false; if (snap.lists.empty()) log("clothes and figures: the launcher's index is not as expected, nothing is fetched"); else { check = !on; stop = plays = false; percent = done = seen = 0; if (on) job.look(now); phase = LOOK; SetEvent(wake); } }
         if (job.is == fetch::LOOKS) { if (const int d = done; d != seen) seen = d, job.sign(now); }
         if (phase == FOUND) { const Found f = found; if (f == HAS && !check && job.is == fetch::LOOKS) { const U64 need = [&] { U64 d = 0; for (auto& w : want) d += w.disk(); return d; }(); job.found(std::move(want), now); if (job.is == fetch::GETS && (room < 0 || (U64)room < need / 1000000 + fetch::MARGIN)) job.give(fetch::ROOM); }
             else if (f == NOTFULL || (check && f == HAS)) { full = f == HAS; if (!check) { job = fetch::Job(job.chose()); log("clothes and figures: this is not the full client, so nothing is fetched"); } } else if (f == NOTLISTS) job.give(fetch::UNSURE); else if (f == PLAYS) job.give(fetch::BUSY); want.clear(); phase = FREE; }

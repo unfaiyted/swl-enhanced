@@ -186,6 +186,40 @@ The field below the launcher's box held an advertisement. Nothing comes any more
 - **Without the launcher in front** it starts all the same: whoever does something else while the launcher patches wants just that.
 - The licence that may come after Start is never answered.
 
+## Clothes, weapons and figures
+
+`FetchExtras=1` in `swlpad.ini`, on at first, also buttons in our panel and a line in the game's settings. "Full client" leaves out every file that is in none of Funcom's packages, and that is all clothes, weapons and figures: on a Steam Deck 7,311 files, 908 MB to download and about 2.4 GB on the disk. The game fetches each when somebody wears it, and the picture waits for it ([loading.md](loading.md#a-file-that-is-not-there-yet)). So for whoever has the full client they are one more step of the launcher's download. **Never run in the real launcher**; what is said of its code is PROVEN by reading, unless marked.
+
+**What the player sees.** When the launcher is done and files are missing, a strip lies over Start (43 to 747 across, 445 to 502 down): "Downloading clothes, weapons and figures: 410 of 910 MB, about 6 min", "Pause", "Play now anyway", and that the picture can stop for a moment in the game until all is there. On the panel: both sizes, and "Do not fetch". Start cannot be pressed meanwhile, by mouse, keyboard or controller.
+
+- **"Play now anyway"** is one press: Start is pressed for the player (`launch::Play`), the rest goes on next time, and nothing is held again in this run. Neither of the two buttons is over the place of Start, and with the controller nothing is chosen at first, so a press of habit does nothing. The launcher cannot be used by keyboard; here the first Enter, Space or Tab shows the frame on "Play now anyway", and Enter or Space takes it.
+- **Start comes back by itself when** all is there; nothing has moved for 30 s; four files in a row failed (no connection, or wrong checksums); there is too little room (what is missing and 2 GB more); the player pauses or switches it off; repair or "Apply" begins; the game runs; anything is not as expected; or our part is gone. **Nothing of the launcher is changed to hold it:** our part paints over Start and keeps presses to itself, and asks anew at each picture and each press whether it still may (`fetch::Job::holds`): something has to have moved within 30 s, and our other thread has to have shown itself within 3 s. If we crash, stand, let go (the guard) or cannot be seen, Start is as the launcher made it.
+- **"Start by itself"** waits until it is done or given up, and then counts as ever.
+- **The second start:** the look whether something is missing takes some hundredths of a second, beside the launcher, and nothing is shown before 0.3 s are over. The first look reads the lists of all models, 342 MB: 3 s on a fast disk, perhaps a minute on a hard disk, and the strip says so.
+- **Without the full client** nothing is fetched and nothing held. Asked is not the tick in the options, which may not have been applied, but the index: of the meshes and textures in Funcom's packages no more than 50 may be missing.
+- A file that failed in three starts is left to the game until a patch changes it (`swlpad/extras.txt`). What the lists say is kept in `swlpad/extras.bin`. Both can be deleted.
+
+**How the launcher is made to do it** (`src/launcherorder.h`). No download code of ours, and nothing written into `RDB`.
+
+| | |
+|---|---|
+| `0x46F240` | orders one file, as the launcher does at `0x47B34A`: four arguments (kind and id behind 16 bytes of zero; the place in the index; 0; the size). It downloads, checks the MD5, unpacks and writes as with every other file. False: refused |
+| `0xB79230` | the source: lock at +0x30, flags +0x88, keys +0xCC (sorted), places +0xDC (28 bytes each) |
+| a place | file 255: not here. Flags: 1 in a package, 2 passed over, 0x80 under way, 0x40 failed (gone at the next start) |
+| `0xB79260`, `0xB79248` | downloads given up; bytes received |
+| `0xB84B2C` | the state of its patching thread, 0xE: done, Start is there. Its error page comes only from state 9, which sets the count of failures back before (`0x45846B`), so a file of ours that fails cannot bring "Not all resources were downloaded correctly" |
+| `0xB84C18` to `1A` | marks for repair, compact, "Apply" |
+| `0x478900` | writes the index, if something is new and the last time is a minute ago. The launcher does this itself when it ends, so only one that is killed loses anything |
+
+- Only from the launcher's main thread, after a picture, two in one picture and eight under way at most. Repair, "Apply" and the end begin on that thread, so never while we are inside.
+- After "Apply" up to a second goes by, and then the patching thread takes the source apart **with the state still at 0xE**. So after any press with the options or a question open nothing is touched for 3 s; and once a mark was seen, not before another state was seen and then 0xE again.
+- At each picture the source, its tables, the downloads and their thread have to be the ones found when it was done.
+- The main thread never waits for a lock: taken means at the next picture.
+- Saving takes long (27 MB), so a thread of ours calls it. The main thread lets go only once that thread has the source's lock, and the launcher's own saving at its end waits for that lock (`order::Saver`). That a thread of ours may call it is LIKELY: what it keeps for a thread is made at first use (`0x442FF0`).
+- Nine pieces of code are compared first (`src/launcherknown.h`). If one differs, only this is left out; the panel and the controller are not touched by it.
+
+**OPEN:** whether the slider for the download speed holds for our orders too; how long it really takes; whether Funcom's server sends thousands of single files as quickly as the sizes suggest.
+
 ## Shaders before the game: a study, and not to be built now
 
 2026-12-31. Two questions were open. Whether it can be done is answered in [shaders.md](shaders.md#could-they-be-made-before-the-game-runs-2026-12-30-an-answer-for-the-launcher-nothing-built): yes, everything needed lies on the disk. Whether it is worth it, by reading `ready` as it is now and from the times measured for it ([perf-addon.md](../perf-addon.md#shaders-nobody-has-met-yet-variantsbin)); nothing new was measured:
@@ -214,7 +248,9 @@ The dear part is the first one: about a third of `t_ready.h`, what finds out whi
 | The same rules against the installed `Patcher.swf`, offline in Ruffle: places, lists, slider, questions, licence, the news, start by itself | `test/launcherui.sh` |
 | Loader, broken DLLs, both entries, pressing, drawing, message boxes, the end, "not as expected" | `test/launcher.sh`, with a stand-in (`test/fakelauncher.cpp`) on an invisible screen |
 | Pictures of it all, over a bright and a dark desktop, stretched and not | `test/launchersheet.sh`, by hand: the installed Flash from Ruffle as the stand-in's picture, ours drawn over it by the real DLL. Look at `build/launcher-sheet.png` |
-| **Not at all** | a press in the real program, message boxes there, our panel and the mouse on it there, Windows |
+| Clothes, weapons and figures: each way in which Start comes back, the clock, the words | `test/fetch_test.cpp`; the launcher's memory, locks and saving: `test/order_test.cpp`, both with `build.sh test` |
+| The same with the real DLL: lost connection, wrong checksum, no room, Start in the middle, repair and "Apply" in the middle, killed, our part broken while it holds | `test/launcherextras.sh`, with downloads made up in the stand-in (`test/launch/files.h`) |
+| **Not at all** | a press in the real program, a file ordered there, message boxes there, our panel and the mouse on it there, Windows |
 
 The rules, the installed Flash and the stand-in are each run three times, with the Flash lying in the window as it was drawn, 1.025 times as high, and at x 0.97 + 9, y 1.06 - 11; in Ruffle the 1.025 come from the framework's own three lines (`Stand.lay`). In all of them the frame has to be around the chosen button as it lies in the window.
 

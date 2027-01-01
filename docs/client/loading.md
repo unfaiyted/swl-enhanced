@@ -412,7 +412,7 @@ A recording on a Steam Deck, zone 5060, "Full client" installed: eight stops of 
 
 ### Fetching all clothes, weapons and figures once, in advance (design, 2027-01-01)
 
-Not built. The player starts it once; then the client gets everything in this group that it lacks, and the stops for it are over. PROVEN: read in the client's code or counted in two copies of `le.idx`. Nothing of it was run.
+**Built for the launcher instead** ([launcher.md](launcher.md#clothes-weapons-and-figures)), where nobody plays meanwhile. What follows is the way inside the game, for whoever does not have the full client or plays before all is there; not built. The player starts it once; then the client gets everything in this group that it lacks, and the stops for it are over. PROVEN: read in the client's code or counted in two copies of `le.idx`. Nothing of it was run.
 
 **How much** (the Deck, without languages):
 
