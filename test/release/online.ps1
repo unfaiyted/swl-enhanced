@@ -169,8 +169,10 @@ try {
     Ok 'open, and without our strictness' (Said 'still here, Continue, $') $true
     Ok 'took the new one meanwhile' (Read-Game 'swlpad.version').Trim() '0.0.3'
     Ok 'a report, into the folder one is in' (Enter-Line (With '-Report -Quiet')) 0
-    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "12:00:00.000 swlpad loaded in X`r`n12:00:01.000 [chat] Somebody: private words`r`n12:00:02.000 login: for name=Somebody`r`n")
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "== run 270101-194136-07, game, version 0.1.0-pre.12, 2027-01-01 13:41:36, UTC-06:00, Windows 10.0.22631, up 47.2 days`r`n12:00:00.000 swlpad loaded in X`r`n12:00:00.100 [perf] mark Kiesweg seven`r`n12:00:00.200 config: ignoring Kiesweg`r`n12:00:00.300 addon looks: title=Kiesweg`r`n12:00:00.400 config loaded: from D:\Kiesweg 7\other place\swlpad.ini`r`n12:00:00.500 [perf] mark 12`r`n== run Kiesweg`r`n12:00:01.000 [chat] Somebody: private words`r`n12:00:02.000 login: for name=Somebody`r`n")
     [IO.File]::WriteAllText((Join-Path $game 'swlpad_launcher.log'), "12:00:00.000 ready`r`n")
+    [void][IO.Directory]::CreateDirectory((Join-Path $game 'swlpad/logs')); [void][IO.Directory]::CreateDirectory((Join-Path $game 'Data/Gui/Custom/Kiesweg')); [IO.File]::WriteAllText((Join-Path $game 'Data/Gui/Custom/Kiesweg/Kiesweg.swf'), 'x')
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad/logs/launcher-1.log'), "== run 270101-194136-07, launcher, version 0.1.0-pre.12, 2027-01-01 13:41:36, UTC-06:00, Windows 10.0.22631, up 47.2 days`r`n12:00:00.000 the launcher is as expected`r`n")
     [IO.File]::WriteAllText((Join-Path $game 'Patcher.log'), "[x] [Patcher] fine`r`n[x] [Patcher/Auth] private words`r`n[x] [Patcher] session=private words`r`n")
     $theirs = [IO.File]::ReadAllBytes((Join-Path $game 'ClientLog.txt'))
     [IO.File]::WriteAllText((Join-Path $game 'ClientLog.txt'), "[x] WARNING: Scaleform.SwlPad - started, potion icon true`r`n[x] WARNING: Scaleform.SwlPad - data 7 name=Somebody`r`n[x] WARNING: Scaleform.SwlPad - typed private words`r`n")
@@ -186,12 +188,17 @@ try {
         Ok 'with the report, our logs, the settings and the files' (@('swlpad-report.txt', 'swlpad.log', 'swlpad_launcher.log', 'launcher-funcom.txt', 'settings.txt', 'files.txt' | Where-Object { -not (Test-Path -LiteralPath (Join-Path $open $_)) }) -join ' ') ''
         Ok 'what is about the program is in it' ($all -match 'swlpad loaded in X' -and $all -match '\[Patcher\] fine') 'True'
         Ok 'what our windows say in the log of the game is in it, too' ($all -match 'started, potion icon true') 'True'
+        Ok 'nor what a player has written, nor folders' ($all -match 'Kiesweg') 'False'
+        Ok 'but that there was something, and a number' ($all -match '\[perf\] mark <text>' -and $all -match '\[perf\] mark 12' -and $all -match 'from <folder>/swlpad\.ini') 'True'
+        Ok 'the first line of our log' ($all -match '(?m)^\W?== run 270101-194136-07, game, .+up 47\.2 days') 'True'
+        Ok 'the start of the launcher before' ([IO.File]::ReadAllText((Join-Path $open 'launcher-before-1.log')) -match 'launcher, version .+\s+12:00:00\.000 the launcher is as expected') 'True'
         Ok 'chat, names and accounts are not' ($all -match 'private words|Somebody') 'False'
         if ($windows) { Ok 'the screen is in it' (Test-Path -LiteralPath (Join-Path $open 'screen.txt')) 'True' }
         Remove-Item -LiteralPath $zips[0].FullName
     }
     foreach ($n in 'swlpad.log', 'swlpad_launcher.log', 'Patcher.log') { Remove-Item -LiteralPath (Join-Path $game $n) }
     [IO.File]::WriteAllBytes((Join-Path $game 'ClientLog.txt'), $theirs)
+    foreach ($d in 'swlpad/logs', 'Data/Gui/Custom/Kiesweg') { Remove-Item -LiteralPath (Join-Path $game $d) -Recurse }
     Ok 'with the version' ([IO.File]::ReadAllText((Join-Path $work 'swlpad-report.txt')).Contains('installed: 0.0.3')) $true
 
     # looked at first, then run as a file
@@ -209,7 +216,11 @@ try {
     }
 
     $env:SWL_SOURCE = 'http://127.0.0.1:9'
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), ('a' * 400000))
     Ok 'removes by one line, without a network' (Enter-Line (With '-Remove')) 0
+    Ok 'the log of the last start stays, cut' ((Get-Item -LiteralPath (Join-Path $game 'swlpad/logs/0.log')).Length) (260KB + 7)
+    Ok 'and it says so' (Said 'still there') $true
+    Ok 'removes the logs, too' (Enter-Line (With '-Remove -All')) 0
     Ok 'and all is as before' (Get-State $game) $before
     Ok 'no folder of ours is left behind' (Get-Left) $left
     $asked = @(Get-Content -LiteralPath $log | Select-Object -Skip 1 | Where-Object { $_ -match '^/(releases|files)' } | ForEach-Object { ($_ -split ' \| ', 2)[1] } | Select-Object -Unique)

@@ -1,5 +1,5 @@
 // What people write stands in files of ours, as our UI can read nothing else: chat.xml and chatall.xml (chat.h), typed.xml (typing.h). They are there only while the game runs with the controller.
-// Taken away: when the game closes and when it starts (loader.cpp), when the launcher starts (launcher.cpp; that is for a game that crashed), and the first two when the game's own controls are chosen (chat.h). What is in typed.xml goes as soon as a line is sent or given up. Not after a crash in the crashing process itself, where nothing can be relied on.
+// Taken away: when the game closes and when it starts (loader.cpp), when the launcher starts (loader.cpp, too; that is for a game that crashed), and the first two when the game's own controls are chosen (chat.h). What is in typed.xml goes as soon as a line is sent or given up. Not after a crash in the crashing process itself, where nothing can be relied on.
 #pragma once
 #include <windows.h>
 #include <stdio.h>

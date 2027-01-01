@@ -54,6 +54,23 @@ Start sets a mark and closes the window (0x44B180). Then the loop ends, and only
 
 If the DirectX 11 program cannot be started, it tries the other one.
 
+## The guard
+
+Our part runs in somebody else's program, and a fault of ours would come back at every start. So each start leaves a note (the box `swlpad/logs/launcher-0.box`, [logging.md](../logging.md)), and the loader decides with that of the start before (`src/guard.h`, no Windows in it, tried start by start in `test/guard_test.cpp`; with the real loader in `test/guard.sh`):
+
+| The start before, with the same `swlpad_launcher.dll` | This start |
+|---|---|
+| ended in its own way, or is still open | with us |
+| crashed or was ended from outside before it had run well for 20 seconds, or later while its window was in our part | without us |
+| our part let go by itself, because the window stood in it or it was slow | without us |
+| was without us, after one bad start | with us again |
+| was without us, after two bad starts in a row | without us, until there is another version, or `/padlauncher` in the game |
+
+- **While it runs** the controller's thread looks at the launcher's. More than 2 seconds at the same place in our part, or five pictures within 10 seconds for which our part needed more than 50 ms each, and it lets go of everything as at the end. Pictures do not count while the whole computer was late, and neither does sleep. A launcher that stands in its own code is only noted in the log: letting go would not help.
+- **Closing it is never a bad start,** however soon. Ending it with the Task Manager or switching the computer off within the first 20 seconds does look like a crash; that costs one start without our panel, and a good one clears the count.
+- **The launcher's thread never waits for us.** It writes no file and starts no program: lines of the log and the work of our buttons go into memory, and a thread of ours does them. What it holds is a lock for copying one line.
+- After the second bad start the core says so once in the game, as the launcher has nothing of ours that could.
+
 ## Steam
 
 - The overlay draws where a program presents its picture. The launcher never does, so no overlay is to be expected over it. LIKELY
@@ -69,6 +86,7 @@ If the DirectX 11 program cannot be started, it tries the other one.
 | `src/launch.h` | which button is chosen, and when a press is given on. No Windows calls, so the tests run the same code |
 | `src/launchdraw.h` | the frame and our panel |
 | `src/launcherknown.h` | the one version of the launcher it was made for: addresses, bytes |
+| `src/guard.h`, `src/outside.h` | whether our part is loaded at all; what the player is told in the game |
 | `src/launcher.cpp` | the two entries, reading the Flash, the controller's thread, message boxes, the log `swlpad_launcher.log` |
 | `src/xpad.h` | finding XInput, shared with the core; the DualSense is read by `hidpad.h` and `dualsense.h` as they are |
 
@@ -121,7 +139,7 @@ The field below the launcher's box held an advertisement. Nothing comes any more
 - **No click is lost in silence:** the log says "a click on start by itself did not count" with the reason and the place, twenty times in a run at most. Reasons: a double click, let go elsewhere or outside of the window, beside the buttons, it had only just come (the buttons for a newer version and for the question about the last game, in their first half second). Each click that counts has a line, too, with the place in the message and that of the pointer. And if the button goes down where ours are seen and no message comes, the log says what lies there: the taskbar, another window, or the launcher's own.
 - **Nothing of the launcher has to agree first.** Until 0.1.0-pre.8 a click counted only once the launcher's Flash had said that the pointer is where we believe it, on two of its pages only, and half a second after any change of its buttons. A player without a controller who never got that far had dead checkboxes, without a word. Our panel is painted and hit by the same numbers, so none of it is needed for the mouse.
 - **Above the taskbar** (`launch::lifted`): with the first picture, and only then, the window goes up as far as needed, by 16 lines over the top of the screen at most; the launcher's own corner buttons begin at 26. With fewer than about 715 free lines for the whole screen (1920 x 1080 at 175 %) our lowest row does not fit; then the window can be pulled up by hand, and the settings in the game have the same switches. The log has the window's place, the free lines and the real height of the screen.
-- **`swlpad.ini` cannot be replaced** for a moment, as when a virus scanner looks into the new file: tried six times within 150 ms, then written in its place. If that fails as well the panel says that it is not saved and the log has Windows' number. The tick is always read from the file again, by the rules the game reads it with: of two lines with one name the last counts.
+- **`swlpad.ini` cannot be replaced** for a moment, as when a virus scanner looks into the new file: tried for two seconds, then written in its place. The game may run at the same time and save a setting of its own: whoever changes the file has a turn (`src/settingsfile.h`) from reading it to putting the new one, so neither undoes the other's change. The core never waits for that turn, it tries again like for a file that is held; the launcher's own thread has nothing to do with it. A damaged or empty file is not touched: the game puts its last good text back. If it fails as well the panel says that it is not saved and the log has Windows' number. The tick is always read from the file again, by the rules the game reads it with: of two lines with one name the last counts.
 - **An advertisement after all:** if most of the field is solid for a second, the panel leaves it free, with its link, and only the line with the hints stays.
 - **Its ground is 95 % black**, as the desktop behind may be bright or dark.
 - **A newer version:** a line "Update to 0.2.0 is there" and two smaller buttons, 614 to 635 down, reached like the first with D-pad or mouse. The left one, "Update now", asks in a message box of Windows, which the controller answers like the launcher's own, and starts `swlpad/swlpad_update.exe` ([release.md](../release.md#update-now)). When that has everything ready, our part closes the launcher with `WM_CLOSE`, as its own Quit does (0x44B160; Start sets a mark at 0x8EC5EA before that, and without the mark no game starts). PROVEN by reading, not tried in the real launcher. The right one, "What is new", opens the page of that version in the browser. The question to GitHub runs on a thread of its own, at each start of the launcher, but not twice within a minute (`swlpad/update.txt`), only in a version that was released, and not with `Updates=0`. More in [release.md](../release.md#the-version). Whether a browser opens from the real launcher under Proton has not been tried.

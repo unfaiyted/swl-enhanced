@@ -8,12 +8,12 @@ Not tried on real Windows or in the real game yet, see [below](#not-tried).
 
 - **In the launcher:** the button "Report a problem" in our panel. After a game that did not close properly the panel asks once: "The game did not close properly. Make a report?" Yes / Not now / Never ask.
 - **In the game:** `/padreport`, or `/padreport` and what happened, in the chat. In the settings, page "Report a problem": "Report a problem", "Report a problem in your own words", and "Ask for a report after a bad end" (`AskReport` in `swlpad.ini`). With the game's own controls: the small button, "Report a problem". `/padreport show` opens the window with the last one.
-- **Where it is:** on the desktop on Windows, under Proton in `<game>/swlpad/reports`. If neither can be written, in the folder for temporary files. In `swlpad/reports` the last five are kept; on the desktop nothing is deleted. Removing the mod takes everything of this away but those zips. A copy to read is in `swlpad/reports/last`; begin with `report.txt`.
+- **Where it is:** on the desktop on Windows, under Proton in `<game>/swlpad/reports`. If neither can be written, in the folder for temporary files. In `swlpad/reports` the last five are kept; on the desktop nothing is deleted. Removing the mod leaves those zips and the logs of the last starts (`swlpad/logs`, 3 MB at most), so that a report or `-Logs` is still possible afterwards; `-Remove -All`, on Linux `remove all`, takes the logs, too. A copy to read is in `swlpad/reports/last`; begin with `report.txt`.
 - **From the launcher a window opens** and says what is in it: "Look inside", "Show the file", and "Open a report on GitHub". That one opens the browser at a new issue. Everybody can read what is written there, and the zip has to be dragged in by hand. The address holds three things: how the game ended, the version, and Windows or Linux with its number.
 
 ## Noticing a bad end
 
-`src/session.h`: the loader keeps a file of about 1 KB, `swlpad/logs/0.box`, mapped into memory while the game runs. In it are the start, the last sign of life, the last picture, how far the start came (loaded, graphics, picture, core, world), the zone, and how it ended. These are plain stores into memory, so they cost nothing, and Windows writes them to the disk whatever becomes of the game. It is there from the first moment, before our core and before the game's window.
+`src/session.h`: the loader keeps a file of about 1 KB, `swlpad/logs/0.box`, up to date while the game runs. In it are the start, the last sign of life, the last picture, how far the start came (loaded, graphics, picture, core, world), the zone, and how it ended. These are plain stores into memory, so they cost nothing, and a thread of ours carries them into the file ([logging.md](logging.md#nobody-waits-for-a-log)). It is there from the first moment, before our core and before the game's window.
 
 | It says | When |
 |---|---|
@@ -78,6 +78,7 @@ The zip comes from strangers. It is read in memory, with limits; nothing is unpa
 | `test/logging.py` (part of it) | steps, codes and [problems.md](problems.md#codes) agree; old and damaged boxes |
 | `test/formnames.py` (part of it) | every line our sources write to a log: can a name or a person's words be in it? |
 | `test/crash.sh` | what the launcher asks about and what not, in some twenty cases; a program that really crashes: while it closes, when it has no threads any more, null pointer, in another thread, with the heap or the loader locked, six threads at once, before it begins, `abort`, ended from outside, standing still; the last five logs; a folder for reading only, a full disk |
+| `test/logcost.sh` | nobody who logs waits, also with a slow disk; no line is lost without being counted |
 | `test/report.sh` | the program given to players in a made-up game's folder full of private words; giant and damaged logs, a full disk, a folder for reading only, no desktop; then `tools/report`, also with damaged and hostile zips |
 | `test/reportwindow.sh` | the window, with the controller and the mouse, and each button once |
 | `test/reportgame.sh` | `/padreport` in the real DLL, by the chat and by our typing bar |
