@@ -56,8 +56,8 @@ class SwlPadTrack {
     }
     function over():Boolean { if (notes.length > 0 && getTimer() > notes[0].until) return true; for (var k:String in news) if (getTimer() - news[k].at > FRESH) return true; return false; } // has news been there long enough?
     function look():Void { // three times a second
-        var now:Number = getTimer(); var s:String = around(); if (s != seen) { seen = s; stale = true; } if (now < calm) late = true; if (stale || (late && (now >= calm || now - looked > 800)) || over()) { if (now >= calm) late = false; redraw(); return; } // news comes at the next look; whether the game's own list has followed is seen a little later if (!mc._visible) return;
-        if (now - looked > REST) { if (step == 0) { step = 1; if (SwlPadQuestData.mark(QuestsBase.GetAllActiveQuests()) != whole) { redraw(); return; } } else { while (step <= rows.length && !rows[step - 1].full) step++; if (step > rows.length) { step = 0; looked = now; } else { var r:Object = rows[step - 1]; step++; if (sum(lines(r, true)) != r.sum) { redraw(); return; } } } }
+        var now:Number = getTimer(); var s:String = around(); if (s != seen) { seen = s; stale = true; } if (now < calm) late = true; if (stale || (late && (now >= calm || now - looked > 800)) || over()) { if (now >= calm) late = false; redraw(); return; } // news comes at the next look; whether the game's own list has followed is seen a little later
+        if (!mc._visible) return; if (now - looked > REST) { if (step == 0) { step = 1; if (SwlPadQuestData.mark(QuestsBase.GetAllActiveQuests()) != whole) { redraw(); return; } } else { while (step <= rows.length && !rows[step - 1].full) step++; if (step > rows.length) { step = 0; looked = now; } else { var r:Object = rows[step - 1]; step++; if (sum(lines(r, true)) != r.sum) { redraw(); return; } } } }
         times();
     }
     static function sum(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) s += "/" + a[i].text; return s; }
