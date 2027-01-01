@@ -37,6 +37,8 @@ int main(int c, char** v) {
     if (is("two")) { HANDLE e = CreateEventA(0, TRUE, FALSE, 0); for (int i = 0; i < 6; i++) CreateThread(0, 0, also, e, 0, 0); Sleep(200); SetEvent(e); Sleep(9000); }
     if (is("custom")) RaiseException(0xE06D7363, EXCEPTION_NONCONTINUABLE, 0, 0);
     if (is("still")) { if (session::Box* b = session::find()) b->picture = 1; Sleep(12000); TerminateProcess(OpenProcess(PROCESS_ALL_ACCESS, FALSE, GetCurrentProcessId()), 1); }
+    if (const char* k = strstr(g_how, "-"); k && (!strncmp(g_how, "starts-", 7) || !strncmp(g_how, "plays-", 6))) { session::Box* b = session::find(); if (*g_how == 'p' && b) { b->picture = 1; Sleep(1500); session::mark(b, steps::LOADING | steps::BEGINS, 77); Sleep(300); } else session::sure(b, steps::UI | steps::BEGINS, 3);
+        if (!strcmp(k, "-fast")) __asm__ volatile("int $0x29" :: "c"(7)); ((LONG(NTAPI*)(HANDLE, LONG))(void*)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtTerminateProcess"))(GetCurrentProcess(), 1); } // past every handler, and past our own entry for TerminateProcess
     if (is("judge")) return judged(); if (is("mended")) { g_page = (int*)VirtualAlloc(0, 4096, MEM_COMMIT, PAGE_NOACCESS); null_(g_page); }
     if (is("quit") || is("late")) { MSG m; PostQuitMessage(0); while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE) && m.message != WM_QUIT) {} if (is("quit")) null_(0); } if (is("late") || is("later")) LoadLibraryA("latecrash.dll");
     if (is("killed")) Sleep(20000); if (is("caught")) { SetUnhandledExceptionFilter(0); HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, 4); TerminateProcess(h, 1); } // ending something else is no end of the game

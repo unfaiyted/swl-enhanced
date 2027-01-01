@@ -20,6 +20,7 @@ All are invisible and never touch the desktop's focus or pointer.
 |---|---|
 | `./build.sh test` | parsing, layers, tap/hold, bridge commands (native, with sanitizers) |
 | `test/release/linux.sh`, `test/release/windows.ps1` | the installers of a release, in an invented game folder, see [release.md](release.md) |
+| `test/guard.sh` | our part of the launcher crashes, stands still or is slow: does the launcher go on, and is the next start without us? |
 | `test/clock.sh` | the game, the launcher and the updater on computers that seem to have been on for 30 and 47 days, and while the clock turns around (`test/uptime.sh` runs any command that way). Times are only compared through `src/due.h`, and `test/clocks.py` looks that nobody does it by hand |
 | `test/headless.sh` | the real DLLs in a stand-in game under Proton: exact key sequence |
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
@@ -38,6 +39,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/desk.sh` | no controller: windows, clicks on the hotbar and keys the UI asks for, and the mouse while a window of ours is open |
 | `test/retry.sh` | the core and an addon whose file cannot be read for a moment, or never: tried again, said once, and no frame waits |
 | `test/settings.sh` | `swlpad.ini` held, write protected, saved as Unicode, empty, full of zeros, taken away or missing, and two games from one folder |
+| `test/bothini.sh` | the game and our part of the launcher change `swlpad.ini` at the same time: nothing lost, never half a file, nobody in a picture waits |
 | `test/menu.sh` | the DLL's half of the screens: saving, ignoring foreign lines, opening a window |
 | `test/pointer.sh` | the game's cursor is blended pixel-exact at the pointer, the game's own drawing state survives, and the right pointer shows after jumps, focus loss, unplugging and core swaps; about 90 s, or name single cases |
 | `test/front.sh`, `test/login.sh` | the screens before the world: who has the buttons; the D-pad jumping to the game's buttons, and our clip, and no other, let past the client's check |

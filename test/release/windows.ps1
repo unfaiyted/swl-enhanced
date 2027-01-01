@@ -129,7 +129,9 @@ try {
     [void][IO.Directory]::CreateDirectory((Join-Path $game 'swlpad/logs')); [void][IO.Directory]::CreateDirectory((Join-Path $game 'swlpad/reports/last/logs'))
     foreach ($f in 'logs/0.box', 'logs/1.log', 'logs/1.crash.txt', 'reports/made.txt', 'reports/last/report.txt', 'reports/last/logs/0.log', 'reports/swl-report-2026-01-01-120000.zip') { [IO.File]::WriteAllText((Join-Path $game "swlpad/$f"), 'x') }
     Ok 'removes' (Run 'remove.ps1' $at) 0
-    Ok 'logs and the copy of a report go, a report itself stays' ((@(Get-ChildItem -LiteralPath (Join-Path $game 'swlpad') -Name | Sort-Object) + @(Get-ChildItem -LiteralPath (Join-Path $game 'swlpad/reports') -Name)) -join ' ') 'addons reports swl-report-2026-01-01-120000.zip'
+    Ok 'the copy of a report goes, a report itself and the logs stay' ((@(Get-ChildItem -LiteralPath (Join-Path $game 'swlpad') -Name | Sort-Object) + @(Get-ChildItem -LiteralPath (Join-Path $game 'swlpad/reports') -Name)) -join ' ') 'addons logs reports swl-report-2026-01-01-120000.zip'
+    Ok 'the newest log is with the others' (@(Get-ChildItem -LiteralPath (Join-Path $game 'swlpad/logs') -Name | Sort-Object) -join ' ') '0.box 0.log 1.crash.txt 1.log launcher-0.log'
+    Ok 'and it says where they are' ([bool]($script:out -match 'still there')) $true
     Ok 'an addon of the player stays' (Read-Text 'swlpad/addons/mine/main.lua') 'x'
     Ok 'and a script of the player' (Read-Text 'Scripts/mine') '/say hello'
     foreach ($d in 'swlpad', 'Scripts') { Remove-Item -LiteralPath (Join-Path $game $d) -Recurse }
@@ -167,6 +169,8 @@ try {
     Ok 'removes that, too' (Run 'remove.ps1' $at) 0
 
     # Stopped in the middle, as by a closed window or a power cut: an older version is there, and the installer ends without a word before or after its k-th file. Each file has to be the old one or the new one, never missing
+    [IO.File]::Delete($keys) # our own this time
+    $bare = Get-State $game
     Ok 'installs, for what comes now' (Run 'install.ps1' $at) 0
     $ours = 'swlpad_core.dll', 'swlpad_launcher.dll', 'faultrep.dll', 'swlpad.version', 'swlpad.ini', 'Data/Gui/Custom/Hotkeys.xml', 'Data/Gui/Custom/Flash/SwlPad/SwlPadBar.swf'
     $olds = @{ 'swlpad_core.dll' = 'old core'; 'swlpad_launcher.dll' = 'old launcher'; 'faultrep.dll' = 'old, with swlpad_core.dll in it'; 'swlpad.version' = '0.0.1'; 'Data/Gui/Custom/Hotkeys.xml' = "$([IO.File]::ReadAllText($keys))`n" }
@@ -207,7 +211,8 @@ try {
     if ($m.Success) { [IO.Directory]::Delete((Split-Path -Parent $kept), $true) }
     Ok 'and the next run repairs it' (Run 'install.ps1' $at) 0
     Ok 'removes' (Run 'remove.ps1' $at) 0
-    Ok 'nothing of it is left' (Get-State $game) $clean
+    Ok 'nothing of it is left' (Get-State $game) $bare
+    [IO.File]::WriteAllText($keys, '<Root/>')
 
     # a zip that was damaged, or out of which a virus scanner took something
     $whole = $Package
