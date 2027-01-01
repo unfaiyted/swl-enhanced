@@ -637,6 +637,44 @@ What was done:
 
 What is left is mostly `SwlPadFrames.gather`: one object for each effect with every change of one (1,180 of the 1,432 things a second with 40 effects). They are let go at once.
 
+## Our interface on a Steam Deck (2027-01-01)
+
+Measured in the game with pre.11, [on battery, alone against up to six enemies](client/uicode.md#on-a-steam-deck-2027-01-01): our scripts took 126 ms of each second, 2.1 ms a step, and the script steps were the most frequent cause of a long frame. So what counts is the large step more than the mean one. Below is counted work in the tests: calls of our own functions, and questions to the game. **It says nothing about fps**; that only a new recording on the Deck can.
+
+| a step, scene `work` | before: middle, one of ten over, one of a hundred over, largest | after |
+|---|---|---|
+| nothing happens | 87, 153, 295, 298 | 74, 116, 175, 193 |
+| a fight | 99, 193, 312, 531 | 81, 125, 297, 524 |
+
+The largest step of that fight is a goal of a quest that moves on, with the lines of the quest list: it happens once in a while, and it has to be seen at once.
+
+| a second, scene `raid` | questions, before | after | calls, before (largest step) | after |
+|---|---|---|---|---|
+| fight of 10 | 1,585 | 1,475 | 4,974 (436) | 4,053 (309) |
+| the same, small map open | 1,581 | 1,452 | 5,476 (504) | 4,575 (372) |
+| the same, on the move | 1,604 | 1,466 | 10,832 (613) | 4,700 (397) |
+| the boss of 10 falls | 1,619 | 1,496 | 5,787 (1,238) | 4,860 (1,134) |
+| fight of 40 | 1,680 | 1,576 | 5,972 (494) | 5,061 (440) |
+| the boss of 40 falls | 1,781 | 1,683 | 6,696 (1,413) | 5,930 (1,383) |
+| five hotbars for mouse and keyboard, a fight (`raiddesk`) | 1,279 | 579 | 7,079 (667) | 7,257 (671) |
+
+Looks for the own character (each goes through a list in the client): 2.86 a step, now 1.81. The tests' player makes 30 steps a second, the game 60.
+
+**What was changed**
+
+- **Contents of the hotbar:** all 16 slots in every 15th step; now one or two in each step, so each is looked at as often as before. The game's signals still come through at once, and a cooldown that the game tells of a thing is on all slots in the next step. The name of a picture's file is asked for only when it is another picture. Full bags are counted 24 places a step.
+- **Drawing the hotbar:** after news all slots are gone through, then only those in which something goes on.
+- **Clocks at rest** (`SwlPadRota`) are not gone through: of some twenty only the one or two whose turn it is.
+- **One large job a step:** quest list, facts for addons, bags, group. The first two also wait after a long frame (over 24 ms), for four steps at most. Your health and your target are read anew at different steps, and so are their effects.
+- **Energy of the weapons:** at the game's signal and four times a second, no longer asked in every step.
+- **Labels for keys, messages that were moved, the dodge bar, facts for addons:** nothing is set or put together while it is as it was.
+- **Looking for the game's windows:** the question "pause this mission?" and the keypads and computers of the world are known only by going through all windows. While the client has opened none, the first is done twice a second instead of six times, the second a quarter of the windows at a time.
+- **The small map while you walk:** the place of each sign is reckoned without two calls each.
+
+**Left as it was:** `state.xml` is loaded in every step (0.33 ms a step on the Deck, twice 9 to 10 ms in 107 s). Every press comes this way. To get rid of it the DLL would have to hand over its news without a file, which needs work in the client and cannot be tried without the game.
+
+**What can come later than before:** energy, by a quarter of a second at most, should the game change it without its signal (its own display uses the same one); the count of a thing in a slot, by some steps with very full bags; the quest list and the facts for addons, by four steps after a long frame. Presses, casts, cooldowns, health, target and warnings: nothing.
+
 ## The chat's files (2027-01-01)
 
 `chat.xml` and `chatall.xml` were put together and written by the thread that reads the controller, up to six times a second, and the large one every 5 seconds or 80 lines. While it copied the lines, the client's thread had to wait with the next one. Now a thread of our own with lower priority does all of it. The client's thread hangs a line onto a list without any lock, and the controller's thread only wakes the writer. What is in the files, and when which one is written, is as before, so the window falls behind no sooner and reads the large file no more often.
