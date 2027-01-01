@@ -14,9 +14,11 @@ class SwlPadMapSigns {
     static var TURN:Object = {Quest_Action:0, Quest_Sabotage:45, Quest_Investigation:90, Quest_Item:135, Quest_Story:180, Quest_Massacre:225, Quest_Group:270, Quest_Dungeon:270, Quest_Lair:270, Quest_Raid:315, Quest_PvP:315, Quest_Scenario:315};
     static function coloured():Boolean { return SwlPadCfg.num("Map.Colours") != 0; }
     static function hue(d:Array):Number { return HUES[d[0]]; }
-    static function picture(d:Array):String { return hue(d) == undefined ? "" : d[0] == "Quest_Lair" ? "Icon_Mission_Dungeon" : "Icon_Mission_" + d[0].substr(6); }
-    static function ofType(type:Number):Number { // the colour of a quest without a marker here. What has no colour of its own is an action mission for the game's map
-        var t:Object = _global.Enums.MainQuestType; if (type == undefined) return undefined; if (type == t.e_StoryRepeat) return HUES.Quest_Story; if (type == t.e_InvestigationSide) return HUES.Quest_Investigation; for (var n:String in HUES) if (t["e_" + n.substr(6)] === type) return HUES[n]; return HUES.Quest_Action;
+    static function picture(d:Array):String { return drawing(d[0]); }
+    static function drawing(kind:String):String { return HUES[kind] == undefined ? "" : kind == "Quest_Lair" ? "Icon_Mission_Dungeon" : "Icon_Mission_" + kind.substr(6); } // a mission has one kind here, and picture, colour and word all come from it. The picture of the journal goes by the type and says something else for missions of an area, daily and weekly ones
+    static function word(kind:String):String { for (var i:Number = 0; i < KINDS.length; i++) if (KINDS[i][0] == kind) return KINDS[i][2]; return ""; }
+    static function ofType(type:Number):String { // the kind that the client gives to the markers of such a quest (0xAEDC40). What it does not know is an action mission for it
+        var t:Object = _global.Enums.MainQuestType; if (type == undefined) return ""; if (type == t.e_StoryRepeat) return "Quest_Story"; if (type == t.e_InvestigationSide) return "Quest_Investigation"; for (var n:String in HUES) if (t["e_" + n.substr(6)] === type) return n; return "Quest_Action";
     }
     static function letters(c:Number):Number { var o:Number = 0; for (var s:Number = 16; s >= 0; s -= 8) o |= Math.round((c >> s & 255) * .7 + 76) << s; return o; } // the same colour, light enough for small letters on a dark ground
     static function tint(w:Object, d:Array):Number { var h:Number = coloured() ? hue(d) : undefined; return h != undefined ? h : w.m_Color > 0 && w.m_Color < 0xFFFFFF ? w.m_Color : 0xFFB347; }
