@@ -1,5 +1,15 @@
 # Performance: where the time goes, and what we could do
 
+## In short: what the README says
+
+The tables are in the [README](../README.md#faster-and-smoother). What stands behind them:
+
+- Measured on 29 December 2026. What is recommended is what we play with ourselves: the switches of that day, which are measured, and since then some 20 more against hitches and for memory, most of which are not measured one by one yet; the card of each says so. One of them, `latent` ("Skip the wait for what is hidden"), has a price you should know: the game no longer waits for the graphics card to say what is hidden, which gave 3.5% more frames here, but somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. We find that worth it. If you do not, switch it off.
+- The game loads some 36,600 shaders at every start and uses one or two thousand. The rest is given back, and comes from the file if it is ever needed
+- Its own store for files it may need again soon never worked, because of a mistake in it. Now it does: 1,340 files came back out of it in one round through a zone. It makes itself smaller when memory gets short
+- **Hitches.** Large pictures are unpacked on another processor core, new textures and scenery are spread over several frames, and ready-made shaders are used instead of being made again while you play (0.5 ms instead of 11 to 142).
+- In the round before those, right after switching, the game still made about 100 shaders, with hitches; we are working on that.
+
 ## The rule about who is seen (read this before you build)
 
 **No switch may change when the client counts somebody as seen.** Not later for who comes into view, not longer for who has gone behind a wall. Not by one frame.
