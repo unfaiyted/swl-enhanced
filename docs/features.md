@@ -26,13 +26,13 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 - Our hotbars instead of the game's bar: rows, blocks and columns, a key for each slot, also buttons of the mouse; Tab for the next enemy ([styles.md](styles.md))
 - Extra hotbars beside the game's own bar, for mounts, pets, items and emotes. Not yet confirmed in the game
 - Moving and resizing everything on the screen with the mouse, `/padhud`. Not yet confirmed in the game
-- The mouse as in The Secret World, beside our hotbars: a trial. Pointer, camera and running worked. Clicking people and things in the world does not work yet, a window of a quest stays open while you walk, and Tab finds only enemies ([classic.md](classic.md))
+- The mouse as in The Secret World, beside our hotbars: a trial. Pointer, camera and running worked. Clicking people and things, a talk that ends when you walk away, and Tab for people and players are new and not yet confirmed in the game ([classic.md](classic.md))
 
 ## Built and tested outside the game, not yet confirmed in it
 
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Enemies that fall when your blow lands, not before (addon Looks, off at first; [addons.md](addons.md#looks))
-- Following a member of your group (addon, off at first; [follow.md](follow.md))
+- Following a member of your group (addon, off at first; [follow.md](follow.md)), and sprint by itself (addon, off at first; [pets.md](pets.md#sprint-by-itself))
 - Rumble in fights: hits, dodging, low health and finds, and if you want your own blows and the shakes of the picture
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first), and one that turns more evenly with the right stick (off at first)
 - Xbox-style controllers (XInput), tried with a simulated one only. They get their own button pictures, or choose them yourself
@@ -40,7 +40,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 ## Missing
 
 - Windows over a longer time: a first try worked, but how much Perf gains there is not measured ([roadmap.md](roadmap.md#windows-wanted))
-- Steam Deck: prepared, but nobody has tried it yet: [steam-deck.md](steam-deck.md)
+- Steam Deck: installing and the controls work, playing there has not been tried yet: [steam-deck.md](steam-deck.md)
 - Controllers other than the DualSense only work if they appear as an Xbox-style one
 - Light bar, adaptive triggers and motion
 - Names in character creation need a keyboard, and so does the login with name and password
