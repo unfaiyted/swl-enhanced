@@ -20,6 +20,7 @@ static void pointer(bool);
 #ifdef FAKE_CLASSIC
 #include "fakeclassic.h"
 #endif
+#include "fakefocus.h"
 static int g_calls; static HCURSOR g_cur; static bool g_hid; // as the client does it: the count until it has the right sign, then the cursor
 static void pointer(bool on) { g_calls = 1; if (on) while (ShowCursor(TRUE) < 0) g_calls++; else while (ShowCursor(FALSE) >= 0) g_calls++; g_hid = !on; SetCursor(on ? g_cur : 0); printf("pointer %s after %d\n", on ? "shown" : "hidden", g_calls); }
 static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
@@ -33,6 +34,7 @@ static LRESULT CALLBACK wp(HWND h, UINT m, WPARAM w, LPARAM l) {
 #ifdef FAKE_CLASSIC
     classicMessage(h, m, l);
 #endif
+    static bool lines = getenv("FAKE_FOCUS") != 0; if (lines && m == WM_KEYDOWN && !(l >> 30 & 1)) focusKey((int)w);
     if (g_places) placeMessage(m, w); if (g_wells && m == WM_KEYDOWN) wellsKey(w); if (g_marks && m == WM_KEYDOWN) marksKey(w);
     if (m == WM_XBUTTONDOWN) printf("xbutton %d\n", HIWORD(w)); if (m == WM_MOUSEWHEEL) printf("wheel %d\n", (short)HIWORD(w));
     static bool hides = getenv("FAKE_HOLD") != 0, held; if (hides && !g_aiming && ((m == WM_LBUTTONDOWN && !g_hid) || (m == WM_LBUTTONUP && held))) { held = m == WM_LBUTTONDOWN; pointer(!held); } // as the client: no pointer while a button is held on the world
@@ -96,6 +98,7 @@ int main(int c, char**) {
         BYTE* b = (BYTE*)GetModuleHandleA(0); auto d = (IMAGE_IMPORT_DESCRIPTOR*)(b + ((IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.DataDirectory[1].VirtualAddress);
         for (; d->Name; d++) for (auto n = (IMAGE_THUNK_DATA*)(b + d->OriginalFirstThunk); n->u1.AddressOfData; n++) if (!IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal)) if (char* s = (char*)((IMAGE_IMPORT_BY_NAME*)(b + n->u1.AddressOfData))->Name; !strcmp(s, "ShowCursor")) { DWORD o; VirtualProtect(s, 1, PAGE_READWRITE, &o); *s = '-'; } }
     if (is("FAKE_DO", "direct") || is("FAKE_DO", "moved")) { directStart(is("FAKE_DO", "moved")); g_onKey = [](int k) { return fk_key(k) != 0; }; }
+    if (getenv("FAKE_FOCUS")) focusStart(is("FAKE_FOCUS", "other"));
     if (is("FAKE_DO", "wells") || is("FAKE_DO", "nowells")) { g_wells = true; wellsStart(is("FAKE_DO", "nowells")); } if (is("FAKE_DO", "marks") || is("FAKE_DO", "nomarks")) { g_marks = true; marksStart(is("FAKE_DO", "nomarks")); } if (is("FAKE_DO", "place") || is("FAKE_DO", "noplace")) placeStart(is("FAKE_DO", "noplace")); if (is("FAKE_DO", "follow") || is("FAKE_DO", "nofollow")) followStart(is("FAKE_DO", "nofollow")); if (c > 5) ReportFault(0, 0);
 #ifdef FAKE_CLASSIC
     classicStart();
@@ -132,7 +135,7 @@ int main(int c, char**) {
 
     static volatile LONG heard, wrong; static bool slow = is("FAKE_DO", "slow"); if (slow) { // a core is replaced while threads of the game are in its code
         CreateThread(0, 0, [](void*) WINAPI -> DWORD { for (;;) { chat("General", "Say", "Ann", "slow"); InterlockedIncrement(&heard); } }, 0, 0, 0); CreateThread(0, 0, [](void*) WINAPI -> DWORD { for (;;) if (asks("SwlPadOther", true)) InterlockedIncrement(&wrong); }, 0, 0, 0); }
-    int async = 0, kbs = 0, ks = 0, frames = 0, step = 0, seen = 0; const DWORD ms = getenv("FAKE_MS") ? atoi(getenv("FAKE_MS")) : 5000;
+    int async = 0, kbs = 0, ks = 0, frames = 0, step = 0, seen = 0; DWORD ms = getenv("FAKE_MS") ? atoi(getenv("FAKE_MS")) : 5000;
     HCURSOR arrow = g_cur = makeCursor(); bool once = is("FAKE_DO", "once"); if (is("FAKE_DO", "class") || is("FAKE_DO", "aim") || is("FAKE_DO", "leave")) SetClassLongA(h, GCL_HCURSOR, (LONG)LoadCursorA(0, (LPCSTR)IDC_ARROW));
     auto save = [&](const char* name) { // what is on the screen
     D3D11_TEXTURE2D_DESC td; bb->GetDesc(&td); ID3D11Texture2D *st, *one = bb;
@@ -185,9 +188,11 @@ int main(int c, char**) {
             x->OMSetRenderTargets(0, 0, 0); v->Release(); ULONG left = bb->Release(); r = sc->ResizeBuffers(1, W, H, s.BufferDesc.Format, 0); target(); x->OMSetRenderTargets(1, &v, 0);
             if (!seen++) printf("resize %08lx, %lu references left\n", r, left); }
         if (frames % 8 == 5 && DeleteFileA("grab.txt")) { save("grab.new"); MoveFileExA("grab.new", "grab.ppm", MOVEFILE_REPLACE_EXISTING); } // shoot.sh: what is on the screen now
+        static const char* frame_ = getenv("FAKE_FRAME"); if (frame_) Sleep(atoi(frame_)); if (getenv("FAKE_FOCUS")) { focusFrame(); if (GetFileAttributesA("end.txt") != INVALID_FILE_ATTRIBUTES) ms = 0; }
         if (g_direct) directFrame(); if (is("FAKE_DO", "chat") || g_direct) { if (!g_direct) { chatFrame(n); linkFrame(); } static int said; static DWORD spoke; if (!g_direct && n > 2500 && n - spoke > 300 && said < 12 && (said < 6 || GetFileAttributesA("go.txt") != INVALID_FILE_ATTRIBUTES)) { spoke = n;  char t[64]; snprintf(t, sizeof t, "line %d of the talk", ++said); chat("General", "Say", "Ann", said == 2 ? "<font color='#fff'>a &lt;b&gt; &amp; c</font><br/>gr\xC3\xBC\xC3\x9F \xE9" : said == 4 ? "line 4 <a style=\"text-decoration:none\" href=\"itemref://7/8/9/20/1/1/1:2:3:4/a:b:c:d/ffffffff:0:0:0\"><font color=#2b6ff>[Old Lamp]</font></a> of the talk <a href=\"http://example.com/\">here</a>" : t); if (said % 3 == 0) chat("Combat", "Combat", "", "You hit Zombie for a rather long 1234 points"); }
             static int keys[64], nk, ki; static DWORD kt; static bool kd; // one key at a time, so our own loop goes on and can see it
             if (ki >= nk) { nk = ki = 0; if (FILE* q = fopen("press.txt", "rb")) { while (nk < 64 && fscanf(q, "%x", &keys[nk]) == 1) nk++; fclose(q); remove("press.txt"); } }
+            else if ((keys[ki] & ~0xFF) == 0x5000) { static int gap = getenv("FAKE_GAP") ? atoi(getenv("FAKE_GAP")) : 30; static DWORD fast; if (n - fast > 1000) fast = n - gap; for (; ki < nk && (keys[ki] & ~0xFF) == 0x5000 && n - fast >= (DWORD)gap; fast += gap) { BYTE vk = (BYTE)keys[ki++], at = (BYTE)MapVirtualKeyA(vk, 0); keybd_event(vk, at, 0, 0); keybd_event(vk, at, KEYEVENTF_KEYUP, 0); } kt = n; } // 0x50xx: typed, one every FAKE_GAP ms, several in a long frame
             else if (n - kt > 45 && (keys[ki] == 0x803 || keys[ki] == 0x804)) { kt = n; pointer(keys[ki++] == 0x804); } // it aims, or shows its pointer
             else if (n - kt > 45 && (keys[ki] & ~0x10FF) == 0x2000) { kt = n; BYTE vk = (BYTE)keys[ki]; keybd_event(vk, vk == VK_NUMPAD1 ? 0x4F : (BYTE)MapVirtualKeyA(vk, 0), keys[ki] & 0x1000 ? KEYEVENTF_KEYUP : 0, 0); ki++; } // 0x20xx: goes down and stays there, 0x30xx: goes up. Wine names no scan code for the number pad; a keyboard has one
             else if (n - kt > 45 && (keys[ki] & ~0xFF) == 0x4000) { kt = n; BYTE vk = (BYTE)keys[ki]; if (!kd) keybd_event(VK_MENU, 0, 0, 0); keybd_event(vk, (BYTE)MapVirtualKeyA(vk, 0), kd ? KEYEVENTF_KEYUP : 0, 0); if (kd) { keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0); ki++; } kd = !kd; } // 0x40xx: with Alt
