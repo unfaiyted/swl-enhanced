@@ -9,11 +9,11 @@ Read in the program (`SecretWorldLegendsDX11.exe`, addresses with the image base
 3. **Outdated** (0x2564253): the number is lower than `MinimumDriver_Seven_...` in `Data/Gui/Default/Variables.xml`, that is 304.42 (NVIDIA) or 12.6 (AMD, as 898), both from 2012. **Very outdated** (0x2564264): only NVIDIA, lower by another 3000.
 4. Back in the window (0x417F8D): outdated, and `DriverUpdate_VersionToNotShowAgain` is not this one: the first box. Yes opens the maker's page and **ends the start**. Otherwise, if very outdated: the second box, which no tick holds back.
 
-What is kept by the tick is not the number of the driver but the name of the value it was compared with, `MinimumDriver_Seven_NVidia` or `MinimumDriver_Seven_ATI_DX10`. So one tick would hold for every later driver of the same maker. It lies in the player's preferences, which we neither read nor write.
+What is kept by the tick is not the number of the driver but the name of the value it was compared with, `MinimumDriver_Seven_NVidia` or `MinimumDriver_Seven_ATI_DX10`. So one tick would hold for every later driver of the same maker. Tried with the client itself on an AMD chip under Wine: with `MinimumDriver_Seven_ATI_DX10` there the question stayed away. NVIDIA's name is only read, not tried. It lies in the player's preferences, which we neither read nor write.
 
 **Under Wine:**
 
-- **AMD, so the Steam Deck:** AMD's library is not really there, so the number is 0 and the question comes at every start until it is ticked. LIKELY; not seen on a Deck by us.
+- **AMD, so the Steam Deck:** AMD's library is not really there, so the number is 0 and the question comes at every start until it is ticked. Only the first flag can be set for AMD, and the first box is the only one. Seen with the client on an AMD chip under Wine, not on a Deck.
 - **NVIDIA:** Proton brings a library that gives the true number, which is high enough. Then the flag is not set and nothing is asked, ticked or not. A start with a Proton that does not give it (or hides the card as an AMD one) asks. That fits a computer where it came once, and never again although nothing was kept. LIKELY. The line "the game takes the graphics driver for ..." in `swlpad.log` tells it for each start.
 
 **What we do:** only under Wine, and only if the 105 bytes there are as expected (addresses aside), the jump past step 4 is always taken (`je` to `jmp`, one byte in memory). That is the client's own way with a new driver. It is done when the client makes its DXGI factory, before the flags are made. Nothing is written into the game's files, so nothing is left behind. `SkipDriverQuestion=0` leaves the question. The DirectX 9 program has other code there and no such moment; it is left alone.
