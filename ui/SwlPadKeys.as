@@ -10,14 +10,19 @@ class SwlPadKeys {
     function once(s:String):Void { if (told[s]) return; told[s] = true; SwlPadBar.say("keys: " + s); }
 
     // ---- which button ----
-    static var found_:Object; static var of:Object; static var page:Number; // what was found, until a setting or the page of the hotbar changes: a thing you can use is asked about in every step
-    static function button(key:String):String { if (of !== SwlPadCfg.nums || page != SwlPadCfg.page || found_ == undefined) { of = SwlPadCfg.nums; page = SwlPadCfg.page; found_ = {}; } var b:String = found_["k" + key]; if (b == undefined) b = found_["k" + key] = seek(key); return b; }
+    static var found_:Object; static var of:Object; static var page:Number; static var box_:Boolean; // what was found, until a setting or the page of the hotbar changes: a thing you can use is asked about in every step
+    static function button(key:String):String { if (of !== SwlPadCfg.nums || page != SwlPadCfg.page || box_ != SwlPadHint.xbox || found_ == undefined) { box_ = SwlPadHint.xbox; of = SwlPadCfg.nums; page = SwlPadCfg.page; found_ = {}; } var b:String = found_["k" + key]; if (b == undefined) b = found_["k" + key] = seek(key); return b; }
     static function seek(key:String):String { // as SwlPadHint writes it, with the colon it takes as the sign that the button is meant; "" if there is none
         var tab:Boolean = SwlPadCfg.num("Settings.TabTarget") != 0;
         for (var i:Number = 0; i < PAD.length; i++) { var v:String = tab ? SwlPadCfg.str("TabTarget." + PAD[i][0]) : ""; if (v == "") v = SwlPadCfg.str("Buttons." + PAD[i][0]); if (v.toUpperCase() == key) return PAD[i][1] + ":"; }
         for (var s:Number = 0; s < 16; s++) if (SwlPadCfg.slot(s) == key) for (var p:Number = 0; p < PAD.length; p++) if (PAD[p][0] == SwlPadCfg.SLOTS[s % 8]) return (s < 8 ? "L2 " : "R2 ") + PAD[p][1] + ":";
         return "";
     }
+    static var LAYERS:Array = [["HoldStart", "Options"], ["HoldBack", "{Create}"], ["HoldTouch", "Touchpad"]]; // buttons that are held, from bar.xml
+    static function layer(key:String):String { // "Options + D-pad left:". Only for sentences: a label of the game is too small for two
+        button(""); var b:String = found_["l" + key]; if (b != undefined) return b; b = ""; for (var l:Number = 0; l < LAYERS.length && b == ""; l++) { if (l == 2 && SwlPadHint.xbox) break; /* it has no touchpad */ for (var i:Number = 0; i < PAD.length; i++) { var v:String = SwlPadCfg.values[LAYERS[l][0] + "." + PAD[i][0]]; if (v != undefined && v.toUpperCase() == key) { b = LAYERS[l][1] + " + " + PAD[i][1] + ":"; break; } } } found_["l" + key] = b; return b;
+    }
+    static function direct():Boolean { return SwlPadCfg.num("Settings.DirectCommands") != 0; } // our buttons give commands, whatever key the game has for them. Off: they press keys
     static function keyOf(s:String, def:String, small:Boolean):String { // the client puts the key into the text itself. Whether we then read "F" or still its "<variable ...>" is not known, so both work
         if (s === lastText && def === lastDef && small === lastSmall) return lastKey; lastText = s; lastDef = def; lastSmall = small; return lastKey = keyOf_(s, def, small); } static var lastText:String; static var lastDef:String; static var lastSmall:Boolean; static var lastKey:String;
     static function keyOf_(s:String, def:String, small:Boolean):String {
@@ -26,7 +31,7 @@ class SwlPadKeys {
 
     // ---- where the game names one. each: {f: text or clip, b: button, also: hidden with it, words: a sentence around it} ----
     function add(o:Array, f:Object, key:String, small:Boolean, also:Object):Void {
-        if (f == undefined) return; if (f.text != undefined) { key = keyOf(f.text, key, small); if (key == "") return; } var b:String = button(key); if (b == "") { once("no button for " + key + ", the game's hint stays"); return; } o.push({f:f, b:b, also:also, slim:small && b.indexOf(" ") > 0 && b.charAt(2) == " "});
+        if (f == undefined) return; if (f.text != undefined) { if (!direct() || f.text == "") key = keyOf(f.text, key, small); if (key == "") return; } /* whatever key stands there: the game's display for a command is ours for the same one */ var b:String = button(key); if (b == "") { once("no button for " + key + ", the game's hint stays"); return; } o.push({f:f, b:b, also:also, slim:small && b.indexOf(" ") > 0 && b.charAt(2) == " "});
     }
     static function part(n:String):Object { var c:Object = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }
     function quick():Array { var o:Array = []; add(o, part("CrosshairController")["m_UseBox"]["UseBoxHotKey"], "F", false); return o; } // a new box for every thing looked at
@@ -45,6 +50,10 @@ class SwlPadKeys {
     function open():Number { // the touchpad was pressed: the screen for it, or 0. Three seconds longer than the notice, as one sees it go while reaching for the pad
         if (found == undefined || getTimer() - found.at > 3000) { var late:Number = button("FOCUS") == "" ? 0 : SwlPadFound.fresh(); if (!late) return 0; SwlPadFound.take(late); SwlPadBar.say("notice: opens 20, late"); return 20; } var s:Number = found.screen; if (s == POST) { var f:Object = found; found = undefined; SwlPadPost.read(f.id, f.c); return s; } if (s == 20) SwlPadFound.take(found.id); else if (s == 22) host.screens[22].turnTo(found.id); found = undefined; SwlPadBar.say("notice: opens " + s); return s;
     }
+    function take(m:Number):Number { // the DLL has opened this screen: the one that is to be shown, or -1 if it is done already. The quest list may be what a notice is about; and while a hint for new players names a window, the button of the main menu opens that one, once
+        if (m == 5) { m = host.screens[21].summon(); if (m == 5) { var v:Number = open(); if (v) m = v < 0 ? 0 : v; } return m; } if (m != 3 || host.shown != 0 || !on_() || tip() == undefined) return m;
+        SwlPadGuide.words(tip().m_TextClip.m_Text.text); var n:String = SwlPadGuide.one; if (n == "") return m; for (var p:Number = 0; p < SwlPadHub.ITEMS.length; p++) for (var i:Number = 0; i < SwlPadHub.ITEMS[p].length; i++) { var e:Array = SwlPadHub.ITEMS[p][i]; if (e[0] != n) continue; SwlPadBar.say("hint: opens " + n); if (n == "Emotes") host.screens[22].wanted = SwlPadGuide.who; host.showScreen(3); host.screens[3].start(e); dismiss(); return -1; } return m;
+    }
     function rest():Array {
         var o:Array = []; var a:Object = _root["abilitybar"];
         if (a != undefined && a._visible && a._width > 0 && SwlPadCfg.num("HUD.AbilityBar") != 0) { // 0: we hide it
@@ -62,7 +71,7 @@ class SwlPadKeys {
     static function tip():Object { var c:Object = part("GetEffectsController")["m_TutorialClip"]; return c._parent != undefined && c._currentframe < 170 && c.m_TextClip.m_Text.text != undefined ? c : undefined; } // the text: see notice()
     function dismiss():Boolean { if (!on_() || tip() == undefined) return false; part("GetEffectsController")["EscapePressed"](); return true; } // Circle, where it is not the game's Escape
     function sentence(o:Array, f:Object, name:String, b:String, key:String):Void { // the game's own words around the key, in the player's language
-        if (f == undefined || b == "") return; if (key != undefined && f.text != undefined && f.text.indexOf("<") < 0 && f.text.toUpperCase().indexOf(key) < 0) { once("another key in " + name + ", left alone"); return; }
+        if (f == undefined || b == "") return; if (key != undefined && f.text != undefined && f.text.indexOf("<") < 0 && f.text.toUpperCase().indexOf(key) < 0 && !(direct() && SwlPadCfg.values["Keys.Toggle_Target_Mode"] != undefined)) { once("another key in " + name + ", left alone"); return; }
         var s:Object = _global.com.Utils.LDBFormat.LDBGetText("MiscGUI", name); var a:Array = s == undefined ? [] : bare(String(s)).split("%s"); if (a.length != 2) { once(name + " is not as expected, left alone"); return; } o.push({f:f, b:b, words:a[0] + " " + b + " " + a[1]});
     }
     static function bare(s:String):String { var o:String = ""; var i:Number = 0; while (i < s.length) { var c:String = s.charAt(i); var e:Number = c == "<" ? s.indexOf(">", i) : -1; if (e > i) { i = e + 1; continue; } o += c; i++; } return o; }

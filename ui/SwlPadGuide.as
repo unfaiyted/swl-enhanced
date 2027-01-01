@@ -1,6 +1,6 @@
-// The game's hints for new players name keys and mouse clicks. Here is what to do with the controller instead: by the player's own buttons, so a changed one is right too.
+// The game's hints for new players name keys and mouse clicks. Here is what to do with the controller instead: by the player's own buttons, so a changed one is right too. What has no sentence here gets its keys and clicks replaced where they stand, by SwlPadHow.
 class SwlPadGuide {
-    // a piece of the game's sentence in small letters, and ours. {NAME}: the button for that key or action, see how(). Checked against every tip in the game's language data that names a key or the mouse.
+    // a piece of the game's sentence in small letters, and ours. {NAME}: the button for that key or action, see how().
     static var TIPS:Array = [
         ["on a ladder", "On a ladder {F} begins the climb."], ["toggle sprint", "{X} starts and ends a sprint. You can only sprint outside of a fight."], ["spacebar to jump", "{SPACE} jumps over things and onto them."],
         ["default movement keys", "The left stick walks. The right stick looks around and aims."], ["g.h.o.s.t. interface", "Some computers can be used. Look at the computer, then {F}."],
@@ -14,34 +14,44 @@ class SwlPadGuide {
         ["earned your first skill points", "You have earned your first Skill Points (SP) and Ability Points (AP). You spend them here: {SKILLS}"], ["spend your skill points", "Remember to spend your Skill Points on passives: {SKILLS}"], ["spend your ability points", "Remember to spend your Ability Points on new abilities: {SKILLS}"], ["first passive skill", "Buy your first passive skill here: {SKILLS}"],
         ["on the anima well", "You are suffering from Physical Exhaustion. Return to your body, or look at the Anima Well and {F} to recover."], ["click on send report", "Well done! You have finished the last tier of the mission. Send the report and claim your reward: {REPORTS}"],
         ["new teleport location", "You have unlocked a new teleport location. To go there: {TELEPORT}"], ["quest journal", "Your quests, with progress and clues: {QUESTS}"], ["holding a torch", "Holding a torch disables your normal actions. {E} drops the torch again. Some items grant unique abilities."],
-        ["auction house can be", "The auction house can be used in Agartha, and from anywhere in the field: {H}"], ["moonwalk action", "Use a Moonwalk action over the metal pressure plates to avoid detection. Emotes: {PETS}"], ["moonwalk like", "You have learned how to Moonwalk like a Pro! It is among your emotes: {PETS}"],
-        ["cartwheeling", "You can perform actions like Cartwheeling as emotes: {PETS}"], ["facepalm", "You can perform actions like Facepalm or Cover eyes as emotes: {PETS}"], ["sent you a message", "Your faction handler has sent you a message. It is the first entry in the list of quests: {POST}\nCross: reads it there."], ["between anima wells", "You can travel between Anima Wells at once: in the main menu choose Full map, then click their icons with the pointer."], ["click on this tip", "This hint opens the rules of the battlefield. {ALT} brings the pointer: then click the hint."], ["perform an emote", "You can perform emotes. Choose one here: {PETS}"]];
-    // action, the game's key for the same, and where it is in our main menu if no button has it
-    static var WAYS:Array = [["BAGS", "I", "Bags"], ["MAPWINDOW", "M", "Map"], ["SKILLS", "N", "Abilities"], ["QUESTS", "J", "Quests"], ["TELEPORT", "SHIFT+T", "Teleport"], ["O", "O", "Emotes"], ["PETS", "SHIFT+P", "Mounts and pets"], ["H", "H", "Auction house"], ["REPORTS", "", "Mission reports"],
+        ["auction house can be", "The auction house can be used in Agartha, and from anywhere in the field: {H}"], ["moonwalk action", "Use a Moonwalk action over the metal pressure plates to avoid detection. Emotes: {O}"], ["moonwalk like", "You have learned how to Moonwalk like a Pro! It is among your emotes: {O}"],
+        ["cartwheeling", "You can perform actions like Cartwheeling as emotes: {O}"], ["facepalm", "You can perform actions like Facepalm or Cover eyes as emotes: {O}"], ["sent you a message", "Your faction handler has sent you a message. It is the first entry in the list of quests: {POST}\nCross: reads it there."], ["between anima wells", "You can travel between Anima Wells at once: in the main menu choose Full map, then click their icons with the pointer."], ["click on this tip", "This hint opens the rules of the battlefield. {ALT} brings the pointer: then click the hint."], ["to start chatting", "You can talk to other players in the chat: {CHAT}"], ["open the crafting window", "To upgrade your weapon, first open the crafting window: {Y}"], ["character sheet by pressing", "You may be wearing the weapon. Open crafting: {Y}\nThe list at the right has what you wear too. Cross: puts the weapon in."], ["perform an emote", "You can perform emotes. Choose one here: {O}"]];
+    // action, the game's key for the same, and its name in our main menu (SwlPadHub.ITEMS)
+    static var WAYS:Array = [["BAGS", "I", "Bags"], ["MAPWINDOW", "M", "Map"], ["SKILLS", "N", "Abilities"], ["QUESTS", "J", "Quests"], ["TELEPORT", "SHIFT+T", "Teleport"], ["O", "O", "Emotes"], ["PETS", "SHIFT+P", "Mounts and pets"], ["H", "H", "Auction house"], ["REPORTS", "", "Mission reports"], ["CHAT", "ENTER", "Chat"], ["GEAR", "", "Character"],
         ["Y", "Y", "Crafting"], ["L", "L", "Achievements and lore"], ["P", "P", "Agents"], ["SHIFT+V", "SHIFT+V", "Group finder"], ["SHIFT+J", "SHIFT+J", "Challenges"], ["SHIFT+I", "SHIFT+I", "Dressing room"], ["SHIFT+F", "SHIFT+F", "Friends"], ["SHIFT+G", "SHIFT+G", "Cabal"]]; // all of the client's Hotkeys.xml that open a window the main menu has too
 
-    static function how(k:String):String { // "" if there is no way
-        if (k == "POST") { var l:String = SwlPadCfg.num("Settings.TabTarget") != 0 ? SwlPadKeys.button("FOCUS") : ""; return l != "" ? l : SwlPadKeys.button("TRACKER"); } var b:String = SwlPadKeys.button(k); if (b != "") return b; for (var i:Number = 0; i < WAYS.length; i++) if (WAYS[i][0] == k || WAYS[i][1] == k) { b = SwlPadKeys.button(WAYS[i][0]); if (b == "" && WAYS[i][1] != "") b = SwlPadKeys.button(WAYS[i][1]); if (b != "") return b; b = SwlPadKeys.button("MAINMENU"); return b == "" ? "" : b + " " + WAYS[i][2]; } return "";
+    static var tipping:Boolean = false; static var one:String = ""; static var who:String = ""; // while a hint for new players is read: the window that the main menu's button opens now, by its name in the main menu, and the name in quotes in the hint. See SwlPadKeys.take
+    static var MEANS:Object = {C:"GEAR", K:"SKILLS", TAB:"TARGETNEXT"}; // what these are in the texts: older than the keys of today, where C is the gadget and Tab the potion
+    static function how(k:String):String { if (MEANS[k] != undefined) return way(MEANS[k]); var b:String = way(k); if (b != "") return b; var c:String = SwlPadHow.changed(k); return c == "" || c == k ? "" : way(c); } // "" if there is no way. The game's texts mean the standard key; a key that means nothing there may be one the player has set
+    static function way(k:String):String {
+        if (k == "POST") { var l:String = SwlPadCfg.num("Settings.TabTarget") != 0 ? SwlPadKeys.button("FOCUS") : ""; return l != "" ? l : SwlPadKeys.button("TRACKER"); } var b:String = SwlPadKeys.button(k); if (b != "") return b;
+        for (var i:Number = 0; i < WAYS.length; i++) if (WAYS[i][0] == k || WAYS[i][1] == k) {
+            b = SwlPadKeys.button(WAYS[i][0]); if (b == "" && WAYS[i][1] != "") b = SwlPadKeys.button(WAYS[i][1]); if (b != "") return b; var menu:String = SwlPadKeys.button("MAINMENU");
+            if (tipping && menu != "" && (one == "" || one == WAYS[i][2])) { one = WAYS[i][2]; return menu; } // the hint is up: one press opens it
+            b = SwlPadKeys.layer(WAYS[i][0]); if (b != "" && (WAYS[i][0] != WAYS[i][1] || k == "O")) return b; return menu == "" ? (WAYS[i][1] == "" ? "" : SwlPadKeys.layer(WAYS[i][1])) : menu + " " + WAYS[i][2];
+        }
+        return SwlPadKeys.layer(k);
     }
     static function twice():Boolean { return SwlPadKeys.button("SHIFT") == "R1:" && SwlPadCfg.num("Settings.DodgeTwice") != 0 && SwlPadCfg.num("Settings.BarPages") != 0; } // as src/mapper.h has it
-    static function words(s:String):String { // "": leave the game's own text
-        if (s == undefined) return ""; var l:String = s.split("\r").join(" ").split("\n").join(" ").toLowerCase(); var tab:Boolean = SwlPadCfg.num("Settings.TabTarget") != 0;
-        if (l.indexOf("dodge in that direction") >= 0 && twice()) return "Press " + SwlPadKeys.button("SHIFT") + " twice to dodge in the direction of the left stick. That is useful against powerful attacks.";
-        for (var i:Number = 0; i < TIPS.length; i++) if (l.indexOf(TIPS[i][0]) >= 0) return fill(tab && TIPS[i][2] != undefined ? TIPS[i][2] : TIPS[i][1], "{", "}", true);
-        var o:String = s; var P:Array = ["[", "]", "(", ")", "'", "'"]; for (var p:Number = 0; p < P.length; p += 2) { var n:String = fill(o, P[p], P[p + 1], false); if (n != "") o = n; } return o == s ? "" : o; // another language, or one we have not seen: at least the keys
+    static var lastOf:String; static var lastIs:String; static var lastAt:Object; static var lastPage:Number; static var lastBox:Boolean;
+    static function words(s:String):String { // "": leave the game's own text. Asked for three times a second while a hint is up
+        if (s == undefined) return ""; if (s === lastOf && lastAt === SwlPadCfg.nums && lastPage == SwlPadCfg.page && lastBox == SwlPadHint.xbox) return lastIs; lastBox = SwlPadHint.xbox; lastOf = s; lastAt = SwlPadCfg.nums; lastPage = SwlPadCfg.page; one = who = ""; tipping = true; lastIs = words_(s); tipping = false; who = SwlPadHow.quoted(s); return lastIs;
     }
-    // The words of a quest: only the keys in them, "(N)" or "[N]", and only where they speak of pressing one: "part (I)" is no key. pictures: for SwlPadHint, otherwise as plain words.
-    static var PRESS:Array = ["press", "key", "hit ", "tap ", "dr\u00FCck", "taste", "appuy", "touche"];
-    static function quest(s:String, pictures:Boolean):String {
-        if (s == undefined || (s.indexOf("(") < 0 && s.indexOf("[") < 0) || !SwlPadBar.inst.keys.on_()) return s; var l:String = s.toLowerCase(); var speaks:Boolean = false; for (var i:Number = 0; i < PRESS.length; i++) if (l.indexOf(PRESS[i]) >= 0) speaks = true; if (!speaks) return s;
-        bare = !pictures; var o:String = s; var n:String = fill(o, "(", ")", false); if (n != "") o = n; n = fill(o, "[", "]", false); if (n != "") o = n; bare = false; return o;
+    static function words_(s:String):String {
+        var l:String = s.split("\r").join(" ").split("\n").join(" ").toLowerCase(); var tab:Boolean = SwlPadCfg.num("Settings.TabTarget") != 0; if (l.indexOf("dodge in that direction") >= 0 && twice()) return "Press " + SwlPadKeys.button("SHIFT") + " twice to dodge in the direction of the left stick. That is useful against powerful attacks.";
+        if (l.indexOf(" the ") >= 0 || l.indexOf(" to ") >= 0 || l.indexOf(" you") >= 0) for (var i:Number = 0; i < TIPS.length; i++) if (l.indexOf(TIPS[i][0]) >= 0) { var t:String = fill(tab && TIPS[i][2] != undefined ? TIPS[i][2] : TIPS[i][1]); if (t != "") return t; one = ""; } // names of people are the same in every language
+        var o:String = SwlPadHow.clicks(SwlPadHow.keys(s, how, false)); return o == s ? "" : o;
     }
-    static var bare:Boolean = false;
-    static function said(b:String):String { for (var n:String in SwlPadHint.LETTERS) b = b.split(n).join(SwlPadHint.word(n)); return b.charAt(b.length - 1) == ":" ? b.substr(0, b.length - 1) : b.split(": ").join(" > "); }
-    static function fill(s:String, a:String, z:String, all:Boolean):String { // all: every one of them must have a button, or nothing is said
-        var o:String = ""; var at:Number = 0; var did:Boolean = false; while (true) {
-            var i:Number = s.indexOf(a, at); var e:Number = i < 0 ? -1 : s.indexOf(z, i + 1); if (e < 0) return did || all ? o + s.substr(at) : ""; var k:String = s.substring(i + 1, e).toUpperCase().split(" + ").join("+"); var b:String = k.length > 0 && k.length < 13 && k.indexOf(" ") < 0 ? how(k) : "";
-            if (b == "") { if (all) return ""; o += s.substring(at, i + 1); at = i + 1; continue; } if (bare) b = said(b); else if (b.charAt(b.length - 1) == ":" && i > 0 && s.charAt(i - 1) != " " && s.charAt(i - 1) != "\n") b = " " + b; o += s.substring(at, i) + b; at = e + 1; did = true;
-        }
+    // The words of a quest, of an agent's mission or of a thing: the keys in them, only where they speak of pressing one ("part (I)" is no key), and clicks. pictures: for SwlPadHint, otherwise as plain words.
+    static var PRESS:Array = ["press", "key", "hit ", "tap ", "gui (", " with (", "dr\u00FCck", "taste", "appuy", "touche"]; static var kept:Object; static var many:Number; static var keptAt:Object; static var keptPage:Number; static var keptBox:Boolean;
+    static function quest(s:String, pictures:Boolean):String { // lists are drawn often, so what was made of a text is kept
+        if (s == undefined || s == "" || !SwlPadBar.inst.keys.on_()) return s; if (keptAt !== SwlPadCfg.nums || keptPage != SwlPadCfg.page || keptBox != SwlPadHint.xbox || many > 200) { kept = {}; many = 0; keptAt = SwlPadCfg.nums; keptPage = SwlPadCfg.page; keptBox = SwlPadHint.xbox; }
+        var k:String = (pictures ? "p" : "w") + s; var o:String = kept[k]; if (o != undefined) return o; var l:String = s.toLowerCase(); o = s; for (var i:Number = 0; i < PRESS.length; i++) if (l.indexOf(PRESS[i]) >= 0) { o = SwlPadHow.keys(s, how, !pictures); break; } o = SwlPadHow.clicks(o); kept[k] = o; many++; return o;
+    }
+    static function item(d:Object):Object { var a:Array = d.m_Descriptions; if (SwlPadBar.inst.keys.on_()) for (var i:Number = 0; i < a.length; i++) if (typeof(a[i]) == "string") a[i] = quest(a[i], false); return d; } // what the game tells of a thing ("Right-click this item to ..."), before its own tooltip shows it
+
+    static function said(b:String):String { b = SwlPadHint.words(b); for (var n:String in SwlPadHint.LETTERS) b = b.split(n).join(SwlPadHint.word(n)); return b.charAt(b.length - 1) == ":" ? b.substr(0, b.length - 1) : b.split(": ").join(" > "); }
+    static function fill(s:String):String { // a sentence of ours: each {NAME} must have a button, or nothing is said
+        var a:Array = s.split("{"); var o:String = a[0]; for (var i:Number = 1; i < a.length; i++) { var e:Number = a[i].indexOf("}"); var b:String = how(a[i].substring(0, e)); if (b == "") return ""; o += b + a[i].substr(e + 1); } return o;
     }
 }

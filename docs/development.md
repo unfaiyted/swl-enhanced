@@ -10,6 +10,8 @@ What do the main thread and the drawing thread wait in when both stand still? `t
 
 What does a long frame consist of? Switch on `Watch` in Perf, then `tools/frames frames.csv SecretWorldLegendsDX11.exe` (see [perf-addon.md](perf-addon.md#what-long-frames-are-made-of-watch)). Its test, which stops threads for real, is `test/findwatch.sh`; run it after any change of `addons/perf/watch.h`.
 
+Which texts of the game name a key or a click, and what becomes of them? `node tools/hints.mjs <game folder>` (see [world.md](world.md)). It only reads files. What it prints are texts of the game and must not come into the repository.
+
 ## Tests
 
 All are invisible and never touch the desktop's focus or pointer.

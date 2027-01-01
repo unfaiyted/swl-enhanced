@@ -124,7 +124,7 @@ class SwlPadBuilds {
             if (c.how.each[spot] > 0 && now[spot] != undefined && P.GetInventoryItemTooltipCompareACGItem != undefined) { var y:Object = P.GetInventoryItemTooltipCompareACGItem(new ID32(_global.Enums.InvType.e_Type_GC_WeaponContainer, 0), at, x.m_ACGItem); if (y != undefined) { y.m_IsEquipped = true; other.push(y); } }
         }
         else if (spot < F.AGENTS) d = P.GetSpellTooltip(x.m_Id, 0); else if (spot < F.ANIMA) { var g:Object = F.agent(Number(x)); if (g.m_BonusBuffID > 0) d = P.GetBuffTooltip(g.m_BonusBuffID, host.me); } if (d == undefined) return;
-        tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(edge, T.TooltipInterface.e_OrientationHorizontal, 0, d, other)), edge, w, h);
+        tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(edge, T.TooltipInterface.e_OrientationHorizontal, 0, SwlPadGuide.item(d), other)), edge, w, h);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Boolean { // true: what it says of the buttons is another thing now

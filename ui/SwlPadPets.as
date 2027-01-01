@@ -133,9 +133,9 @@ class SwlPadPets {
     function show(v:Boolean):Void {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; if (buy.open) buy.hide(); placing = bad = false; said = ""; host.edit(false); if (!v) return;
         for (var t:Number = PETS; t <= EMOTES; t++) { var w:String = t == EMOTES ? "emotes_window" : "petInventory_window"; if (DistributedValue.GetDValue(w, false) == true) DistributedValue.SetDValue(w, false); } // it would write its own idea of the favourites over ours when it closes
-        SwlPadArt.place(mc, W, H); turn(tab); if (aim > 0) { for (var i:Number = 0; i < list.length; i++) if (list[i].id == aim) sels[tab] = i; aim = undefined; redraw(); }
+        SwlPadArt.place(mc, W, H); turn(tab); if (wanted != undefined && wanted != "" && tab == EMOTES) { group = 0; load(); for (var q:Number = 0; q < all.length; q++) if (all[q].name.toLowerCase() == wanted.toLowerCase()) { aim = all[q].id; if (all[q].locked) { said = "The hint means " + all[q].name + ". It is not yours yet."; } } } wanted = undefined; if (aim > 0) { for (var i:Number = 0; i < list.length; i++) if (list[i].id == aim) sels[tab] = i; aim = undefined; redraw(); }
     }
-    var aim:Number; function turnTo(id:Number):Void { tab = kindOf(id); group = 0; aim = id; } // opens there next time
+    var wanted:String; /* the name of an emote that a hint asks for */ var aim:Number; function turnTo(id:Number):Void { tab = kindOf(id); group = 0; aim = id; } // opens there next time
     function turn(t:Number):Void { tab = t; list = []; top = 0; if (t == SPEEDS && !asked_ && !levels().length) { asked_ = true; FeatInterface.BuildFeatList(); } load(); if (t == SPEEDS) sels[SPEEDS] = Math.max(0, next() < 0 ? used() : next()); redraw(); }
     function deep():Boolean { return placing || buy.open == true; }
     function back():Void { if (buy.open) { if (!buy.back()) shut(); redraw(); return; } said = ""; placing = false; host.edit(false); redraw(); }

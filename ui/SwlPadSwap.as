@@ -138,7 +138,7 @@ class SwlPadSwap {
     function bag():Void { SwlPadArt.label(room, SwlPadCells.room(host.bag)); grid.draw(host.bag, side == 1); grid.mc._alpha = side == 1 ? 100 : 70; for (var i:Number = 0; i < ticks.length; i++) { var p:Number = grid.top * grid.cols + i; ticks[i]._visible = p < grid.most && host.bag.GetItemAt(p) != undefined && offered(p); } }
     function showTip():Void { // the game's own, for what is marked
         var T:Object = _global.com.GameInterface.Tooltip; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var e:Object = side == 0 ? here() : undefined; if (e.k != undefined) return; var v:Inventory = side == 1 ? host.bag : inv(e.p); var pos:Number = side == 1 ? grid.pos() : e.pos; if (v.GetItemAt(pos) == undefined) return;
-        var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(v.GetInventoryID(), pos); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
+        var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(v.GetInventoryID(), pos); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, SwlPadGuide.item(d))), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function tick():Void { still++; if (still == 9 && asked == "" && !held()) showTip(); if (host.tick % 6 == 0) { var k:String = view.seen; place(); draw(); if (k != view.seen) { hideTip(); still = 0; } } }

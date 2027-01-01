@@ -5,8 +5,9 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) =>
   // hints
   await fire('world:box:Talk:F', 400); h = await hints(); check('hint: Cross in place of F, the text only hidden', h.startsWith('HINTS false,F') && h.endsWith('pictures Cross:')); await shot('300-talk');
   await fire('world:box:Open:raw', 400); h = await hints(); check('hint: also when the key is still a variable', h.endsWith('pictures Cross:'));
-  await fire('world:box:Climb:E', 400); h = await hints(); check('hint: another key in the game, another button', h.startsWith('HINTS false,E') && h.endsWith('pictures R2 D-pad right:') || h.endsWith('pictures R2 Circle:')); await shot('301-other-key');
-  await fire('world:box:Use:G', 400); h = await hints(); check('hint: no button on that key, the game\'s text stays', h.startsWith('HINTS true,G') && saw('keys: no button for G'));
+  await fire('world:box:Climb:E', 400); h = await hints(); check('hint: another key in the game, the same button, as it gives the command', h.startsWith('HINTS false,E') && h.endsWith('pictures Cross:')); await shot('301-other-key');
+  await set('Settings.DirectCommands', '0'); h = await hints(); check('hint: where buttons press keys, the button on that key', h.startsWith('HINTS false,E') && h.endsWith('pictures R2 D-pad right:') || h.endsWith('pictures R2 Circle:'));
+  await fire('world:box:Use:G', 400); h = await hints(); check('hint: and without one the game\'s text stays', h.startsWith('HINTS true,G') && saw('keys: no button for G')); await set('Settings.DirectCommands', '1');
   await fire('world:box:Empty', 300); h = await hints(); check('hint: a box without a key', !h.includes('Cross'));
   await fire('world:box:Talk:F', 300); await set('Buttons.A', 'SPACE'); await set('Buttons.Y', 'F'); h = await hints(); check('hint: follows the player\'s buttons', h.endsWith('pictures Triangle:')); await set('Buttons.A', 'F'); await set('Buttons.Y', 'SPACE');
   st.w = 4; await run(400); h = await hints(); check('hint: the key again with the keyboard', h.startsWith('HINTS true,F') && h.endsWith('pictures ')); st.w = 0; await run(400);

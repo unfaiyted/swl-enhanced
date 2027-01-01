@@ -32,6 +32,7 @@ Controller > Targets, `/padtarget` in the chat, or `TabTarget=1` under `[Setting
 | L3 | sprint, held: autorun |
 | Touchpad click | quest list, then the signs for mail, messages and queues if there are any, your effects, chat, minimap, then out again |
 | Touchpad click while a notice says "to view" | what you just found: lore, achievement, pet, mount, emote or the teleport list; up to three seconds after it too |
+| Options while a hint for new players names a window | that window; the hint is gone then, and the next press is the main menu again. Not where the window has a button of its own, such as the bags |
 | Touchpad + D-pad up / down | zoom |
 
 Cross still interacts and Triangle still jumps. If nobody is under the reticle, Cross uses the person you have chosen, within 5 m: it opens the conversation, or turns the view to a vendor and presses the use key once. For a player chosen with left / right it opens their menu. Never for enemies. See [targeting.md](targeting.md) for what is proven so far.

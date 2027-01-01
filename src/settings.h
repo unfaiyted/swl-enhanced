@@ -13,6 +13,7 @@ inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = pla
     for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget", "HoldLT2", "HoldRT2", "HoldLT3", "HoldRT3", "HoldLT4", "HoldRT4"}) if (ieq(s, n)) return 2;
     return 0;
 }
+inline bool uiLayer(const char* s) { for (auto n : {"HoldBack", "HoldStart", "HoldTouch"}) if (ieq(s, n)) return true; return false; } // told to the UI, which names these buttons in the game's hints, but not to be changed there
 // Splits a copy of one ini line. Returns 1 for "[section]", 2 for "key=value", 0 for anything else.
 inline int iniLine(const char* p, const char* end, char* a, char* b, int cap) {
     char l[256]; int n = (int)(end - p); if (n >= (int)sizeof l) return 0; memcpy(l, p, n); l[n] = 0; char* s = trim(l);
@@ -31,7 +32,7 @@ inline int exportConfig(const char* ini, char* out, int cap, const char* extra =
         const char* e = strchr(p, '\n'); if (!e) e = p + strlen(p);
         int k = iniLine(p, e, a, b, sizeof a);
         if (k == 1) snprintf(sec, sizeof sec, "%s", a);
-        else if (k == 2 && uiSection(sec) && !ieq(sec, "Addons") && !ieq(sec, "Addon")) { raw("<V k=\""); esc(sec); raw("."); esc(a); raw("\" v=\""); esc(b); raw("\"/>\n"); }
+        else if (k == 2 && (uiSection(sec) || uiLayer(sec)) && !ieq(sec, "Addons") && !ieq(sec, "Addon")) { raw("<V k=\""); esc(sec); raw("."); esc(a); raw("\" v=\""); esc(b); raw("\"/>\n"); }
         p = *e ? e + 1 : e;
     }
     raw(extra); raw("</Config>\n"); out[n] = 0; return n;

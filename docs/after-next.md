@@ -42,12 +42,6 @@ Asked for by the user on 2026-12-31. For a release after this one, not started.
 - **Each of them rests for a moment after a press** (as `Pause` in `src/mapper.h` does for our other commands), drawn as a cooldown. "Off" always works at once, only "on" waits.
 - Open: does sprinting by itself also start after a zone change or getting up again, or only after the first run by hand?
 
-## Later: hints that still name a key of the keyboard
-
-- Seen on 2026-12-31: "Press O to open the Emote Window, and click "Spit" to spit into the pool!" stands there unchanged, only Circle "close" is ours.
-- Wanted: our button instead of the key (Options + D-pad left opens the emotes, see controls.md) and "choose" instead of "click". Better still, one button in the hint itself that opens the emotes.
-- Find out why this one was missed, and go through all hints of the game that name a key or a click, not only this one. The game may put in the key itself from the player's settings, so a changed key has to be recognised too.
-
 ## When the game's servers are back: a README for every kind of player
 
 Asked for on 2026-12-31, after feedback from a reader: too much detail, and it looks like a mod for controllers only. Most players will

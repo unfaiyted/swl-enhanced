@@ -3,6 +3,8 @@
 ## Not released
 
 - **Back and on between the pictures of a mission.** When a picture of a mission is open and you know more than one, L1 / R1, left / right on the D-pad or a click turn to the others, and the line below says which one it is, such as "Picture 2 of 5". The game never says how many a mission has. So these are the ones its journal names and those you have looked at since you started the game. In a fight L1 and R1 stay with the game. Not tried in the game yet
+- **No more keys of the keyboard in the game's hints.** "Press O to open the Emote Window, and click ..." stayed as it was, as the O has no brackets. Now keys are found wherever they stand, and "click" becomes "choose": in hints, quests, missions of agents and in what the game tells about things, in English, French and German. Buttons that you hold are named too, such as Options + D-pad left. It is also right if you have changed the keys in the game. With mouse and keyboard the texts stay as they are. Not tried in the game yet
+- **One press for the window that a hint names.** While such a hint is there, Options opens that window instead of the main menu, and the hint goes away. If it names an emote, that one is chosen, and you press Cross to use it. Not tried in the game yet
 
 ## 0.1.0-pre.10, 2026-12-31
 

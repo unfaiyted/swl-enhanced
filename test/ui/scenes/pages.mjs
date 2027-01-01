@@ -29,6 +29,6 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, menu
   t = await tip('Press keys 1 to 6 or left-click the icons on the hotbar at the bottom of the screen to use abilties.'); check('tip: abilities', t.includes('Hold L2 or R2')); await shot('822-tip-abilities');
   t = await tip('Your faction handler sent you a letter. Press [M] for the map.'); check('tip: one we do not know, its key all the same', t.startsWith('TIP false') && !t.includes('[M]') && t.includes('faction handler')); await shot('823-tip-other');
   t = await tip('There are four states that abilities can inflict on a target.'); check('tip: without keys the game\'s words stay', t.startsWith('TIP true,false')); await shot('824-tip-plain');
-  t = await tip('Remember to spend your Ability Points. Open the Ability Window with the [N] key to buy new abilities.'); check('tip: the way through the main menu', /Options: Abilities|Create/.test(t)); await shot('825-tip-menu');
+  t = await tip('Remember to spend your Ability Points. Open the Ability Window with the [N] key to buy new abilities.'); check('tip: the button of the main menu opens that window now: ' + t, /new abilities: Options:/.test(t)); await shot('825-tip-menu');
   st.h = 1; st.w = 4; await run(700); await fire('prompt:tipstate', 60); check('tip: the game\'s own with the keyboard', last('TIP ').startsWith('TIP true,true')); st.w = 0; await run(700);
 };
