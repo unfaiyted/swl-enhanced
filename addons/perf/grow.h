@@ -56,7 +56,7 @@ static bool start(HANDLE end) { if (!find()) return false; int now = *g_now; g_l
 static ULONGLONG when(FILETIME f) { return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime; }
 // Under Wine, wineserver works for the game: for files, and for waiting that involves several programs. It is the one who opens files, so what is "self" to the system is wineserver. In 100 ns; 0: no Wine, or not to be seen.
 static ULONGLONG server() {
-    HANDLE h = CreateFileA("Z:\\proc\\self\\stat", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return 0; char b[600]; DWORD n = 0; ReadFile(h, b, sizeof b - 1, &n, 0); CloseHandle(h); b[n] = 0;
+    if (!tweak::wine()) return 0; /* on real Windows Z: can be a network drive, and a dead one answers after seconds */ HANDLE h = CreateFileA("Z:\\proc\\self\\stat", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return 0; char b[600]; DWORD n = 0; ReadFile(h, b, sizeof b - 1, &n, 0); CloseHandle(h); b[n] = 0;
     char* p = strstr(b, "(wineserver"); p = p ? strrchr(p, ')') : 0; unsigned long long u, k; return p && sscanf(p + 1, " %*c %*s %*s %*s %*s %*s %*s %*s %*s %*s %*s %llu %llu", &u, &k) == 2 ? (u + k) * 100000 : 0;
 }
 struct Load { double others = 0, server = 0; };
