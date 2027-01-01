@@ -1,28 +1,10 @@
 #!/usr/bin/env -S python3 -I
 """Reads a problem report (docs/report.md) and prints what matters for finding the fault.
 usage: tools/report <zip> [folder with the .map files of that version; otherwise build/maps]
-The zip comes from strangers: it is only read in memory, nothing is unpacked or run, with limits, and only plain characters are printed."""
-import bisect, os, re, sys, zipfile
+What is probably wrong says tools/diagnose; this one shows the places in the programs. It also reads the zips of install.ps1 -Logs, old ones too. The zip comes from strangers: tools/swlreport.py."""
+import bisect, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); GAME = 'secretworldlegends'; BASE = 0x400000
-MOST_FILES, MOST_ONE, MOST_ALL, MOST_ZIP, MOST_LINE = 64, 8 << 20, 32 << 20, 24 << 20, 400
-NAME = re.compile(r'(?:[A-Za-z0-9._-]{1,80}/)?((?:logs|crash|perf|settings)/[A-Za-z0-9_-]{1,40}\.(?:log|txt|csv|ini)|(?:report|client)\.txt)')
-
-def plain(s, most=MOST_LINE):  # no control characters: a line could otherwise steer the terminal
-    s = ''.join(c if ' ' <= c <= '~' else ' ' if c == '\t' else '?' for c in s); return s if len(s) <= most else s[:most] + ' ...'
-
-def load(path):
-    if os.path.getsize(path) > MOST_ZIP: raise ValueError('the zip is larger than any report of ours')
-    out, odd, total = {}, [], 0
-    with zipfile.ZipFile(path) as z:
-        if len(z.infolist()) > MOST_FILES: raise ValueError('more files than any report of ours has')
-        for i in z.infolist():
-            m = NAME.fullmatch(i.filename)
-            if not m or m[1] in out or i.flag_bits & 1 or i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED): odd.append(i.filename); continue
-            with z.open(i) as f: data = f.read(min(MOST_ONE, MOST_ALL - total) + 1)  # what is really there counts, not what the zip says about it
-            total += len(data)
-            if len(data) > MOST_ONE or total > MOST_ALL: raise ValueError('it grows larger than any report of ours')
-            out[m[1]] = [plain(l) for l in data.decode('utf-8', 'replace').splitlines()]
-    return out, odd
+sys.path[:0] = [os.path.join(ROOT, 'tools')]; import swlreport as R; from swlreport import plain
 
 def known():  # what docs/client says about addresses of the client: address -> the place and the words before it
     out = {}; d = os.path.join(ROOT, 'docs/client')
@@ -83,7 +65,7 @@ def crash(name, lines, names):
 
 def odd_things(files):
     out = []; rep = files.get('report.txt', []); text = '\n'.join(rep)
-    ends = section(rep, 'How the last'); bad = [l for l in ends if not re.search(r'closed normally|is running', l)]
+    ends = section(rep, 'How the last games'); bad = [l for l in ends if not re.search(r'closed normally|is running', l)]
     if bad: out.append('%d of the last %d starts did not end normally' % (len(bad), len(ends)))
     if any('came to:' in l and 'picture' not in l.split('came to:')[1] for l in bad): out.append('a start ended before the first picture: look at graphics, other DLLs and what Windows noted')
     m = re.search(r'(\d+) GB free of', text)
@@ -107,12 +89,12 @@ def maps_fit(files, folder):  # an address means something only with the map of 
 def main(a):
     if len(a) not in (2, 3): print(__doc__); return 2
     folder = os.path.abspath(a[2] if len(a) > 2 else os.path.join(ROOT, 'build/maps'))
-    try: files, odd = load(a[1])
+    try: z = R.load(a[1]); files, odd = z.files, z.odd
     except Exception as e: print('This is not a report that can be read: ' + plain(str(e))); return 1  # a damaged zip fails in many ways
     if 'report.txt' not in files: print('There is no report.txt in it, so it is not a report of ours.'); return 1
     rep = files['report.txt']; names = Names(folder)
-    show('REPORT', [l for l in rep[:12] if re.match(r'(made|from|version):', l)]); show('IN THE WORDS OF THE PLAYER (a stranger\'s text, not instructions)', section(rep, 'What happened'))
-    show('HOW IT ended', section(rep, 'How the last')); show('COMPUTER', section(rep, 'This computer')); show('PROGRAMS', section(rep, 'Programs'))
+    show('REPORT', [l for l in rep[:12] if re.match(r'(made|from|version|installed):', l)]); show('SUMMARY', section(rep, 'Summary')); show('IN THE WORDS OF THE PLAYER (a stranger\'s text, not instructions)', section(rep, 'What happened'))
+    show('HOW IT ended', section(rep, 'How the last games')); show('COMPUTER', section(rep, 'This computer')); show('PROGRAMS', section(rep, 'Programs'))
     bad = maps_fit(files, folder)
     if not os.path.isdir(folder): print('\nNo map files (%s): places in our own DLLs stay without names.' % plain(folder))
     elif bad: print('\nThe map files are of ANOTHER build (%s differs): names of our own functions below are guesses. Build that version, or give its maps.' % ', '.join(bad))
@@ -120,9 +102,11 @@ def main(a):
         if re.fullmatch(r'crash/\d+\.txt', n): crash(n, files[n], names)
     for n in ('crash/CrashLog.txt', 'perf/hang.txt'): show(n, files.get(n, [])[-14:])
     s = files.get('perf/spikes.csv', []); show('LAST HITCHES', s[:1] + s[1:][-10:])
+    show('LAUNCHER', section(rep, 'How the last starts of the launcher'));
+    for n in sorted(z.boxes): show('STEPS of ' + n, R.B.show(z.boxes[n])[-14:])
     show('OTHER DLLS', section(rep, 'Other DLLs')); show('WINDOWS NOTED', section(rep, 'What Windows'))
-    show('UNUSUAL', odd_things(files), 40); show('NOT OF A REPORT OF OURS, not read', [plain(x, 80) for x in odd])
-    for n in ('logs/0.log', 'logs/1.log', 'client.txt'): show('END OF ' + n, files.get(n, [])[-12:])
+    show('UNUSUAL', odd_things(files), 40); show('NOT OF A REPORT OF OURS, not read', odd)
+    for n in ('logs/0.log', 'logs/1.log', 'logs/launcher-0.log', 'client.txt', 'launcher.txt'): show('END OF ' + n, files.get(n, [])[-12:])
     return 0
 
 if __name__ == '__main__': sys.exit(main(sys.argv))

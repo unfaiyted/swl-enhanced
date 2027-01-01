@@ -201,4 +201,5 @@ int main(int c, char**) {
     RECT cr; GetClientRect(h, &cr); printf("client area %ldx%ld\n", cr.right, cr.bottom); CURSORINFO ci = {}; ci.cbSize = sizeof ci; GetCursorInfo(&ci); POINT q; GetCursorPos(&q); ScreenToClient(h, &q); printf("pointer client %ld,%ld real %s counted %d\n", q.x, q.y, ci.hCursor ? "visible" : "blank", (int)(ci.flags & CURSOR_SHOWING));
     POINT p; GetCursorPos(&p);
     printf("chat passed on %d\n", g_passed); chatEnd(); if (slow) printf("slow: heard %ld, wrong answers %ld\n", heard, wrong); printf("frames %d | space downs %d | W downs %d | W async/kbd/key frames %d/%d/%d | mouse moves %d | cursor %ld,%ld | foreground %d\n", frames, spaces, ws, async, kbs, ks, moves, p.x, p.y, GetForegroundWindow() == h);
+    if (getenv("FAKE_QUIT")) { PostQuitMessage(0); MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE) && m.message != WM_QUIT) {} } // closed by the player, for the report (test/diagnoseplay.sh); otherwise it just ends
 }

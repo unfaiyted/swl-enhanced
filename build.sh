@@ -46,8 +46,9 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; ends build/launch_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Isrc -o build/due_test test/due_test.cpp; ends build/due_test; python3 -I test/clocks.py
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/guard_test test/guard_test.cpp; ends build/guard_test
+  clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/selfcheck_test test/selfcheck_test.cpp; ends build/selfcheck_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -pthread -o build/first_test test/first_test.cpp; ends build/first_test
-  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; ends build/sieve_test build/track.bin; python3 -I test/formnames.py; python3 -I test/logging.py build/track.bin
+  clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Ibuild/gen -o build/sieve_test test/sieve_test.cpp; ends build/sieve_test build/track.bin; python3 -I test/formnames.py; python3 -I test/logging.py build/track.bin; python3 -I test/diagnoserules.py; python3 -I test/diagnose.py
   python3 -I test/defaults.py; python3 -I test/shaderkeys_test.py; python3 -I test/launcher_known.py "$(. ./where.sh 2> /dev/null; echo "$G/ClientPatcher.exe")"
   cp build/faultrep.dll build/swlpad_core.dll build/test/; cp test/test.ini build/test/swlpad.ini
   $CXX -DCORE_ABI=99 -shared -o build/test/core_abi.dll src/core.cpp build/liblua.a -lwinmm -luser32 -lgdi32 -lhid -lsetupapi 2> /dev/null

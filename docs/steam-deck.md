@@ -79,5 +79,5 @@ With mouse and keyboard only the first two count.
 ## What we need to know afterwards
 
 - Where the game was installed (inside or memory card), and what the script said at the end
-- The lines about controllers in `swlpad.log`
+- The zip that `logs` makes, see [install.md](install.md#logs-when-nothing-starts): in the desktop mode, in Konsole
 - For steps 5 to 9: works, does not work, or odd, with a photo if something looks wrong

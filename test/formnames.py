@@ -33,6 +33,13 @@ src/launcher.cpp: u in "opened %s"
 src/launcher.cpp: u in "%s could not be opened"
 src/loader.cpp: c->build
 src/loader.cpp: exe
+# a sentence of src/codes.h, words of src/parts.h
+addons/perf/addon.cpp: f in ""
+src/session.h: w in "code SWL-%d: %s"
+src/core.cpp: *yes ? yes : "nothing"
+src/core.cpp: *no ? no : "nothing"
+# only names from the table KNOWN there
+src/guests.h: *s.names ? s.names : "none that we know"
 src/loader.cpp: wine()
 src/update.cpp: L"Downloading version " + V + L" ..."
 src/update.cpp: L"Installing version " + V + L" ..."
@@ -114,7 +121,7 @@ src/launcher.cpp: launch::Brain::name(end.press)
 src/launcher.cpp: launch::Brain::name(on)
 src/launcher.cpp: stages[g_stage]
 src/launcher.cpp: flash[g_flash]
-src/launcher.cpp: n in "%s is at %.2f and not at"
+src/launcher.cpp: n in "another launcher, nothin"
 src/loader.cpp: dll
 src/loader.cpp: fn in "import %s!%s %s"
 src/loader.cpp: fn in "import %s!%s not found"
@@ -194,5 +201,5 @@ if __name__ == '__main__':
         key = '%s: %s' % (f, e) + (' in "%s"' % form[:24] if re.fullmatch(r'\w{1,2}', e) else ''); seen.add(key)  # a short name says nothing by itself
         if key not in SAFE: bad += 1; print('%s   (%s)' % (key, form[:110]))
     for k in sorted(SAFE - seen): bad += 1; print('no longer there, take it out of the list: ' + k)
-    if not forms.block(): bad += 1; print('the list of open places in install.ps1 is an old one: tools/forms.py ps1')
+    if not forms.block(): bad += 1; print('the lists in install.ps1 or get.sh are old: tools/forms.py lists')
     print('FAIL %d' % bad if bad else 'PASS %d pieces of text in our logs, none of them a name' % len(seen)); sys.exit(bad != 0)

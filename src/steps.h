@@ -24,7 +24,8 @@ namespace steps {
     X(DEVICE, 18, "hex", "the graphics device was lost") \
     X(CONNECTION, 19, "", "the connection to the server was lost") \
     X(STOOD, 20, "ms", "stood still for") \
-    X(HOOKED, 21, "number", "other programs hooked in, the number of the known one") \
+    X(HOOKED, 21, "number", "programs of others in this one, how many we know") \
+    X(ROOM, 22, "number", "the largest free piece of addresses is below, in MB") \
     X(PANELDLL, 30, "hex", "our part for the launcher, Windows' number if it failed") \
     X(KNOWN, 31, "", "the launcher is one we know") \
     X(WINDOW, 32, "", "the launcher's window") \
@@ -51,6 +52,8 @@ inline int list(const Track& t, Step (&o)[ALL]) { // in their order; what was be
     for (uint32_t i = n > ALL ? n - RING : FIRST; i < n; i++) { const Step& s = t.ring[(i - FIRST) % RING]; if (s.code && s.nr == (uint16_t)i) o[k++] = s; } return k; }
 inline int list(const Track& t, const Sure& u, Step (&o)[ALL + LAST]) { // of a file: what had only reached it by session::sure comes behind the rest. nr tells where steps between are missing
     Step a[ALL]; int k = list(t, a); memcpy(o, a, sizeof a); for (uint32_t i = u.count > LAST ? u.count - LAST : 0; i < u.count; i++) { const Step& s = u.last[i % LAST]; if (s.code && (int16_t)(s.nr - (uint16_t)t.count) >= 0) { int at = k++; for (; at && (int16_t)(o[at - 1].nr - s.nr) > 0; at--) o[at] = o[at - 1]; o[at] = s; } } return k; }
+inline bool pending(const Track& t, const Sure& u) { // has something begun that never came to an end?
+    Step o[ALL + LAST]; const int n = list(t, u, o); for (int i = 0; i < n; i++) if (o[i].code & BEGINS) { bool done = false; for (int k = i + 1; k < n && !done; k++) done = !(o[k].code & BEGINS) && (o[k].code & WHICH) == (o[i].code & WHICH); if (!done) return true; } return false; }
 inline const char* words(uint32_t code) { switch (code & WHICH) {
 #define X(name, number, value, words) case number: return words;
     SWL_STEPS(X)

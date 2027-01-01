@@ -7,7 +7,12 @@ static std::vector<Got> go(const std::vector<Step>& v) { // looks every 200 ms; 
     Phase p; std::vector<Got> g; size_t i = 0; for (double t = 0; t <= v.back().at; t += 200) { while (i + 1 < v.size() && v[i + 1].at <= t) i++; auto w = p.look(t, v[i].state, v[i].out); if (w != Phase::NOTHING) g.push_back({w, p.kind, p.from, p.to}); } return g;
 }
 static Look quiet(int state = 9) { Look l; l.ms = 200; l.state = state; return l; }
-int main() {
+// "lines": what Perf writes about 64 s of loading, most of it for one thing each time; test/diagnose.py asks tools/diagnose for the cause
+static int lines() {
+    for (Why w : {DISK, DRIVER, SERVER, DOWNLOAD, OTHER}) { Sum s; s.cores = 8; for (int i = 0; i < 64; i++) { Look l; l.ms = 1000; l.state = w == OTHER ? 9 : 10; /* also while the disk works: the sums overlap */ l.read = w == DISK ? 1400 : 60; l.reading = w == DISK ? 820 : 40; l.driver = w == DRIVER ? 760 : 30; l.main = 90; l.render = 40; l.game = l.main + l.render + l.driver + 20; l.stood = 900; if (w == DOWNLOAD) { l.files = 5; l.came = true; } s.add(l); }
+        One o; o.n = 2; o.zone = 5060; o.visit = 1; o.ms = 64000; o.sum = s; o.c.files = w == DOWNLOAD ? 90 : 0; o.c.mb = o.c.files * 2.; o.c.reads = 4120; o.c.readMb = 900; o.c.readMost = w == DISK ? 812 : 9; o.c.stoodMost = 9000; puts(line(o).c_str()); } return 0; }
+int main(int argc, char**) {
+    if (argc > 1) return lines();
     { auto g = go({{0, 1, true}, {1000, 6, true}, {5000, 7, true}, {6000, 8, true}, {7000, 9, true}, {13000, 10, true}, {14000, 12, true}, {16000, 12, false}, {20000, 12, false}}); ck("login: from the list of characters to the world", g.size() == 2 && g[0].w == Phase::BEGINS && g[1].w == Phase::ENDS && g[1].k == LOGIN && g[1].from == 5000 && g[1].to == 16000); }
     { auto g = go({{0, 12, false}, {5000, 14, true}, {7000, 9, true}, {8000, 10, true}, {9000, 12, true}, {9400, 12, false}, {20000, 12, false}}); ck("another zone", g.size() == 2 && g[1].w == Phase::ENDS && g[1].k == ZONE && g[1].from == 5000 && g[1].to == 9400); }
     { auto g = go({{0, 12, false}, {5000, 13, false}, {6000, 12, false}, {9000, 12, false}, {10000, 13, false}, {14000, 12, false}, {20000, 12, false}}); ck("teleports: the short one without a line", g.size() == 4 && g[1].w == Phase::DROPPED && g[3].w == Phase::ENDS && g[3].k == TELEPORT && near(g[3].to - g[3].from, 4000)); }

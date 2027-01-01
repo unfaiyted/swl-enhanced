@@ -55,7 +55,7 @@ static bool put(const std::string& t, DWORD* why) { if (shut()) { *why = ERROR_C
 static bool restore(plaintext::State s) { // the last good text, from this game or from the copy, goes back into the file
     std::string good; { Hold h; good = g_last; } DWORD why = 0; if (good.empty() && read(g_bak, &good, true) != plaintext::GOOD) return false; if (g_left) return true;
     if (!g_ready) counts(good); // whatever becomes of the file, they play with this
-    if (shut() || (s != plaintext::MISSING && !CopyFileA(g_ini, g_bad, FALSE)) || !put(good, &why)) { say("settings: swlpad.ini: %s, and it cannot be put back (%lu). The last good settings count until the game ends", plaintext::said(s), why ? why : GetLastError()); tell(UNREADABLE, plaintext::said(s)); return true; }
+    if (shut() || (s != plaintext::MISSING && !CopyFileA(g_ini, g_bad, FALSE)) || !put(good, &why)) { say("settings: swlpad.ini: %s, and it cannot be put back (%lu). The last good settings, also in swlpad.ini.bak, count until the game ends", plaintext::said(s), why ? why : GetLastError()); tell(UNREADABLE, plaintext::said(s)); return true; }
     say("settings: swlpad.ini: %s. Its last good text was put back%s", plaintext::said(s), s == plaintext::MISSING ? "" : ", what was in it is in swlpad.ini.damaged"); tell(HEALED, plaintext::said(s)); g_soon = true; return true;
 }
 static void look(DWORD now) { // is there anything new in the file?
@@ -64,7 +64,7 @@ static void look(DWORD now) { // is there anything new in the file?
     if (s == plaintext::GOOD) { g_seen = t; if (was) say("settings: swlpad.ini can be read again"); if (text.size() > plaintext::MOST) say("settings: swlpad.ini is too long, only its first %d letters count", (int)plaintext::MOST); counts(text); return; }
     if (ms < SETTLES || (s == plaintext::BUSY && !g_ready && ms < TRIES_FOR) || g_spell.told) return;
     settingsfile::Turn turn(g_ini, 0); if (!turn.ours) return; if (s != plaintext::BUSY && read(g_ini, &text, false) != s) { g_soon = true; return; } g_spell.once(); // our part of the launcher may have put a good one there just now: looked at again at the next round
-    if (s == plaintext::BUSY || (s == plaintext::MISSING && g_ready)) { say("settings: swlpad.ini: %s (%lu). %s", plaintext::said(s), why, g_ready ? "What was read before goes on" : "The copy of it counts"); if (!g_ready) { std::string b; if (read(g_bak, &b, true) == plaintext::GOOD) { counts(b); tell(UNREADABLE, plaintext::said(s)); } } }
+    if (s == plaintext::BUSY || (s == plaintext::MISSING && g_ready)) { say("settings: swlpad.ini: %s (%lu). %s", plaintext::said(s), why, g_ready ? "What was read before goes on" : "The copy of it, swlpad.ini.bak, counts"); if (!g_ready) { std::string b; if (read(g_bak, &b, true) == plaintext::GOOD) { counts(b); tell(UNREADABLE, plaintext::said(s)); } } }
     else if (restore(s)) return;
     if (!g_ready) { say("settings: swlpad.ini: %s, and there is no copy of it", plaintext::said(s)); counts(""); tell(NOTHING, plaintext::said(s)); }
 }

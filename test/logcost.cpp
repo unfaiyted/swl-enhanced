@@ -1,6 +1,7 @@
 // What a line in our log and a step in the box cost whoever calls, before (written and flushed by the caller, until 0.1.0-pre.11) and now (src/writer.h), with the disk as it is and with one that takes 30 ms now and then. For test/logcost.sh
 #include "../src/session.h"
 #include "../src/writer.h"
+#include "../src/selfcheck.h"
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -26,4 +27,8 @@ int main() {
     times("a step, before (in the mapped file, which is being written)", 20000, 20, [&](int i) { session::mark(page, steps::WORLD, i); }); g_flush = 0; WaitForSingleObject(w, 5000); times("a step, now", 20000, 20, [](int i) { session::mark(g_b, steps::WORLD, i); });
     times("a step that is in the file at once (never in play)", 2000, 20, [](int i) { session::sure(g_b, steps::CORE, i); });
     const double a = clock_(); for (int i = 0; i < 1000000; i++) session::mark(g_b, steps::WORLD, i); printf("     a million steps: %.4f us each\n", (clock_() - a) / 1e6); session::save(g_b); session::Box r; ck("the file has them", session::read("box\\", 0, &r) && r.track.count == g_b->track.count);
+    { auto each = [&](const char* what, int many, auto f) { const double a = clock_(); for (int i = 0; i < many; i++) f(i); printf("     %s: %.4f us each\n", what, (clock_() - a) / many); }; // what the check of ourselves costs, none of it in a thread of the client
+      auto quiet = [](const char*, ...) {}; session::give(g_b, quiet, 701, parts::CLIENT); session::give(g_b, quiet, 301, parts::CONTROLLER); each("a code that is known already, a million times", 1000000, [&](int) { session::give(g_b, quiet, 301, parts::CONTROLLER); }); each("a part that is fine, a million times", 1000000, [](int i) { session::fine(g_b, i % 15); });
+      selfcheck::Check c; volatile unsigned n = 0; const selfcheck::Facts f2 = {true, true, true, true, true, true, 1}; each("one look of the check, once a second in the controller's thread", 1000000, [&](int) { n = n + c.look(f2, 1, [](int, int) {}, [](int p) { session::fine(g_b, p); }); });
+      std::string t; while (t.size() < 16000) t += "12:00:00.000 [perf] a line of the usual length, number 7 of many\r\n"; ck("the words are found", writer::has((t + "x: this client is not as expected").data(), (DWORD)t.size() + 33, "this client is not as expected") && !writer::has(t.data(), (DWORD)t.size(), "this client is not as expected") && !writer::has("this", 4, "this client is not as expected")); each("looking through 16 KB of our log, in the thread that writes it", 20000, [&](int) { n = n + writer::has(t.data(), (DWORD)t.size(), "this client is not as expected"); }); }
     printf(bad ? "FAIL\n" : "done\n"); return bad; }

@@ -97,11 +97,11 @@ try {
 
     # a report: what is ours is in it, names and chat are not
     $me = [Environment]::UserName
-    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "10:00:00.000 swlpad loaded in C:\Users\Jane Doe\Games\x.exe`r`n10:00:01.000 core: started (built today)`r`n10:00:01.500 [perf] shared by $me and 10.1.2.3, jane.doe@example.org`r`n10:00:02.000 chat: Jane says hello`r`n10:00:03.000 [notes] buy milk`r`n")
+    [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), "10:00:00.000 swlpad loaded in C:\Users\Jane Doe\Games\x.exe`r`n10:00:01.000 core: started (built today)`r`n10:00:01.500 [perf] shared by $me and 10.1.2.3`r`n10:00:01.600 [perf] shared by jane.doe@example.org`r`n10:00:02.000 chat: Jane says hello`r`n10:00:03.000 [notes] buy milk`r`n")
     Ok 'writes a report' (Run 'install.ps1' ($at + '-Report')) 0
     $r = [IO.File]::ReadAllText((Join-Path $Package 'swlpad-report.txt'))
     [IO.File]::Delete((Join-Path $Package 'swlpad-report.txt'))
-    Ok 'with our lines' ($r.Contains('core: started (built today)') -and $r.Contains('(2 lines of other kinds are left out)') -and $r.Contains('the one of this package')) $true
+    Ok 'with our lines' ($r.Contains('core: started (built today)') -and $r.Contains('(3 lines of other kinds are left out)') -and $r.Contains('the one of this package')) $true
     Ok 'without names, addresses and chat' ($r -match "Jane|Doe|example|10\.1\.2\.3|milk|shared by $([regex]::Escape($me)) ") $false
     Ok 'every part about us worked' (($r -split '== Crashes')[0] -match 'not known: ') $false
 

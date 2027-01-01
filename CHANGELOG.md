@@ -118,7 +118,14 @@ This version changes the loader, the one file that the launcher itself keeps ope
 - **Our notes never hold the game up.** Each line of our log was written to the disk in the moment it was said, now and then also by the game's main thread; a slow disk or a virus scanner could make that a hitch. Now a thread of its own with low priority does it, and nobody waits for it.
 - The logs of the launcher's last five starts are kept, as those of the game were. Each log begins with the version, the date, the system and a number that the launcher and the game it started have in common.
 - **`-Logs` takes out more:** what you have written yourself (marks, names of chat tabs and styles, lines of your settings), all folders but the game's own, and the names of your accounts and characters. Of files that are not ours it names only the kind.
-- Codes such as SWL-202 with a plain sentence, for reports: [docs/problems.md](docs/problems.md#codes). Nothing shows them yet.
+- **A report begins with what it has found:** how the last start ended, in plain sentences for you, and codes such as SWL-202 for us, with what helps in each case: [docs/problems.md](docs/problems.md#codes).
+- **The same report, whichever way you make it:** in the launcher, in the game or with the line for when nothing starts. That zip is now called `swl-report-<date>.zip`.
+- **That line exists for Linux and the Steam Deck, too:** [docs/install.md](docs/install.md#logs-when-nothing-starts).
+- Reports now also say whether the game and its launcher reached their servers (as a sentence of ours, without names and addresses), which known overlays, recorders and virus scanners have put something into the game, what Windows noted about a crash, and whether Windows or Defender has stopped a file of ours.
+- **A game that ends by itself right after starting is asked about, too:** our panel in the launcher offers once to make a report, as after a crash. Never after you closed the game yourself, however early, and no longer when you end it from Steam in its first half minute.
+- **The mod looks whether its own parts work** and writes down what does not, with its code: no controller found, one that is there but silent, an interface that does not answer, a settings file that cannot be read, a virus scanner that took a file, little memory or few addresses left. Nothing of it runs in the game's own threads.
+- The last start that went well stays among the five that are kept, also when only bad ones follow.
+- For us: `tools/diagnose` reads a report, names the likely cause and the questions to ask.
 
 ## 0.1.0-pre.11, 2027-01-01
 
