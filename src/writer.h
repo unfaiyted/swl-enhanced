@@ -20,5 +20,5 @@ inline void drain(bool last = false) { // last: the process is ending, and whoev
 inline void finish() { for (int i = 0; i < 200 && g_done != g_next; i++) { drain(); if (g_done != g_next) Sleep(1); } } // after a crash: our thread may be at it just now
 inline HANDLE open(const char* file, bool fresh) { const HANDLE h = CreateFileA(file, fresh ? GENERIC_WRITE : FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, fresh ? CREATE_ALWAYS : OPEN_ALWAYS, 0, 0); return h == INVALID_HANDLE_VALUE ? 0 : h; } // nobody may move it away while it is open: session::turn sees by that that another game runs
 static DWORD WINAPI loop(void*) { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST); for (;;) { drain(); Sleep(g_also && g_also() ? 10 : 100); } return 0; }
-inline void start(HANDLE to, bool (*also)() = 0) { g_to = to; g_also = also; if (HANDLE t = CreateThread(0, 64 << 10, loop, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0)) CloseHandle(t); }
+inline void start(HANDLE to, bool (*also)() = 0) { g_to = to; g_also = also; if (HANDLE t = CreateThread(0, 256 << 10, loop, 0, STACK_SIZE_PARAM_IS_A_RESERVATION, 0)) CloseHandle(t); }
 }

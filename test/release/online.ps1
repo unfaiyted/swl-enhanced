@@ -215,6 +215,10 @@ try {
         [Environment]::SetEnvironmentVariable('PSExecutionPolicyPreference', $null)
     }
 
+    # one window for all of it: PowerShell keeps what it has compiled until the window is closed
+    Ok 'installed, removed and installed in one window' (Enter-Line ((With '-Version 0.0.2-pre.1') + '; ' + (With '-Remove') + '; Write-Output (''then '' + (Test-Path -LiteralPath $env:SWL_DIR/swlpad_core.dll)); ' + (With '-Version 0.0.1') + '; ' + $line)) 0
+    Ok 'each of them did what it says' "$(Said 'Version 0\.0\.2-pre\.1 is installed') $(Said 'then False') $(Said 'Version 0\.0\.1 is installed') $(Said 'Version 0\.0\.3 is installed') $((Read-Game 'swlpad.version').Trim())" 'True True True True 0.0.3'
+
     $env:SWL_SOURCE = 'http://127.0.0.1:9'
     [IO.File]::WriteAllText((Join-Path $game 'swlpad.log'), ('a' * 400000))
     Ok 'removes by one line, without a network' (Enter-Line (With '-Remove')) 0

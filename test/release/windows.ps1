@@ -177,18 +177,22 @@ try {
     function Set-Old { foreach ($f in $olds.Keys) { [IO.File]::WriteAllText((Join-Path $game $f), $olds[$f]) } }
     function Get-Sums { $r = @{}; foreach ($f in $ours) { $p = Join-Path $game $f; $r[$f] = $(if ([IO.File]::Exists($p)) { (Get-FileHash -LiteralPath $p).Hash } else { 'missing' }) }; return $r }
     $news = Get-Sums; Set-Old; $olds1 = Get-Sums
-    # stands in for the installer's own function: an alias is found first. How many were moved is counted
-    $mine = 'function global:Move-Test([string]$to) { $global:n++; if (STOP) { HOW }; if ([IO.File]::Exists($to)) { [IO.File]::Replace("$to.new", $to, [NullString]::Value) } else { [IO.File]::Move("$to.new", $to) }; if (LATE) { HOW } }; $global:n = 0; Set-Alias -Scope Global Switch-File Move-Test'
+    # the installer's own Switch-File, stopped before each step it takes: PowerShell's own breakpoints stand there, and the k-th ends the program
+    $script_ = (Resolve-Path -LiteralPath (Join-Path $Package 'install.ps1')).ProviderPath
+    $tree = [System.Management.Automation.Language.Parser]::ParseFile($script_, [ref]$null, [ref]$null)
+    $switch = @($tree.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Switch-File' }, $true))[0]
+    $steps = @($switch.Body.FindAll({ param($n) ($n -is [System.Management.Automation.Language.PipelineAst] -and $n.Parent -is [System.Management.Automation.Language.StatementBlockAst]) -or $n -is [System.Management.Automation.Language.ReturnStatementAst] }, $true))
+    $stops = '$global:n = 0; $stop = { $global:n++; if ($global:n -eq STOP) { [Environment]::Exit(9) } }; ' + (@($steps | ForEach-Object { "`$null = Set-PSBreakpoint -Script '$($script_.Replace("'", "''"))' -Line $($_.Extent.StartLineNumber) -Column $($_.Extent.StartColumnNumber) -Action `$stop" }) -join '; ')
     $wrong = @(); $mixed = 0; $whole_ = $false
-    for ($k = 1; $k -le 12 -and -not $whole_; $k++) { foreach ($late in $false, $true) {
+    for ($k = 1; $k -le 60 -and -not $whole_; $k++) {
         Set-Old
-        $line = $mine.Replace('STOP', $(if ($late) { '$false' } else { "`$global:n -eq $k" })).Replace('LATE', $(if ($late) { "`$global:n -eq $k" } else { '$false' })).Replace('HOW', '[Environment]::Exit(9)')
-        $code = Run-After $line "-Game '$game'"
+        $code = Run-After $stops.Replace('STOP', "$k") "-Game '$game'"
         if ($code -eq 0) { $whole_ = $true; break } elseif ($code -ne 9) { $wrong += "ended with $code at $k" }
         $now = Get-Sums; foreach ($f in $ours) { if ($now[$f] -ne $news[$f] -and $now[$f] -ne $olds1[$f]) { $wrong += "$f at $k" } elseif ($now[$f] -eq $olds1[$f] -and $olds1[$f] -ne $news[$f]) { $mixed++ } }
-    } }
-    Ok 'stopped at any file: each one is the old or the new one' ($wrong -join ', ') ''
-    Ok 'and that were all files' ($whole_ -and $k -gt 4 -and $mixed -gt 0) $true
+    }
+    Write-Host "     stopped at $($k - 1) places, $($steps.Count) in the function"
+    Ok 'stopped before any step of changing a file: each one is the old or the new one' ($wrong -join ', ') ''
+    Ok 'and that were all files' ($whole_ -and $k -gt 8 -and $mixed -gt 0) $true
     Set-Old
     Ok 'the next run makes it whole' (Run 'install.ps1' $at) 0
     $now = Get-Sums; Ok 'all is new' (@($ours | Where-Object { $now[$_] -ne $news[$_] }) -join ', ') ''
@@ -198,12 +202,24 @@ try {
     $p = [System.Diagnostics.Process]::Start($i); $null = $p.StandardOutput.ReadToEndAsync(); $paths = @($ours | ForEach-Object { Join-Path $game $_ }); $gone = @{}
     while (-not $p.HasExited) { foreach ($f in $paths) { if (-not [IO.File]::Exists($f)) { $gone[$f] = 1 } } }
     $now = Get-Sums; Ok 'while it works no file is missing for a moment' "$($p.ExitCode) $($gone.Count) $(@($ours | Where-Object { $now[$_] -ne $news[$_] }).Count)" '0 0 0'
+    # a virus scanner still holds something in the folder for temporary files when all is done; and the note that the panel stays out of the launcher goes with a new installation
+    Set-Old; $note = Join-Path $game 'swlpad/logs/launcher-0.box'; [void][IO.Directory]::CreateDirectory((Split-Path -Parent $note)); [IO.File]::WriteAllText($note, 'x')
+    $hold = '$null = Set-PSBreakpoint -Script ''' + $script_.Replace("'", "''") + ''' -Command Remove-Work -Action { $d = @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter swlpad-* | Sort-Object LastWriteTime)[-1].FullName; ' + $(if ($windows) { '$global:held = [IO.File]::Open((Join-Path $d held), ''Create'', ''Write'', ''None'')' } else { '& chmod a-w (Join-Path $d ui)' }) + ' }'
+    $was = @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter 'swlpad-*' | ForEach-Object { $_.FullName })
+    $code = Run-After $hold "-Game '$game'"; $now = Get-Sums
+    $left = @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter 'swlpad-*' | Where-Object { $was -notcontains $_.FullName })
+    Ok 'its folder for temporary files cannot be deleted: installed all the same' "$code $($left.Count) $(@($ours | Where-Object { $now[$_] -ne $news[$_] }).Count) $([bool]("$($script:out)" -match 'Done\.'))" '0 1 0 True'
+    foreach ($d in $left) { if (-not $windows) { & chmod -R u+w $d.FullName }; Remove-Item -LiteralPath $d.FullName -Recurse -Force }
+    Ok 'and the panel in the launcher gets its chance again' ([IO.File]::Exists($note)) $false
+    [IO.Directory]::Delete((Split-Path -Parent $note), $true)
+    # stands in for the installer's own function: an alias is found first. How many were moved is counted
+    $mine = 'function global:Move-Test([string]$to) { $global:n++; if (STOP) { HOW }; if ([IO.File]::Exists($to)) { [IO.File]::Replace("$to.new", $to, [NullString]::Value) } else { [IO.File]::Move("$to.new", $to) } }; $global:n = 0; Set-Alias -Scope Global Switch-File Move-Test'
     # it goes wrong in the middle: all is put back. And if that goes wrong as well, the player's files are not thrown away
     Set-Old
-    $code = Run-After ($mine.Replace('STOP', '$global:n -eq 3').Replace('LATE', '$false').Replace('HOW', 'throw "no"')) "-Game '$game'"
+    $code = Run-After ($mine.Replace('STOP', '$global:n -eq 3').Replace('HOW', 'throw "no"')) "-Game '$game'"
     $now = Get-Sums; Ok 'an error at the third file: everything is as it was' "$code $(@($ours | Where-Object { $now[$_] -ne $olds1[$_] }) -join ', ')" '1 '
     Ok 'and it says so' ([bool]("$($script:out)" -match 'everything was put back as it was')) $true
-    $code = Run-After ($mine.Replace('STOP', '$global:n -ge 3').Replace('LATE', '$false').Replace('HOW', 'throw "no"')) "-Game '$game'"
+    $code = Run-After ($mine.Replace('STOP', '$global:n -ge 3').Replace('HOW', 'throw "no"')) "-Game '$game'"
     $m = [regex]::Match(($script:out -join ''), 'could not be put back.+the folders they belong in: (.+?old files)')
     Ok 'nothing can be put back either: it says where the old files are' "$code $($m.Success)" '1 True'
     $kept = $(if ($m.Success) { $m.Groups[1].Value } else { $top })

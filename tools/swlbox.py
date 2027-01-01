@@ -10,7 +10,7 @@ NUMBER = {v[0]: k for k, v in STEPS.items()}; BEGINS, FAILED, FIRST, RING = 0x80
 OLD = struct.Struct('<8sIIQQIIIIIIIi32s24sIIIIII'); NEW = struct.Struct('<II20sIIIII16HQIII4xI24xI'); STEP = struct.Struct('<IHHI'); LAST = 16; NOW = OLD.size + NEW.size + (FIRST + RING) * STEP.size; WHOLE = NOW + 4 + LAST * STEP.size + 4
 OLDS = 'size pid started boot alive picture steps end code zone cores asked exe version windows loop leaving module offset free'.split(); NEWS = 'tick who run stood stoodAt stoodZone fine wrong'.split()
 RUN = re.compile(r'\d{6}-\d{6}-\d\d'); ENDS = ['it was still running, or was ended from outside', 'closed', 'crashed', 'ended itself after an error']; PARTS = ['', 'tried', 'good', 'left out', 'let go by itself']
-STAGES = ['', 'looking at the place of the window', 'looking for the Flash', 'reading the Flash', 'painting our panel', '', '', 'taking the mouse']
+STAGES = ['', 'looking at the place of the window', 'looking for the Flash', 'reading the Flash', 'painting our panel', '', '', 'taking the mouse', 'in a thread or in code of ours']
 assert (OLD.size, OLD.size + NEW.size, WHOLE) == (144, 280, 1248)
 
 def name(s):  # as steps::name

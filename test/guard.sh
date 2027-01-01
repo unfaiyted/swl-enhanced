@@ -17,4 +17,32 @@ fresh; ms=7000 FAKE_FAULT=slow run; ck "70 ms for each picture: it lets go" 'gre
 fresh; FAKE_UPTIME=4080026 FAKE_FAULT=crash run; FAKE_UPTIME=4080030 run; ck "with Windows up for 47 days" "$out"' && grep -q "left out, 1 bad" $T/box.txt'
 fresh; mkdir -p $T/swlpad; touch $T/swlpad/logs; run; ck "no box can be made: as before, without notes" "$there"; rm -f $T/swlpad/logs
 fresh; head -c 60000 "$T/launcher_standin.dll" > "$LD"; run; ck "a DLL that does not load: said with its code, and not counted" 'grep -q "SWL-101" $T/box.txt && ! grep -q "bad starts" $T/box.txt'
+# --- "Update now" was stopped after it had put itself aside: it goes back to its place. If both are there, the old one is only cleared away
+U=$T/swlpad/swlpad_update; fresh; mkdir -p "$T/swlpad"; echo one > $U.old; ms=3500 run; ck "the program that updates is missing, its old one is there: put back" '[ "$(cat $U.exe)" = one ] && [ ! -e $U.old ]'; fresh; mkdir -p "$T/swlpad"; echo one > $U.old; echo two > $U.exe; ms=3500 run; ck "both are there: the old one goes" '[ "$(cat $U.exe)" = two ] && [ ! -e $U.old ]'
+# --- each way a launcher can end, docs/client/launcher.md "The guard". counts: our part is left out the next time; not: it comes again, and nothing is counted
+next() { FAKE_FAULT= FAKE_HANDLER= FAKE_ENDS=; ms=3500 run; }; counts() { fresh; ms=${M:-6000} run; cp $T/box.txt $T/was.txt; cp $O $T/was.out; next; ck "counts: $1" "$out"' && grep -q "left out, 1 bad" $T/box.txt'; }; not() { fresh; for k in 1 2 ${3:-}; do ms=${M:-5000} run; done; cp $T/box.txt $T/was.txt; next; ck "does not: $1" "$there"' && grep -q "good, 0 bad" $T/box.txt'; }
+export FAKE_FAULT= FAKE_HANDLER= FAKE_ENDS=
+for h in report quiet kill dialog caught; do FAKE_FAULT=crash:2500 FAKE_HANDLER=$h; M=9000 counts "our part crashes, and the launcher's own handler ($h) ends it"; done; ck "and the box says where" 'grep -q "it ended inside our part: reading the Flash" $T/was.txt'
+for h in "" quiet; do FAKE_FAULT=thread:2500 FAKE_HANDLER=$h; counts "a thread of ours crashes (handler: ${h:-none})"; done; for f in abort fast stack; do FAKE_FAULT=$f:2500 FAKE_HANDLER=quiet; counts "our part: $f"; done
+for h in "" report quiet caught; do FAKE_FAULT=crash:23000 FAKE_HANDLER=$h; M=30000 counts "our part crashes after 23 s (handler: ${h:-none})"; done; for f in thread abort; do FAKE_FAULT=$f:23000 FAKE_HANDLER=quiet; M=27000 counts "after 23 s: $f"; done
+FAKE_ENDS=crash:2500 FAKE_HANDLER=quiet; counts "the launcher's own crash in the first 20 s, as nobody can tell whose it is"; FAKE_ENDS=outside:2500; counts "ended from outside in the first 20 s"; FAKE_ENDS=abort:2500; counts "the launcher gives up by itself in the first 20 s"
+for e in crash thread abort outside; do FAKE_ENDS=$e:23000 FAKE_HANDLER=quiet; M=27000 not "after 23 s, the launcher's own: $e"; done
+for e in exit exit1 self; do FAKE_ENDS=$e:2000; not "an ordinary end, three times within 2 s: $e" x 3; done
+printf '#!/bin/sh\n"$1" "$2"; sleep 7\n' > $T/both.sh; chmod +x $T/both.sh; export TOGETHER=./both.sh; FAKE_ENDS=again:2000; not "it starts itself anew, as after an update of it, three times" x 3; unset TOGETHER
+fresh; FAKE_FAULT=crash:2500 FAKE_HANDLER=quiet; run; touch -d "2026-02-02" $T/ClientPatcher.exe; next; ck "the launcher was updated after a crash: tried at once" "$there"
+# --- /padlauncher while the launcher is still there, without a window: it writes its box once a second
+fresh; FAKE_FAULT=crash:2000 FAKE_HANDLER=quiet; run; next; FAKE_FAULT=crash:2000 FAKE_HANDLER=quiet; run; FAKE_FAULT= FAKE_HANDLER=; : > $T/ClientLog.txt; cp $T/fakegame.exe $T/SecretWorldLegendsDX11.exe; rm -f $T/swlpad.log
+cat > $T/both.sh <<'X'
+#!/bin/sh
+FAKE_MS=16000 "$1" ClientPatcher.exe > launcher.txt 2>&1 & sleep 3; FAKE_MS=9000 exec "$1" SecretWorldLegendsDX11.exe
+X
+chmod +x $T/both.sh; (for i in {1..150}; do grep -q "game focus: 1" "$T/swlpad.log" 2>/dev/null && break; sleep .1; done; sleep 1.5; printf '[2026-12-27 16:52:07Z #1] [ID:0] WARNING: Scaleform.SwlPad - command 1 99999 \r\n' >> $T/ClientLog.txt; sleep 4; cp $B $T/after.box) & H=$!
+TOGETHER=./both.sh FAKE_MAX=40 ./test/headless.sh > /dev/null 2>&1; wait $H; tools/swlbox.py $T/after.box > $T/box.txt; ck "/padlauncher while the launcher still runs: four seconds later the box still says so" 'grep -q "let in again" $T/swlpad.log && ! grep -qE "left out|[1-9] bad" $T/box.txt'; next; ck "and the panel is back" "$there"
+rm -f "$T/SecretWorldLegendsDX11.exe" "$T/both.sh" "$T/after.box" "$T/launcher.txt" "$T/ClientLog.txt"
+# --- no box of its own: our log is held by another launcher, or by a scanner
+fresh; FAKE_FAULT=crash:2000 FAKE_HANDLER=quiet; run; next; FAKE_FAULT=crash:2000 FAKE_HANDLER=quiet; run; next; cat > $T/both.sh <<'X'
+#!/bin/sh
+FAKE_MS=14000 "$1" ClientPatcher.exe > launcher.txt 2>&1 & sleep 4; FAKE_MS=5000 exec "$1" ClientPatcher.exe
+X
+chmod +x $T/both.sh; TOGETHER=./both.sh FAKE_MAX=40 ./test/headless.sh > /dev/null 2>&1; ck "a second launcher while our part is out: out in both" "$out"' && ! grep -qE "entries taken" $T/launcher.txt && grep -q "No note of this start could be made" $LL'; rm -f "$T/both.sh" "$T/launcher.txt" "$T/was.txt" "$T/was.out"
 rm -rf "$T/swlpad" "$T/ClientPatcher.exe" "$LD" "$T/box.txt"; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS guard" || { tail -20 "$LL"; exit 1; }

@@ -207,6 +207,18 @@ Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere els
 
 Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?
 
+## The launcher on real Windows
+
+Five things no test of ours can show, as Funcom's launcher is not ours to run there. Somebody with Windows needs about ten minutes. "The log" is `swlpad_launcher.log` in the folder of the game.
+
+1. **Is the launcher still there while you play?** Open the launcher, press Start, wait until the game is there. Press Ctrl+Shift+Esc, choose "Details" and look for `ClientPatcher.exe`. Write down: there, or not there.
+2. **Does a broken start really cost only one?** Open the launcher. Within 20 seconds end it: Task Manager, "Details", right click on `ClientPatcher.exe`, "End task". Open it again: our panel is missing, and the launcher works as always. Close it and open it again: the panel is back. End it once more within 20 seconds, then open and close it twice: no panel either time. Start the game: a line in it says so. Type `/padlauncher` in the chat, leave the game and open the launcher: the panel is back.
+3. **Installing twice in one window.** Open PowerShell, the blue one that comes with Windows. Enter the line from our README, then the one for removing, then the first again, all without closing the window. Each has to end without red text, and at the end the mod is there.
+4. **While the launcher loads or checks files,** does our panel stay, and does the launcher feel as quick as without us? Afterwards the log must not say "too slow".
+5. **Sleep.** Leave the launcher open, put the computer to sleep for a minute, wake it. The panel still answers, and the log does not say that the launcher stood.
+
+GitHub's Windows plays what it can of this with each release: 2 with a stand-in for the launcher (`test/release/loader.ps1`), 3 with a server of its own (`test/release/online.ps1`).
+
 ## Reminder
 
 Switch the addon Reminder on. Use something that lasts longer than ten minutes: does the line come two minutes before its end, once, with the right name? Send an agent on a short mission: does a line come when he is back, and is the line of the game itself not enough? Somewhere between 06:30 and 07:00 UTC: does the line about the day come, and do the challenges really start over at 07:00?
