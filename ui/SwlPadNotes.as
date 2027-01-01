@@ -8,7 +8,7 @@ class SwlPadNotes {
     var host:SwlPadBar; var mc:MovieClip; var pill:MovieClip; var pick:MovieClip; var name:TextField; var help:SwlPadHint; var open:Boolean; var list:Array; var sel:Number;
     function SwlPadNotes(m:MovieClip, b:SwlPadBar) {
         mc = m; host = b; open = false; list = []; sel = 0; pick = SwlPadArt.clip(mc, "pick"); pick._visible = false; pill = SwlPadArt.clip(mc, "pill"); pill._visible = false; SwlPadArt.glass(pill, 0, 0, W, H, 6, 97);
-        name = SwlPadArt.text(pill, "name", 10, 4, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(pill, "help", 10, 29, W - 20, 13, "center", false, SwlPadArt.SOFT);
+        name = SwlPadArt.text(pill, "name", 10, 4, W - 20, 15, "center", true, SwlPadArt.TEXT); help = new SwlPadHint(pill, "help", 10, 29, W - 20, 13, "center", false, SwlPadArt.SOFT); SwlPadRota.add(b, "notes", this, false, "inside");
     }
 
     // ---- what is there ----
@@ -24,6 +24,16 @@ class SwlPadNotes {
         var T:Object = _global.com.GameInterface.Tradepost; if (T.HasUnreadMail != undefined && T.HasUnreadMail() == true) { var b:MovieClip = _root["mainmenuwindow"]; o.push({key:"mail", name:"Unread mail", clip:up(b) ? b["m_MailIconContainer"] : undefined, kind:"mail"}); }
         return o;
     }
+    // A place of the game's settings may lie off the screen: chosen on a larger one, or pushed out with our own layout before it kept them in. Then a sign would wait unseen, so it is shown at the edge. The setting stays, until the player moves it.
+    var nextAt:Number;
+    function rests():Boolean { return true; }
+    function inside():Void {
+        if (getTimer() < nextAt || host.screens[13].open) return; nextAt = getTimer() + 2000; var P:Array = ["AnimaWheelLink", "SignUpNotifications"]; var v:Object = Stage["visibleRect"];
+        for (var i:Number = 0; i < 2; i++) { var m:MovieClip = SwlPadPlaces.module(P[i]); if (!up(m) || m["m_EditModeMask"]._visible == true) continue; var r:Object = undefined; var N:Array = i ? QUEUES : NAMES.concat([["m_SMSIcon"]]);
+            for (var j:Number = 0; j < N.length; j++) { var c:MovieClip = m[N[j][0]]; if (!up(c)) continue; var b:Object = c.getBounds(_root); if (!(b.xMax - b.xMin > 4) || b.xMax - b.xMin > 400) continue; if (r == undefined) r = b; else { r.xMin = Math.min(r.xMin, b.xMin); r.xMax = Math.max(r.xMax, b.xMax); r.yMin = Math.min(r.yMin, b.yMin); r.yMax = Math.max(r.yMax, b.yMax); } }
+            if (r == undefined) continue; var dx:Number = edge(r.xMin, r.xMax, v.x, v.x + v.width); var dy:Number = edge(r.yMin, r.yMax, v.y, v.y + v.height); if (dx == 0 && dy == 0) continue; m._x += dx; m._y += dy; SwlPadBar.say("notes: " + P[i] + " was off the screen by " + Math.round(dx) + "," + Math.round(dy) + ", shown at the edge"); }
+    }
+    static function edge(a:Number, b:Number, low:Number, high:Number):Number { return (a + b) / 2 > high ? high - 8 - b : (a + b) / 2 < low ? low + 8 - a : 0; } // only if more than half of it is out
     function has():Boolean { return gather().length > 0; }
 
     // ---- choosing ----

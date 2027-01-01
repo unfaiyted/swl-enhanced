@@ -32,6 +32,10 @@
 - **"Fight text and names never fill the screen"**, a setting of the addon Looks, off at first: names and signs are drawn flat, without the game's extra camera, and a wrong size is put back within a quarter of a second. Nothing is hidden. Not tried in the game yet
 - **The Secret World's mouse: a click uses things.** Doors, people, loot and whatever else can be used, with the left button or a short click with the right one, if you are near enough; otherwise it says that it is too far away. The game itself only chooses with its pointer up, so nothing happened. Enemies and players are only chosen, never attacked. F uses what is near in front of you. Not tried in the game yet
 
+### Fixed
+
+- The envelope and the group finder's sign could stand off the screen, where the controller's HUD layout could not bring them back: every step was refused that still ended outside. One step towards the middle now brings such a display in again. Signs that are more than half off the screen are shown at its edge by themselves.
+
 ## 0.1.0-pre.8, 2026-12-31
 
 - **Updating from pre.7 with "Update now":** the group finder shows our own drawn signs for the roles, and the map plain dots for shops, the bank and the hairdresser, until the next update or until you run the install line once more. Nothing else is affected

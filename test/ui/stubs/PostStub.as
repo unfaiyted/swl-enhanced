@@ -12,6 +12,9 @@ class PostStub {
       var C:Object = _global.com.Utils.HUDController; var was:Function = C.GetModule; C.GetModule = function(n) { return n == "AnimaWheelLink" ? c : was(n); }; }
     else if (k == "signs") { var z:MovieClip = _root["wheel"]; z.m_EditModeMask._visible = false; var q:MovieClip = z.createEmptyMovieClip("m_ClaimIcon", 9); SwlPadArt.box(q, 0, -45, 40, 36, 3, 0xA08040, 100); q.m_Badge = {m_Charge:3}; q.onPress = function() { PostStub.log("SIGN claim " + (this == q)); this._visible = false; };
       var u:MovieClip = _root.createEmptyMovieClip("signup", _root.getNextHighestDepth()); u._x = 300; u._y = 100; SwlPadArt.box(u.createEmptyMovieClip("m_GroupFinderIcon", 1), 0, 0, 36, 36, 3, 0x80A040, 100); var G:Object = _global.com.Utils.HUDController; var old:Function = G.GetModule; G.GetModule = function(n) { return n == "SignUpNotifications" ? u : old(n); }; _global.com.GameInterface.Tradepost.HasUnreadMail = function() { return PostStub.unread; }; unread = true; }
+    else if (k == "away") { _root["wheel"]._x = Stage["visibleRect"].x + Stage["visibleRect"].width + id; _root["signup"]._x = Stage["visibleRect"].x + Stage["visibleRect"].width + 2; }
+    else if (k == "wheres") { var wb:Object = _root["wheel"].m_SMSIcon.getBounds(_root); var ub:Object = _root["signup"].m_GroupFinderIcon.getBounds(_root); var V:Object = Stage["visibleRect"]; log("SIGNS " + Math.round(V.x + V.width - wb.xMax) + "," + Math.round(V.x + V.width - ub.xMax)); }
+    else if (k == "mask") { _root["wheel"].m_EditModeMask._visible = id == 1; }
     else if (k == "nosigns") { unread = false; _root["wheel"]._visible = false; _root["signup"]._visible = false; }
     else if (k == "where") log("ENVELOPE " + Math.round(_root["wheel"]._x) + "," + Math.round(_root["wheel"]._y)); }
 }

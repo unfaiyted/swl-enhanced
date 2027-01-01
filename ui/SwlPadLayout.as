@@ -26,8 +26,7 @@ class SwlPadLayout {
         if (note(p)) { var c:Object = host.moved.area(p); var e:Object = Stage["visibleRect"]; if ((dx < 0 && c.xMin + dx < e.x - 40) || (dx > 0 && c.xMax + dx > e.x + e.width + 40)) dx = 0; if ((dy < 0 && c.yMin + dy < e.y) || (dy > 0 && c.yMax + dy > e.y + e.height)) dy = 0; if (dx) shift(p, "X", SwlPadMoved.get(p[0], "X") + dx); if (dy) shift(p, "Y", SwlPadMoved.get(p[0], "Y") + dy); return; }
         if (own(p)) { if (p[2] == "Map") host.map.keepPlace(); if (dx) SwlPadCfg.change(p[2] + ".X", String(limit(p[2] + ".X", SwlPadCfg.num(p[2] + ".X") + dx))); if (dy) SwlPadCfg.change(p[2] + ".Y", String(limit(p[2] + ".Y", SwlPadCfg.num(p[2] + ".Y") + dy))); host.applyConfig(); return; }
         if (p[2] == "Minimap") { SwlPadPlaces.map(Math.max(0, SwlPadPlaces.num("MinimapTopOffset", 25) + dy), Math.max(0, SwlPadPlaces.num("MinimapRightOffset", 0) - dx)); return; }
-        var m:MovieClip = SwlPadPlaces.module(p[1]); var s:Object = Stage["visibleRect"]; var x:Number = m._x + dx; var y:Number = m._y + dy; var r:Object = p[1] == "AnimaWheelLink" ? area(p) : m.getBounds(_root); // some of it always stays on the screen
-        if (r.xMin + dx > s.x + s.width - 30 || r.xMax + dx < s.x + 30) x = m._x; if (r.yMin + dy > s.y + s.height - 30 || r.yMax + dy < s.y + 30) y = m._y;
+        var m:MovieClip = SwlPadPlaces.module(p[1]); var s:Object = Stage["visibleRect"]; var r:Object = area(p); var x:Number = m._x + SwlPadPlaces.step(dx, r.xMin, r.xMax, s.x, s.x + s.width); var y:Number = m._y + SwlPadPlaces.step(dy, r.yMin, r.yMax, s.y, s.y + s.height); // some of it always stays on the screen
         SwlPadPlaces.put(p, x, y);
     }
     static function shift(p:Array, what:String, v:Number):Void { SwlPadCfg.change("Moved." + p[0] + what, String(v)); }

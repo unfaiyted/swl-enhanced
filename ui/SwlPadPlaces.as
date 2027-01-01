@@ -14,9 +14,12 @@ class SwlPadPlaces {
         if (p[2] == "Minimap") { map(25, 0); DistributedValue.SetDValue("MinimapScale", 100); return; }
         DistributedValue.SetDValue(p[2] + "X", "undefined"); DistributedValue.SetDValue(p[2] + "Y", "undefined"); DistributedValue.SetDValue(p[2] + "Scale", 100); _global.com.Utils.HUDController.Layout(); // the game works out the standard place again
     }
+    static function step(d:Number, a:Number, b:Number, low:Number, high:Number):Number { // how far may a thing from a to b go by d, so that 30 of it stay between low and high? What is out there already comes in all at once, with a step towards the middle
+        if (a > high - 30) return d < 0 ? Math.min(d, high - b) : 0; if (b < low + 30) return d > 0 ? Math.max(d, low - a) : 0; return (d > 0 && a + d > high - 30) || (d < 0 && b + d < low + 30) ? 0 : d;
+    }
     static function area(p:Array):Object {
         if (p[2] == "Minimap") { var s:Object = Stage["visibleRect"]; var k:Number = 215 * num("MinimapScale", 100) / 100; var r:Number = s.x + s.width - num("MinimapRightOffset", 0); var t:Number = s.y + num("MinimapTopOffset", 25); return {xMin:r - k, xMax:r, yMin:t, yMax:t + k}; }
-        if (p[1] == "AnimaWheelLink") { var e:MovieClip = module(p[1]).m_EditModeMask; if (e._visible && e._width > 4) return e.getBounds(_root); } // what it hides, its list among it, counts for Flash too
+        if (p[1] == "AnimaWheelLink" || p[1] == "SignUpNotifications") { var e:MovieClip = module(p[1]).m_EditModeMask; if (e._visible && e._width > 4) return e.getBounds(_root); } // what it hides, its list among it, counts for Flash too
         return module(p[1]).getBounds(_root);
     }
 }
