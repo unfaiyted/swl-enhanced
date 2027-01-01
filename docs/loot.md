@@ -14,7 +14,7 @@ What the game's files say; whatever only the live game can show is marked.
 
 ## A screen beside the game
 
-`screen <n> 21+` (`SwlPadCfg.askLight`) opens a screen that takes only the D-pad, Cross, Circle and Triangle, and only while no trigger, L1, Create, Options or touchpad is held (`Menu.share` in `settings.h`). Sticks, dodge, sprint and the hotbar stay with the game. `test/light.sh` checks it with the real DLL.
+`screen <n> 21+` (`SwlPadCfg.askLight`) opens a screen that takes only the D-pad, Cross, Circle and Triangle, and only while no trigger, L1, Create, Options or touchpad is held (`Menu.share` in `settings.h`). Sticks, dodge, sprint and the hotbar stay with the game. `21++` would take L1 and R1 too; only the window for pictures uses that (docs/world.md). `test/light.sh` checks it with the real DLL.
 
 MTASC compiles `a >= b` as "not less than", so it is true for NaN: a loop down from `list.length - 1` never ends when the list is missing.
 

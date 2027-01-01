@@ -2,8 +2,9 @@
 class SwlPadHint {
     static var KEYS:Array = [["Up / Down", "d", 5], ["Left / Right", "d", 10], ["D-pad up", "d", 1], ["D-pad right", "d", 2], ["D-pad down", "d", 4], ["D-pad left", "d", 8], ["D-pad", "d", 15], // name, kind, what: arms lit, 1 up 2 right 4 down 8 left
         ["Triangle", "f", 0], ["Circle", "f", 1], ["Cross", "f", 2], ["Square", "f", 3], ["L1", "s", 0], ["R1", "s", 0], ["L2", "s", 0], ["R2", "s", 0], ["L3", "r", 0], ["R3", "r", 0], ["Right stick", "y", 0], ["Touchpad", "t", 0], ["Options", "o", 0]];
+    static var CREATE:Array = ["Create", "c", 0]; // only as "{Create}", as it is an ordinary word
     // ---- PlayStation or Xbox: the only place that knows. Everywhere else a button has its PlayStation name, also for the mouse (btn); only what is seen changes ----
-    static var xbox:Boolean = false; static var LETTERS:Object = {Cross:"A", Circle:"B", Square:"X", Triangle:"Y", L1:"LB", R1:"RB", L2:"LT", R2:"RT", Options:"Menu", Touchpad:"View", shape:"A, B, X or Y"}; static var SHAPES:Object = {Touchpad:"the touchpad", shape:"a shape"};
+    static var xbox:Boolean = false; static var LETTERS:Object = {Cross:"A", Circle:"B", Square:"X", Triangle:"Y", L1:"LB", R1:"RB", L2:"LT", R2:"RT", Options:"Menu", Create:"View", Touchpad:"View", shape:"A, B, X or Y"}; static var SHAPES:Object = {Touchpad:"the touchpad", shape:"a shape"};
     static function word(n:String):String { var o:Object = xbox ? LETTERS : SHAPES; return o[n] == undefined ? n : o[n]; }
     static function words(s:String):String { // for plain texts: "{Cross}" becomes the name of the button. In a line of help it becomes its picture
         if (s.indexOf("{") < 0) return s; for (var n:String in LETTERS) if (s.indexOf("{" + n + "}") >= 0) s = s.split("{" + n + "}").join(word(n)); return s;
@@ -23,11 +24,11 @@ class SwlPadHint {
     function set textColor(c:Number):Void { if (c == col) return; col = c; draw(); }
     function get visible():Boolean { return mc._visible; }
     function set visible(v:Boolean):Void { mc._visible = v; }
-    static function find(s:String):Array { for (var i:Number = 0; i < KEYS.length; i++) if (KEYS[i][0] == s) return KEYS[i]; return undefined; }
+    static function find(s:String):Array { if (s == "Create") return CREATE; for (var i:Number = 0; i < KEYS.length; i++) if (KEYS[i][0] == s) return KEYS[i]; return undefined; }
     static function known(s:String):Boolean { for (var i:Number = 0; i < KEYS.length; i++) if (KEYS[i][0] == s) return true; return false; }
     static function starts(s:String, at:Number):Array { // is there a button at this place? The shapes are also ordinary words, so those need a sign that the button is meant
         if (s.charAt(at) == "{") { var z:Number = s.indexOf("}", at); var f:Array = z < 0 || z - at > 14 ? undefined : find(s.substring(at + 1, z)); return f == undefined ? undefined : [s.substring(at, z + 1), f[1], f[2], f[0]]; } // "{Cross}": always the button
-        if (at > 0 && s.charAt(at - 1) != " " && s.charAt(at - 1) != "\n") return undefined;
+        if (at > 0 && s.charAt(at - 1) != " " && s.charAt(at - 1) != "\n" && s.charAt(at - 1) != "(") return undefined;
         for (var i:Number = 0; i < KEYS.length; i++) { var k:Array = KEYS[i]; var e:Number = at + k[0].length; if (s.substring(at, e) != k[0]) continue; var next:String = s.charAt(e); if (next != "" && next != " " && next != ":" && next != "." && next != "," && next != "\n") continue; if (k[1] != "f") return k;
             var rest:String = s.substr(e, 7); var before:String = s.substring(Math.max(0, at - 2), at); if (next == ":" || (next == "" && at == 0) || rest.substr(0, 6) == " again" || rest.substr(0, 3) == " / " || rest.substr(0, 4) == " to " || before == "/ " || before == "+ ") return k; }
         return undefined;
@@ -57,7 +58,8 @@ class SwlPadHint {
         var r:Number = size * .72; var y:Number = size * .72 + 2 - size * .1; if (k[1] == "i") { var room:Number = SwlPadIcon.put(m, "i", k[2], 0, y - size * .68, size * 1.36); if (room) return room; var t:TextField = SwlPadArt.text(m, "t", -2, 0, 300, size, "left", false, col); t.text = SwlPadIcon.word(k[2]); return t.textWidth; }
         if (k[1] == "f") { SwlPadArt.box(m, 0, y - r, r * 2, r * 2, r, 0x0A0C10, 95); SwlPadArt.ring(m, 0, y - r, r * 2, r * 2, r, 1, 0xFFFFFF, 25); var g:MovieClip = SwlPadArt.clip(m, "g"); g._x = r; g._y = y; SwlPadArt.glyph(g, true, k[2], r / 7); return r * 2; }
         if (k[1] == "d") { var a:Number = r * .36; var X:Array = [0, a, 0, -r]; var Y:Array = [-r, 0, a, 0]; var D:Array = [[-a, -r, 2 * a, r - a], [a, -a, r - a, 2 * a], [-a, a, 2 * a, r - a], [-r, -a, r - a, 2 * a]]; SwlPadArt.box(m, r - a, y - a, 2 * a, 2 * a, 0, 0x7A7A7A, 100); for (var i:Number = 0; i < 4; i++) SwlPadArt.box(m, r + D[i][0], y + D[i][1], D[i][2], D[i][3], 1.5, (k[2] >> i & 1) ? 0xFFFFFF : 0x7A7A7A, 100); return r * 2; }
-        if (xbox && (k[1] == "o" || k[1] == "t")) { // Menu: three lines; View: two windows, one over the other
+        if (k[1] == "c" && !xbox) { SwlPadArt.box(m, 0, y - r, r * 1.5, r * 2, r * .6, SwlPadArt.KEY, 100); for (var j:Number = -1; j < 2; j++) SwlPadArt.box(m, r * .75 + j * r * .35 - .75, y - r * (j ? .45 : .7), 1.5, r * .9, 0, 0xFFFFFF, 100); return r * 1.5; } // three rays
+        if (xbox && (k[1] == "o" || k[1] == "t" || k[1] == "c")) { // Menu: three lines; View: two windows, one over the other
             SwlPadArt.box(m, 0, y - r, r * 2, r * 2, r, SwlPadArt.KEY, 100); SwlPadArt.ring(m, 0, y - r, r * 2, r * 2, r, 1, 0xFFFFFF, 55); if (k[1] == "o") { for (var q:Number = -1; q < 2; q++) SwlPadArt.box(m, r * .5, y + q * r * .4 - .75, r, 1.5, 0, 0xFFFFFF, 100); return r * 2; }
             SwlPadArt.box(m, r * .45, y - r * .5, r * .8, r * .65, 0, 0xFFFFFF, 100); SwlPadArt.box(m, r * .45 + 1.2, y - r * .5 + 1.2, r * .8 - 2.4, r * .65 - 2.4, 0, SwlPadArt.KEY, 100); SwlPadArt.box(m, r * .75, y - r * .15, r * .8, r * .65, 0, 0xFFFFFF, 100); SwlPadArt.box(m, r * .75 + 1.2, y - r * .15 + 1.2, r * .8 - 2.4, r * .65 - 2.4, 0, SwlPadArt.KEY, 100); return r * 2;
         }

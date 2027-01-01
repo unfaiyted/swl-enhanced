@@ -64,7 +64,7 @@ class SwlPadQuests {
     }
     function away():Void { host.showScreen(0); SwlPadCfg.tap("NONE"); } // makes room for a window of the game
     var resume:Object; // where to go on once the picture is closed
-    function watch(m:Object):Void { var e:Object = list.current(); resume = {tab:tab, id:e.id, region:region}; host.screens[28].from(4); away(); QuestsBase.ShowMedia(m.type, m.id); }
+    function watch(m:Object):Void { var e:Object = list.current(); resume = {tab:tab, id:e.id, region:region}; host.screens[28].from(4); SwlPadMedia.asked = {q:e.q.quest, last:seen(e.q), at:getTimer()}; away(); QuestsBase.ShowMedia(m.type, m.id); }
     function map(q:Object):Void { SwlPadMapWin.quest(q.quest.m_ID); } // our large map, or the game's if that is of no use
     function reportPress(b:Number, e:Object):Void {
         if (b == 7 && SwlPadQuestData.waiting() > 0) { host.showScreen(0); SwlPadCfg.tap("CTRL+R"); return; }
@@ -189,7 +189,7 @@ class SwlPadQuests {
     // The game's own tooltip for a reward, once the selection rests for a moment.
     function showTip():Void {
         var T:Object = _global.com.GameInterface.Tooltip; var it:Object = prizes[look]; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || it.m_ACGItem == undefined) return;
-        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank); if (d == undefined) return; hideTip(); tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(cells[look].mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H);
+        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank); if (d == undefined) return; hideTip(); tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(cells[look].mc, T.TooltipInterface.e_OrientationHorizontal, 0, SwlPadGuide.item(d))), mc, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {

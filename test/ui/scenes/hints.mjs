@@ -1,0 +1,24 @@
+// Keys and clicks in the game's texts, wherever they stand: the button instead, "choose" instead of "click", and one press for the window a hint names. The sentences are ours, built like the game's; tools/hints.mjs goes through the real ones
+export default async ({ st, conf, logs, press, run, shot, check, saw, fire }) => {
+  const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length, set = async (k, v) => { conf.set(k, v); st.c++; await run(1200); };
+  const tip = async s => { await fire('prompt:tip:' + s, 700); await fire('prompt:tipstate', 60); return last('TIP '); }, words = async s => { await fire('prompt:words:' + s, 60); return last('WORDS').slice(6); }, item = async s => { await fire('prompt:item:' + s, 60); return last('ITEM').slice(5); }; let t;
+  const chosen = async () => { await fire('world:chosen', 60); return last('CHOSEN').slice(7); }, same = async (name, from, to) => { const got = await words(from); check(name + ': ' + got, got === to); };
+  await run(600); conf.set('HoldStart.DpadLeft', 'O'); conf.set('HoldBack.LB', 'G'); conf.set('HoldBack.X', 'QUESTS'); conf.set('HoldTouch.LB', 'F8'); st.c++; await run(1200); await fire('pets');
+  // a hint: the key without brackets, and the name of an emote
+  t = await tip('Press O to open the Emote Window, and click "Wave" to wave at the crowd!'); check('a bare key and a click: ' + t, /^TIP false,false/.test(t) && t.includes('Press Options: to open the Emote Window, and choose "Wave" to wave')); await shot('420-emote');
+  st.m = 3; await run(500); check('the button of the main menu opens that window: ' + st.m, st.m === 22 && saw('hint: opens Emotes')); await fire('hint', 60); check('with the emote of the hint chosen: ' + last('HINT '), await chosen() === 'Wave'); await shot('421-emote-open'); await fire('prompt:tipstate', 60); check('and the hint is gone', last('TIP ').startsWith('TIP none')); st.m = 0; await run(500);
+  st.m = 3; await run(500); check('the next press is the main menu again', st.m === 3 && count('hint: opens') === 1); st.m = 0; await run(500);
+  t = await tip('You will need your bag. Press [I] to look into it.'); check('a window with a button of its own keeps that', t.includes('Press D-pad right: to look')); st.m = 3; await run(400); check('so the main menu comes', st.m === 3); st.m = 0; await run(400);
+  t = await tip('Meet them in the Group Finder [Shift+V].'); check('brackets that belong to the sentence stay: ' + t, t.includes('Group Finder (Options:)'));
+  t = await tip('Dr\u00FCcken Sie auf einer Mauer F, um zu springen. Klicken Sie auf "Winken".'); check('German: ' + t, t.includes('Mauer Cross:, um') && t.includes('W\u00E4hlen Sie "Winken"')); t = await tip('Appuyez sur la touche F pour sauter, puis cliquez sur "Saluer".'); check('French: ' + t, t.includes('touche Cross: pour') && t.includes('puis choisissez "Saluer"'));
+  // quests, agents and things, as plain words
+  await same('a button that is held too', 'Try the Emote GUI (O) here', 'Try the Emote GUI (Options + D-pad left) here'); await same('Create', 'Press (G) now', 'Press Create + L1 now'); await same('quotes, and "key" goes', 'Press the "I" key or the "J" key', 'Press D-pad right or Create + Square');
+  await same('no key', 'Press on to part (I) of the diary, volume "A"', 'Press on to part (I) of the diary, volume "A"'); await same('without a word of pressing', 'Read part (N)', 'Read part (N)'); await same('nothing on that key', 'Press (U) now', 'Press (U) now'); await same('a count', 'Press the buttons (3)', 'Press the buttons (3)');
+  await same('clicks', 'Right-click the box, or double-click to open it. Win by clicking on the lamp', 'Choose the box, or choose it to open it. Win by choosing the lamp'); await same('a sound is none', 'You hear an audible click and the lock clicks open', 'You hear an audible click and the lock clicks open');
+  t = await item('Right-click this box to open it.'); check('a thing: ' + t, t === 'Choose this box to open it.|7');
+  // another key in the game
+  await set('Keys.Toggle_EmotesWindow', 'U'); await same('the game\'s text has the standard key', 'Press (O) now', 'Press Options + D-pad left now'); await same('or the one the player has set', 'Press (U) now', 'Press Options + D-pad left now');
+  // off, and with the keyboard
+  st.h = 0; st.w = 4; await run(700); await same('with the keyboard the game\'s words', 'Press (F), then click the box', 'Press (F), then click the box'); st.w = 0; await run(700); await set('Settings.ButtonHints', '0'); await same('turned off too', 'Press (F), then click the box', 'Press (F), then click the box');
+  t = await tip('Press O to open the Emote Window.'); st.m = 3; await run(500); check('and then the main menu is the main menu', st.m === 3 && t.startsWith('TIP true'));
+};

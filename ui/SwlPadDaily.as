@@ -112,7 +112,7 @@ class SwlPadDaily {
     static function count(a:Array, but:Number):Boolean { for (var i:Number = 0; i < a.length; i++) if (i != but && a[i].ready) return true; return false; }
     function showTip():Void { // the game's own tooltip for the first reward
         var T:Object = _global.com.GameInterface.Tooltip; var it:Object = got[0]; if (T.TooltipManager == undefined || T.TooltipDataProvider == undefined || it.m_ACGItem == undefined) return; hideTip();
-        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(body, T.TooltipInterface.e_OrientationHorizontal, 0, d)), body, W, H);
+        var d:Object = T.TooltipDataProvider.GetACGItemTooltip(it.m_ACGItem, it.m_Rank > 0 ? it.m_Rank : 1); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(body, T.TooltipInterface.e_OrientationHorizontal, 0, SwlPadGuide.item(d))), body, W, H);
     }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void { if (!ours) return; still++; if (still == 12) showTip(); if (host.tick % 12 == 0) { var was:String = got[0].m_Name; redraw(); if (was != got[0].m_Name) { hideTip(); still = 0; } } }

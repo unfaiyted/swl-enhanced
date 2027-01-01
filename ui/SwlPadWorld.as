@@ -35,7 +35,7 @@ class SwlPadWorld {
         if (now != undefined && (!on1 || !now.alive())) { var gone:Boolean = !now.alive(); drop(); if (open) leave(); if (gone && aimed && !CharacterBase.IsInReticuleMode()) CharacterBase.SetReticuleMode(); aimed = false; return; }
         if (!on1) return; if (now == undefined) { if (!SwlPadRota.resting() && tick % 4 != 0) return; var f:Object = find(); if (f == undefined) return; now = f.kind; now.begin(f.c); aimed = n - SwlPadRota.aimAt < 1500; tries = 0; at = 0; SwlPadBar.say("world: " + now.kind + " window, " + (aimed ? "aiming before" : "pointer before")); }
         now.tick(open); if (now == undefined) return; if (open) { draw(); return; } plate._visible = false;
-        if (host.shown != 0 || now.w._visible == false || tries > 4 || (tries > 0 && n - at < 1500)) return; tries++; at = n; if (now.light) SwlPadCfg.askLight(28); else host.request(28); // again if the DLL missed it
+        if (host.shown != 0 || now.w._visible == false || tries > 4 || (tries > 0 && n - at < 1500)) return; tries++; at = n; if (now.light) SwlPadCfg.askLight(28, now.pages == true); else host.request(28); // again if the DLL missed it
     }
     function leave():Void { going = true; host.showScreen(0); SwlPadCfg.tap("NONE"); going = false; }
     function show(v:Boolean):Void {

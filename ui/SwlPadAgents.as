@@ -158,7 +158,7 @@ class SwlPadAgents {
     static function coinsAnd(a:Array, n:Number):String { var s:String = SwlPadAgentsData.coins(a); var x:String = xp(n); return s + (s != "" && x != "" ? "    " : "") + x; }
     function about(e:Object):Void { // a mission by itself
         var D:Object = SwlPadAgentsData; var V:Object = SwlPadAgentsView; var going:Boolean = e.state == D.GOING; var o:Object = D.override(e.m, e.agent.m_AgentId); var n:Array = D.needs(e.m); var t:Array = []; for (var i:Number = 0; i < 3; i++) if (n[i] > 0) t.push(D.statPic(i) + " " + (D.statPic(i).charAt(0) == "{" ? D.stat(i) + " " : "") + V.paint(SwlPadArt.TEXT, String(n[i])));
-        var w:String = bonusLine(e.m, going ? D.find(e.agent.m_AgentId) : undefined); var p:Array = [["a", SwlPadQuestData.plain(e.m.m_Description), going ? 4 : 3]]; if (!going) { p.push(["h", t.length ? V.head("Needs") + "\n" + t.join("    ") : ""]); var c:String = D.coins(D.price(e.m)); p.push(["h", V.head("Costs") + "    " + (c == "" ? "nothing" : V.paint(SwlPadArt.TEXT, c))]); }
+        var w:String = bonusLine(e.m, going ? D.find(e.agent.m_AgentId) : undefined); var p:Array = [["a", SwlPadGuide.quest(SwlPadQuestData.plain(e.m.m_Description)), going ? 4 : 3]]; if (!going) { p.push(["h", t.length ? V.head("Needs") + "\n" + t.join("    ") : ""]); var c:String = D.coins(D.price(e.m)); p.push(["h", V.head("Costs") + "    " + (c == "" ? "nothing" : V.paint(SwlPadArt.TEXT, c))]); }
         p.push(["h", V.head("Rewards") + "\n" + V.paint(SwlPadArt.TEXT, coinsAnd(D.pay(e.m, o), D.changed(o, e.m, "m_XPReward")))], ["i", D.items(e.m.m_Rewards).slice(0, 4)]); if (w != "") p.push(["h", V.head("Bonus") + "    " + w], ["i", D.items(e.m.m_BonusRewards).slice(0, 2)]);
         var gone:Number = going ? 0 : SwlPadQuestData.until(AgentSystem.GetMissionRefreshTime(e.no)); card.draw(going ? e.agent.m_AgentId : 0, e.agent.m_Name, {title:e.name, sub:kind(e.m) + level(e.m) + "     " + (going ? "\n" + e.agent.m_Name + "\nback in " + V.time(e.end) : lasts(e.m) + (gone > 0 ? "     offered for " + SwlPadQuestData.span(gone) : "")), parts:p});
     }
@@ -195,7 +195,7 @@ class SwlPadAgents {
     }
 
     // ---- the game's own tooltip for a piece of gear ----
-    function showTip():Void { if (tab != PEOPLE || mode != "gear") return; var e:Object = list.current(); var T:Object = _global.com.GameInterface.Tooltip; if (e.inv == undefined || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(e.inv.GetInventoryID(), e.at); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, d)), mc, W, H); }
+    function showTip():Void { if (tab != PEOPLE || mode != "gear") return; var e:Object = list.current(); var T:Object = _global.com.GameInterface.Tooltip; if (e.inv == undefined || T.TooltipManager == undefined || T.TooltipDataProvider == undefined) return; var d:Object = T.TooltipDataProvider.GetInventoryItemTooltip(e.inv.GetInventoryID(), e.at); if (d != undefined) tip = SwlPadTipAt.beside(SwlPadLinks.stay(T.TooltipManager.GetInstance().ShowTooltip(mc, T.TooltipInterface.e_OrientationHorizontal, 0, SwlPadGuide.item(d))), mc, W, H); }
     function hideTip():Void { if (tip != undefined) tip.Close(); tip = undefined; }
     function frame():Void {
         still++; if (still == 12) showTip(); if (host.tick % 12 == 0) redraw(); if (tab != NEW || mode != "" || host.tick % 3 || !SwlPadAgentsData.open()) return;
