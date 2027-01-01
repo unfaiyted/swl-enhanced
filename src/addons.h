@@ -119,7 +119,7 @@ static void board(Canvas& v) { // drawing thread
 static bool hCommand(const AddonHost*, const char*, const char*, void (*)(const char*));
 struct Slot { AddonHost host = {}; char name[25] = "", dir[MAX_PATH + 64] = "", file[MAX_PATH + 128] = ""; HMODULE mod = 0; const Addon* a = 0; luaaddon::Script* lua = 0; bool script = false, told = false; FILETIME dll = {}, conf = {}; Canvas canvas; volatile LONG frames = 0; bool on = false, tried = false, marked = false, coming = false; /* a new version, and nobody has heard how that went */ volatile bool kept = false, again = false, busy = false; /* busy: starting anew at this moment, which is no error */ /* kept: off, as the last two starts did not get far. again: the player wants it all the same */ double slow = 0; int tries = 0; /* in a row its file could not be had: a virus scanner or a copy that is still going on */ };
 static std::vector<Slot*> g_slots; static SRWLOCK g_lock = SRWLOCK_INIT; // guards `a`, held during frame()
-static HANDLE g_thread, g_stopping; static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
+static HANDLE g_thread, g_stopping; static volatile LONG g_last; /* of our thread and stop(): whoever comes second unloads the addons */ static volatile LONG g_active, g_changed; static ID3D11Device* g_dev; // g_changed: tell the settings menu
 static LONGLONG g_until; static void hRest(const AddonHost*, long long t) { if (t > g_until) g_until = t; } // see rest()
 struct Known { char name[25], title[51], about[204]; FILETIME says[2]; }; /* title from addon.ini, about from cards.ini; says: when cards.ini and options.ini were written */ static std::vector<Known> g_known; static SRWLOCK g_knownLock = SRWLOCK_INIT;
 // ---------- chat commands: /name runs the file Scripts\\name, which sets a variable our UI watches; the UI logs its number ----------
@@ -233,14 +233,14 @@ static void scan() {
     bool same = k.size() == g_known.size(); for (size_t i = 0; same && i < k.size(); i++) same = !memcmp(&k[i], &g_known[i], sizeof(Known));
     if (!same) { AcquireSRWLockExclusive(&g_knownLock); g_known = k; ReleaseSRWLockExclusive(&g_knownLock); g_changed = 1; static int told = -1; if (told != (int)k.size()) say("addons: %d found", told = (int)k.size()); }
     for (auto& n : k) { bool have = false; for (auto s : g_slots) have |= !strcmp(s->name, n.name); if (have) continue; auto s = new Slot; strcpy(s->name, n.name); snprintf(s->dir, sizeof s->dir, "%s%s\\", g_root, n.name); AcquireSRWLockExclusive(&g_lock); g_slots.push_back(s); ReleaseSRWLockExclusive(&g_lock); }
-    std::string off; for (auto s : g_slots) {
+    std::string off; for (auto s : g_slots) { if (WaitForSingleObject(g_stopping, 0) == WAIT_OBJECT_0) return; // the core goes, so nothing is started any more
         bool here = false; for (auto& n : k) here |= !strcmp(s->name, n.name); bool on = here && store::number("Addons", s->name, 0) != 0;
         char f[MAX_PATH + 80]; FILETIME a, b; snprintf(f, sizeof f, "%saddon.dll", s->dir); s->script = !stamp(f, &a); if (s->script) newest(s->dir, &a); snprintf(f, sizeof f, "%saddon.ini", s->dir); stamp(f, &b);
         bool code = s->tried && s->on && on && CompareFileTime(&a, &s->dll); // a new version of a running one
         bool fresh = CompareFileTime(&a, &s->dll) || CompareFileTime(&b, &s->conf); s->dll = a; s->conf = b;
         bool news = fresh || on != s->on, was = s->kept; const bool waited = s->tries > 0; if (s->again) { snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); say("addon %s: turned on again by the player", s->name); fresh = news = true; }
         if (s->on && !on) { unload(*s); snprintf(f, sizeof f, "%sstarting", s->dir); DeleteFileA(f); } // switching it off forgives a crash
-        else if (on && (!s->tried || !s->on || fresh || s->tries > 0)) { if (fresh || !s->on) s->tries = 0; if (code) s->coming = true; s->busy = true; unload(*s); load(*s); s->busy = false; if (s->coming && s->tries <= 0) { s->coming = false; char t[48]; snprintf(f, sizeof f, "%saddon.ini", s->dir); GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); notice(s->a || s->lua ? "Addon updated: %s" : "Addon updated, but it does not start: %s", t); } }
+        else if (on && (!s->tried || !s->on || fresh || s->tries > 0)) { if (fresh || !s->on) s->tries = 0; if (code) s->coming = true; s->busy = true; unload(*s); if (WaitForSingleObject(g_stopping, 0) != WAIT_OBJECT_0) load(*s); s->busy = false; if (s->coming && s->tries <= 0) { s->coming = false; char t[48]; snprintf(f, sizeof f, "%saddon.ini", s->dir); GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); notice(s->a || s->lua ? "Addon updated: %s" : "Addon updated, but it does not start: %s", t); } }
         if (!on) s->tries = 0, s->coming = false; news |= waited && s->tries <= 0; if (s->lua && s->lua->dead && !s->told) news = s->told = true;
         if (s->kept && !was) { snprintf(f, sizeof f, "%saddon.ini", s->dir); char t[48]; GetPrivateProfileStringA("Addon", "Title", s->name, t, sizeof t, f); off += (off.empty() ? "" : ", ") + std::string(t); }
         s->on = on; if (news) g_changed = 1; // only now is its state known
@@ -248,14 +248,16 @@ static void scan() {
     }
     if (!off.empty()) notice("The game ended early twice, so these addons stay off: %s", off.c_str()); // seen at the login already. In the world our UI asks, see SwlPadAgain
 }
+static void ends() { for (auto s : g_slots) { unload(*s); delete s; } g_slots.clear(); g_board.drop(); dropCommands(0); }
 static void (*g_more)(); // a command of the core that has more to do, outside.h
-static DWORD WINAPI run(void*) { ownCommands(); if (g_more) g_more(); do { if (store::g_ready) scan(); /* before, all of them would be off */ if (g_tick) g_tick(); } while (WaitForSingleObject(g_stopping, 500) == WAIT_TIMEOUT); return 0; }
+static DWORD WINAPI run(void*) { ownCommands(); if (g_more) g_more(); do { if (store::g_ready) scan(); /* before, all of them would be off */ if (g_tick) g_tick(); } while (WaitForSingleObject(g_stopping, 500) == WAIT_TIMEOUT); if (InterlockedExchange(&g_last, 1)) ends(); return 0; }
 static void start(const char* dir, void (*log)(const char*, ...)) {
     say = log; snprintf(g_root, sizeof g_root, "%sswlpad\\addons\\", dir); snprintf(g_scripts, sizeof g_scripts, "%sScripts\\", dir); g_stopping = CreateEventA(0, TRUE, FALSE, 0); g_thread = CreateThread(0, 0, run, 0, 0, 0);
 }
-static bool stop() { // the loader has already stopped calling draw()
-    SetEvent(g_stopping); if (WaitForSingleObject(g_thread, 3000) != WAIT_OBJECT_0) return false;
-    for (auto s : g_slots) { unload(*s); delete s; } g_slots.clear(); g_board.drop(); dropCommands(0); CloseHandle(g_thread); CloseHandle(g_stopping); return true;
+enum { PATIENT = 35000 }; // as long as an addon may take to go: Perf gives itself 30 s to put everything back (addon.cpp, LEAVES), and our thread may be at that just now, because one of its settings was changed. The thread of the loader waits here, none of the game's
+static bool stop() { // the loader has already stopped calling draw(). Two Perfs at once would change the same places in the client, so the next core does not come before its addons are out. false: our thread hangs in a file; then it takes them out itself as soon as it goes on
+    SetEvent(g_stopping); if (WaitForSingleObject(g_thread, PATIENT) != WAIT_OBJECT_0 && !InterlockedExchange(&g_last, 1)) { say("addons: a file hangs, so they are stopped as soon as it goes on"); return false; }
+    WaitForSingleObject(g_thread, 1000); ends(); CloseHandle(g_thread); CloseHandle(g_stopping); return true;
 }
 // The rows of the settings page, for bar.xml: values from swlpad.ini, titles from each addon.ini.
 static std::string escaped(const char* s) { std::string t; for (; *s && t.size() < 280; s++) { if (*s == '&') t += "&amp;"; else if (*s == '<') t += "&lt;"; else if (*s == '"') t += "&quot;"; else if ((BYTE)*s >= 32) t += *s; } plaintext::whole(t); return t; }

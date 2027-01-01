@@ -38,7 +38,7 @@ This version changes the loader, the one file that the launcher itself keeps ope
 
 **Small screens and sizes**
 
-- **On a smaller screen nothing of our HUD is out of sight.** If you had moved a part far out on a large screen and then played on a small one, it could be outside the picture. Now a piece of it always stays in sight. Your settings are not changed, so on the large screen it is where it was.
+- **On a smaller screen nothing of our HUD is out of sight.** If you had moved a part far out on a large screen and then played on a small one, it could be outside the picture. Now a piece of it always stays in sight. Your settings are not changed, so on the large screen it is where it was. If you move such a part on the small screen, it starts from where you see it.
 - **With mouse and keyboard our windows and their letters can be made larger, too:** "Size of all menus" and "Text size in menus" in the settings (`/pad`). Before, both only counted with the controller, also if they stood in `swlpad.ini`. The hotbars keep their own sizes.
 - **Larger letters and windows on a small screen, such as the Steam Deck's.** On a screen of up to 1280 x 800 points you are asked once, with a line of our menus as it is now and as it would be. Yes makes windows, letters, chat, map and the list of your group larger and puts them so that they do not lie over each other. What you have set yourself stays. The switch "Sizes for a small screen" in the settings takes it back at any time, and on a television or monitor everything keeps its usual size.
 - "How do you want to play?" is as large as a small screen allows.
@@ -47,6 +47,8 @@ This version changes the loader, the one file that the launcher itself keeps ope
 - When the screen gets another resolution, our parts take their places again at once. Before, they waited for the next change of a setting.
 - "Size of everything on the screen" says when your screen does not allow more, and how far it goes.
 - **With an Xbox controller or on the Steam Deck the buttons are called right in the last places, too:** the question before a second press and the text about starting by itself, with mouse and keyboard, still named those of a PlayStation.
+- Moving things on the screen: a turn of the wheel shortly after dragging could be lost, and the size went back. It stays now
+- Moving things on the screen: on screens narrower than 1430 points the example of a hint for new players stood partly beyond the left edge. It stands on the screen now, and a hint you have moved comes up where its frame is
 
 **Chat**
 
@@ -54,11 +56,14 @@ This version changes the loader, the one file that the launcher itself keeps ope
 - **What was said and written no longer stays on the disk.** Our chat window reads files in the game's folder: the latest 600 lines, whispers too, and the line typed last. They stayed there after the game was closed. Now they go when it closes, when you change to the game's own controls, and after a crash at the next start of the game or its launcher; a typed line goes as soon as it is sent. [What is there, and how long](docs/problems.md#is-my-chat-kept-on-the-disk).
 - **The chat never holds up the game or the controller.** A thread of its own writes its files. Before, the one that reads the controller did that, and the game could have to wait for it with its next line.
 
+- **A line you have finished is never lost without a word.** If you read your line over for more than ten seconds before Enter, or it had to wait behind a trade or a question, it could vanish. Now it is sent whenever its turn comes, and if the game cannot take it, it comes back to where you wrote it.
+
 **Settings and starting**
 
 - **Your settings are safe.** A settings file that was empty, damaged by a power failure, saved as "Unicode" by Notepad or held by another program could change how you play in the middle of the game, or be cut down to one line with the next change. Now what you play with stays, the last good text goes back into the file by itself, and there is a copy from the start of each game: `swlpad.ini.bak`. If you change something in the launcher while the game runs, neither undoes what the other has just saved. A change that cannot be saved is tried for two seconds, and then the game tells you and why. All of this is done beside the game, which never waits for a file.
 - **The mod comes even if a virus scanner looks at it first.** If its file cannot be read when the game starts or after an update, it is tried again for five seconds, the addons too. If nothing helps, a small line over the game says so.
-- Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first.
+- Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first. If a game hangs when it is closed, the next one does not wait for it: after about 20 seconds it has the files.
+- **An update while the game runs, on a slow disk:** the parts of the old version always go before the new ones come. They could stay beside each other until the next start of the game.
 
 **Controller and hotbars**
 
@@ -83,7 +88,7 @@ This version changes the loader, the one file that the launcher itself keeps ope
 
 **Perf**
 
-- **Loading screens on a slow disk.** If one of the game's ready-made shaders took longer than 0.04 s to read, the mod gave up on it and on all others wanted in that moment, and the game made them itself, which takes longer. In a loading screen it waits for the disk now, a second at most. While you play nothing has changed.
+- **Loading screens on a slow disk.** If one of the game's ready-made shaders took longer than 0.04 s to read, the mod gave up on it and on all others wanted in that moment, and the game made them itself, which takes longer. In a loading screen it waits for the disk now, a second at most, and the part of the game that draws the picture a tenth of a second, all in all. While you play nothing has changed.
 - **The preparing of shaders gets going again by itself.** A virus scanner that looked at our file for a moment, a second game, one failed write or a second program that was slow to start switched it off until the next start of the game, or moved all its work into the game's own memory. Now it tries again in the loading screens, and never while you play. If it has to work inside the game, it makes only what was asked for.
 - **When the game runs out of addresses, you are told, once.** A 32-bit program can only use 4 GB of them, and a long evening with many zones can use them up, which ends in a crash. At the last 128 MB in one piece a line in the chat says that a restart of the game helps. The log has the numbers after every loading screen.
 - **The log says what goes in before it does,** for every part of Perf, so a game that closes itself at the start leaves the name of the part it was at.

@@ -85,7 +85,9 @@ class SwlPadCfg {
     // "Size of everything on the screen": one factor on top of the sizes of the single parts. The parts around the hotbar move out from the middle of the lower edge by as much, so they stand to each other as before.
     static function whole():Number { return Math.max(.7, Math.min(Math.max(1, Stage["visibleRect"].width / 1200), Math.min(1.5, num("HUD.Size") / 100))); } // on a narrow screen only as far as hotbar, health, chat and quest list fit beside each other
     static function size(part:String):Number { return num(part + ".Scale") * whole(); } // in percent
-    static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var v:Object = Stage["visibleRect"]; var most:Number = Math.max(Math.abs(n), key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
+    static function at(key:String):Number { var n:Number = num(key); var k:Number = whole(); if (k <= 1) return n * k; var most:Number = Math.max(Math.abs(n), room(key, k)); return Math.max(-most, Math.min(most, n * k)); } // but nothing is pushed off the screen
+    static function room(key:String, k:Number):Number { var v:Object = Stage["visibleRect"]; return key.charAt(key.length - 1) == "X" ? v.width / 2 - 160 * k : v.height - 60 * k; }
+    static function back(key:String, a:Number):Number { var k:Number = whole(); return k > 1 && Math.abs(a) > room(key, k) ? a : a / k; } // the other way round: the setting for which at() gives a
     static function slot(i:Number, p:Number):String { var v:String = values[slotKey(i, p)]; return v == undefined ? "NONE" : v.toUpperCase(); }
     static function change(key:String, v:String):Void { values[key] = v; nums = {}; SwlPadSizes.change(values, key, v, queue); dirty = true; age = 0; }
     static function flush():Void {

@@ -59,5 +59,5 @@ static void step(DWORD tick, bool may, bool (*later)(void (*)(), HWND), HWND w) 
     if (g_asked) { if (!InterlockedExchange(&g_done, 0)) return; g_asked = false; if (g_pf == g_place) tell(); } if (!g_wanted || !may || !due::at(tick, g_next)) return; if (due::reached(tick, g_until)) { g_wanted = false; return; }
     g_next = tick + EVERY; g_pf = g_place; g_asked = later(read, w);
 }
-static void start(const char* file, void (*log)(const char*, ...)) { g_log = log; snprintf(g_file, sizeof g_file, "%s", file); DeleteFileA(g_file); } // what an earlier session wrote is not true any more
+static void start(const char* file, void (*log)(const char*, ...)) { g_log = log; snprintf(g_file, sizeof g_file, "%s", file); }
 }

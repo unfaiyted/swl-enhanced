@@ -96,7 +96,7 @@ class SwlPadAction {
         else if (d.kind == "tag") { var g:Object = host.tag(d.id); r.icon = g.icon; r.name = g.name; r.caption = g.caption; }
         return r;
     }
-    function pocket(id:ID32):Inventory { var n:String = id.GetType() + "_" + id.GetInstance(); var v:Inventory = pockets[n]; if (v == undefined) v = pockets[n] = new Inventory(id); return v; } // what a quick item points into: one for each bag, until the character is another one
+    function pocket(id:ID32):Inventory { if (id.GetInstance() == me.GetInstance()) { var t:Number = id.GetType(); if (t == _global.Enums.InvType.e_Type_GC_BackpackContainer) return bag; if (t == _global.Enums.InvType.e_Type_GC_QuestContainer) return quest; } var n:String = id.GetType() + "_" + id.GetInstance(); var v:Inventory = pockets[n]; if (v == undefined) v = pockets[n] = new Inventory(id); return v; } // what a quick item points into: the two we listen to anyway, and one for each other bag, until the character is another one
     function title(key:String):String {
         var a:Array = host.named(key); var d:Object = describe(key); if (d.kind == "empty") return "Empty";
         var n:String = look(d).name; if (n == undefined || n == "") n = undefined;
