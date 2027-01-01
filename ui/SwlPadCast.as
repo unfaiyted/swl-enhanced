@@ -25,7 +25,7 @@ class SwlPadCast {
     function follow(b:Object, c:Object, id:String):Void {
         var o:Object = b.who; if (o != undefined) { o.SignalCommandStarted.Disconnect(b.started, b); o.SignalCommandEnded.Disconnect(b.ended, b); o.SignalCommandAborted.Disconnect(b.ended, b); }
         b.who = c; b.id = id; b.busy = false; b.mc._visible = trying && b.mc._visible; if (c == undefined) return; var self:SwlPadCast = this;
-        b.started = function(name:String, type:Number, firm:Boolean) { self.begin(b, name, type, firm); }; b.ended = function() { b.busy = false; if (!self.trying) b.mc._visible = false; };
+        if (b.started == undefined) { b.started = function(name:String, type:Number, firm:Boolean) { self.begin(b, name, type, firm); }; b.ended = function() { b.busy = false; if (!self.trying) b.mc._visible = false; }; } // once for each bar: another target comes every second in a fight
         c.SignalCommandStarted.Connect(b.started, b); c.SignalCommandEnded.Connect(b.ended, b); c.SignalCommandAborted.Connect(b.ended, b); c.ConnectToCommandQueue();
     }
     function begin(b:Object, name:String, type:Number, firm:Boolean):Void {
