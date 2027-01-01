@@ -125,6 +125,8 @@ This version changes the loader, the one file that the launcher itself keeps ope
 - **A game that ends by itself right after starting is asked about, too:** our panel in the launcher offers once to make a report, as after a crash. Never after you closed the game yourself, however early, and no longer when you end it from Steam in its first half minute.
 - **The mod looks whether its own parts work** and writes down what does not, with its code: no controller found, one that is there but silent, an interface that does not answer, a settings file that cannot be read, a virus scanner that took a file, little memory or few addresses left. Nothing of it runs in the game's own threads.
 - The last start that went well stays among the five that are kept, also when only bad ones follow.
+- **Fewer false alarms:** a report no longer names a fault that settled itself, the computer's sleep, an ordinary logout, or an older bad start as if it were the last one. If a game ended badly and nothing explains it, it says so.
+- **A file of yours in our folders is never named in a report,** only counted by its kind.
 - For us: `tools/diagnose` reads a report, names the likely cause and the questions to ask.
 
 ## 0.1.0-pre.11, 2027-01-01

@@ -64,8 +64,8 @@ def show(b):
     if b['stood']: o.append('longest time without a picture: %d ms, after %d ms, zone %d' % (b['stood'], b['stoodAt'], b['stoodZone']))
     if 0 < b['part'] < len(PARTS): o.append('our part of the launcher: %s, %d bad starts in a row' % (PARTS[b['part']], b['bad']))
     if b['stage'] and b['end'] != 1: o.append('it ended inside our part: %s' % (STAGES[b['stage']] if b['stage'] < len(STAGES) else 'stage %d' % b['stage']))
-    for k, w in (('fine', 'fine: '), ('wrong', 'NOT fine: ')):
-        if b[k]: o.append(w + ', '.join(OWN.get(i, ('', 'part %d of a newer version' % i))[1] for i in range(32) if b[k] >> i & 1))
+    for w, bits in (('fine: ', b['fine'] & ~b['wrong']), ('fine, but not at first: ', b['fine'] & b['wrong']), ('NOT fine: ', b['wrong'] & ~b['fine'])):
+        if bits: o.append(w + ', '.join(OWN.get(i, ('', 'part %d of a newer version' % i))[1] for i in range(32) if bits >> i & 1))
     o += ['SWL-%d: %s' % (c, CODES.get(c, 'a code of a newer version')) for c in b['found']]
     if not b['whole']: o.append('no steps: of 0.1.0-pre.11 or older')
     return o + ['%9.3f s  %s' % (ms / 1000, t) for ms, t in timeline(b)]

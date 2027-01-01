@@ -1,4 +1,4 @@
-// What our parts have found out about themselves in this start: two words of bits in the box (session.h), `fine` and `wrong`. Both for the same part: it was wrong first, or later. Neither: nobody has looked, or it had no occasion.
+// What our parts have found out about themselves in this start: two words of bits in the box (session.h), `fine` and `wrong`. Both for the same part: it was wrong first and has been fine since (session::give takes the bit of `fine` away), so it is settled and nobody is told of it as a fault. Neither: nobody has looked, or it had no occasion.
 // tools/swlbox.py reads this table, so keep one part a line. Numbers are never used again for something else.
 #pragma once
 namespace parts {
@@ -29,4 +29,6 @@ inline const char* words(int part) { switch (part) {
     SWL_PARTS(X)
 #undef X
     } return 0; }
+inline int of(int code) { switch (code) { case 301: return CONTROLLER; case 303: return USED; case 304: return FRONT; case 401: return UI; case 403: return SETTINGS; case 503: return MEMORY; case 506: return HELPER; } return NOBODY; } // whose being fine again settles one of codes.h. Not in it: what stays true although later it goes well, as a loading screen that was slow
+inline bool settled(int code, unsigned fine) { const int p = of(code); return p >= 0 && fine >> p & 1; }
 }

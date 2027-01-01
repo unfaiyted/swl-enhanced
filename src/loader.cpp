@@ -15,6 +15,7 @@
 #include "writer.h"
 #include "due.h"
 #include "guests.h"
+#include "still.h"
 
 static char g_dir[MAX_PATH];
 static void logf_(const char* f, ...) { va_list a; va_start(a, f); writer::line(f, a); va_end(a); } // into memory only: writer.h
@@ -42,9 +43,10 @@ static void give(int n, int part = parts::NOBODY) { session::give(g_box, logf_, 
 static void found(int programs) { if (programs < 0) return; if (programs) { session::mark(g_box, steps::HOOKED, programs); give(601, parts::ALONE); } else session::fine(g_box, parts::ALONE); }
 static void strange(const char* b, DWORD n) { // what goes into the log goes past here, on our lowest thread: each of our parts says it in these words when it finds another client than the one it knows, and then stays off
     if (writer::has(b, n, "this client is not as expected")) give(701, parts::CLIENT); }
-static void still() { // twice a second, on a thread of ours: how long the client has neither drawn nor looked for messages. Loading screens, too: the steps around it tell
-    enum { LONG_ = 3000 }; static DWORD from, zone; static int told; if (!session::whole(g_box) || !g_box->picture || g_box->leaving) return; const DWORD now = g_box->alive, last = g_box->loop > g_box->picture ? g_box->loop : g_box->picture; if (!from) { if (now <= last || now - last < LONG_) return; from = last; zone = g_box->zone; }
-    const bool over = last > from; const DWORD ms = (over ? last : now) - from; if (ms > g_box->stood) { g_box->stood = ms; g_box->stoodAt = from; g_box->stoodZone = zone; } if (!over) return; session::mark(g_box, steps::STOOD, ms); if (told++ < 50) logf_("the client stood still for %lu ms, %lu s after the start, zone %lu", ms, from / 1000, zone); from = 0; }
+static void stands() { // twice a second, on a thread of ours: still.h
+    static still::Look l; static DWORD zone; static int told; if (!session::whole(g_box) || !g_box->picture || g_box->leaving) return; const bool was = l.from; const DWORD now = g_box->alive; const auto is = l.step(now, g_box->loop > g_box->picture ? g_box->loop : g_box->picture);
+    if (is == still::Look::SLEPT && now > g_box->loop) g_box->loop = now; /* for session::judge: it begins anew */ if (is == still::Look::NO || is == still::Look::SLEPT) return; if (!was) zone = g_box->zone; if (l.ms > g_box->stood) { g_box->stood = l.ms; g_box->stoodAt = l.from; g_box->stoodZone = zone; }
+    if (is != still::Look::OVER) return; session::mark(g_box, steps::STOOD, l.ms); if (told++ < 50) logf_("the client stood still for %lu ms, %lu s after the start, zone %lu", (DWORD)l.ms, (DWORD)l.from / 1000, zone); l.from = 0; }
 static bool carry() { const bool soon = session::saver(g_box); if (writer::g_to && g_box && g_box->picture) { const DWORD now = GetTickCount() - g_born; if (!g_first) g_first = due::stamp(now); found(guests::watch(g_dir, now - g_first, logf_)); } return soon; } static void finish(bool last = false) { last ? writer::drain(true) : writer::finish(); session::save(g_box); } // finish: the program ends, and our thread with it
 static void came(session::Step s) { if (!g_box || g_box->steps >> s & 1) return; g_box->steps |= 1u << s; if (s == session::GRAPHICS) session::mark(g_box, steps::GRAPHICS); }
 static HRESULT STDMETHODCALLTYPE hPresent(IDXGISwapChain* sc, UINT i, UINT fl) {
@@ -149,7 +151,7 @@ static DWORD WINAPI watchThread(void*) {
     copies::sweep(g_dir); session::trim(g_dir); char src[MAX_PATH + 32]; snprintf(src, sizeof src, "%sswlpad_core.dll", g_dir); FILETIME seen = {}, had = {}; int tries = 0, looks = 0; bool ever = false, told = false; auto missing = [&] { if (ever || told) return; told = true; if (HANDLE t = CreateThread(0, 0, notHere, 0, 0, 0)) CloseHandle(t); };
     if (GetFileAttributesA(src) == INVALID_FILE_ATTRIBUTES) { logf_("core: swlpad_core.dll is not there (%lu). A virus scanner may have taken it", GetLastError()); give(204, parts::CORE); }
     for (int n = 0;; Sleep(500)) {
-        WIN32_FILE_ATTRIBUTE_DATA a; if (g_box) g_box->alive = GetTickCount() - g_born; still();
+        WIN32_FILE_ATTRIBUTE_DATA a; if (g_box) g_box->alive = GetTickCount() - g_born; stands();
         if (!GetFileAttributesExA(src, GetFileExInfoStandard, &a)) { if (++looks == 20) missing(); continue; } looks = 0; if (!CompareFileTime(&a.ftLastWriteTime, &seen)) continue;
         if (CompareFileTime(&a.ftLastWriteTime, &had)) { had = a.ftLastWriteTime; tries = 0; }
         const DWORD before = g_box ? g_box->cores : 0; if (!tries) session::sure(g_box, steps::CORE | steps::BEGINS, before); // once for all tries, or they would fill the ring of steps

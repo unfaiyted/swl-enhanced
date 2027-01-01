@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <vector>
 #include "../src/selfcheck.h"
+#include "../src/still.h"
 using namespace selfcheck; static int bad, n; static void ck(const char* s, bool ok) { n++; if (!ok) { bad++; printf("FAIL %s\n", s); } }
 struct Run { Check c; std::vector<int> codes; unsigned fine = 0, wrong = 0, t = 0, at = 0; int sums = 0;
     void go(const Facts& f, unsigned ms, unsigned step = 1000) { for (unsigned k = 0; k < ms; k += step) { t += step; if (c.look(f, step, [&](int code, int part) { if (codes.empty() || codes.back() != code) { codes.push_back(code); at = t; } wrong |= 1u << part; }, [&](int part) { fine |= 1u << part; })) sums++; } }
@@ -20,5 +21,10 @@ int main() {
     { Run r; r.go(with(out, [](Facts& f) { f.tail = false; }), 3000); r.go(with(well, [](Facts& f) { f.ui = 0; }), 600000); ck("the client's log was not open when the world came: it cannot know", r.says({})); }
     { Run r; r.go(out, 3000); for (int i = 0; i < 40; i++) { r.go(with(well, [](Facts& f) { f.ui = 0; }), 30000); r.go(out, 2000); } ck("short visits do not add up for the interface", r.says({})); }
     { Run r; r.go(out, 3000); r.go(with(in, [](Facts& f) { f.ui = 1; }), 36000000, 3600000); ck("a computer that slept for hours: each look counts 2 s at most", r.says({}) && r.c.none == 20000); }
+    { Run r; const Facts away = with(well, [](Facts& f) { f.ui = 0; f.front = f.mine = false; }); r.go(out, 3000); r.go(away, 600000); ck("somebody looks at another window while it loads: nobody listened to our interface, so nothing", r.says({})); r.go(with(away, [](Facts& f) { f.front = true; }), 59000); ck("back in front it begins anew", r.says({})); r.go(with(away, [](Facts& f) { f.front = true; }), 1000); ck("and after a minute there: 401", r.says({401})); }
+    ck("what was fine again is settled", parts::settled(401, 1u << parts::UI) && parts::settled(301, 1u << parts::CONTROLLER) && !parts::settled(401, 1u << parts::USED) && !parts::settled(502, ~0u) && !parts::settled(203, ~0u));
+    { using still::Look; Look l; unsigned now = 300000, last = 299995; auto run = [&](unsigned ms, bool lives) { Look::Is is = Look::NO; for (unsigned k = 0; k < ms; k += 500) { now += 500; if (lives) last = now - 5; is = l.step(now, last); } return is; };
+      ck("it draws", run(10000, true) == Look::NO); ck("it stands for 2.5 s: not worth a word", run(2500, false) == Look::NO); run(500, true); ck("it stands", run(9000, false) == Look::STANDS && l.ms >= 8500 && l.ms <= 9500); ck("and goes on", run(500, true) == Look::OVER && l.ms >= 9000 && l.ms <= 10000); l.from = 0;
+      run(5000, true); now += 28800000; ck("the computer slept for 8 hours, and our thread is the first one awake: not counted", l.step(now, last) == Look::SLEPT && run(1000, true) == Look::NO); run(9000, false); now += 28800000; ck("it slept while the game stood: begins anew", l.step(now, last) == Look::SLEPT && !l.from); }
     printf(bad ? "FAIL %d of %d\n" : "PASS %d checks of our own check\n", bad ? bad : n, n); return bad != 0;
 }
