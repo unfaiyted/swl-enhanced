@@ -99,7 +99,7 @@ the screen. L1 / R1 stand at the tabs, so the line of help leaves them out there
 Nothing is played for the quest list, chat, map and the game's small windows, as those are on screen while you play. Setting: `Sounds` in `[Settings]`, 0 off, 1 on, 2 silent when only the selection moves.
 
 **Sizes.** Draw everything at factor 1; the settings come later. `SwlPadArt.scale(w, h)` gives the factor for a window of that size: 1 up to
-1000 px of screen height, then growing with it to 1.8, times "Size of all menus" (`HUD.MenuSize`), and never more than fits with 12 px to spare. `place()` and
+1000 px of screen height, then growing with it to 1.8, times "Size of all menus" (`HUD.MenuSize`), and never more than fits with 12 px to spare. The clips for mouse and keyboard read the settings themselves and hand them to `SwlPadArt.menus` and `SwlPadArt.grow`; what has a size of its own there takes `SwlPadArt.plain()`, the factor without "Size of all menus". `place()` and
 `fit(m, w, h)` do this; a window that finds its own place asks `scale(w, h)`, and a strip or tag at one of the game's windows takes `strip_(w)`,
 which stays at two or less. Parts of the HUD use `SwlPadCfg.size("Bar.Scale")` and the like, which contains "Size of everything on the screen" (`HUD.Size`).
 

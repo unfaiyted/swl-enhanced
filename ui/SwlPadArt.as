@@ -108,9 +108,10 @@ class SwlPadArt {
     // ---- size and place ----
     // Of our menus: as large as the game draws its own on a small screen, larger on a high one, and as the player wants it. w and h: what has to fit on the screen with a margin, if given.
     static function scale(w:Number, h:Number):Number {
-        var v:Object = Stage["visibleRect"]; var k:Number = (v.height > 1000 ? Math.min(1.8, v.height / 1000) : Math.max(.7, Math.min(1, v.height / 850))) * wanted(); if (w == undefined) return k; return Math.min(k, Math.min((v.width - 2 * EDGE) / w, (v.height - 2 * EDGE) / h));
+        var v:Object = Stage["visibleRect"]; var k:Number = plain() * wanted(); if (w == undefined) return k; return Math.min(k, Math.min((v.width - 2 * EDGE) / w, (v.height - 2 * EDGE) / h));
     }
-    static var EDGE:Number = 12; static function wanted():Number { return SwlPadCfg.num("HUD.MenuSize") / 100; }
+    static function plain():Number { var h:Number = Stage["visibleRect"].height; return h > 1000 ? Math.min(1.8, h / 1000) : Math.max(.7, Math.min(1, h / 850)); } // by the screen alone: for what has a size of its own, as the hotbars for keys
+    static var EDGE:Number = 12; static var menus:Number; static function wanted():Number { return (menus == undefined ? SwlPadCfg.num("HUD.MenuSize") : menus) / 100; } // menus: "Size of all menus" in the clips for mouse and keyboard, which read the settings by themselves
     static function strip_(w:Number):Number { var v:Object = Stage["visibleRect"]; return Math.min(Math.min(2, Math.max(.9, Math.min(1.5, v.height / 850)) * wanted()), (v.width - 8) / w); } // of the lines and tags at the game's own windows, which are w wide
     static function fit(m:MovieClip, w:Number, h:Number):Void { var v:Object = Stage["visibleRect"]; var k:Number = scale(w, h); m._xscale = m._yscale = k * 100; m._x = v.x + (v.width - w * k) / 2; var free:Number = v.height - h * k; m._y = v.y + Math.max(Math.min(20, free / 2), free * .3); }
     static function place(m:MovieClip, w:Number, h:Number):Void { fit(m, w, h); appear(m); }
@@ -132,14 +133,14 @@ class SwlPadArt {
     // ---- "Text size in menus". Every field remembers the size it was made with, so that it can follow the setting at any time ----
     // A clip with steady = true keeps its sizes, and so does everything in it: the parts of the HUD, which have a size of their own, and small pictures with a letter on them.
     static var grown:Number = 1; static var base:MovieClip; static var todo:Array = []; // base: the clip all of ours are in; what is outside (marks in the game's windows) goes with the game
-    static function growth(p:MovieClip):Number { if (grown == 1) return 1; for (var c:MovieClip = p; c != undefined; c = c._parent) { if (c.steady) return 1; if (c == base) return grown; } return 1; }
+    static function growth(p:MovieClip):Number { if (grown == 1) return 1; for (var c:MovieClip = p; c != undefined; c = c._parent) { if (c.steady) return 1; if (c == base || c.grows) return grown; } return 1; }
     static function letters(size:Number, k:Number):Number { return k == 1 ? size : Math.round(size * k); }
     static function resize(t:TextField, z:Number):Void { // the middle of its first line stays where it is. A place or height that a screen has given it since is kept
         var o:Object = t._parent.sized[t._name]; if (o == undefined || o.now == z) return; o.now = z; var f:TextFormat = new TextFormat(); f.size = z; t.setTextFormat(f); var g:TextFormat = t.getNewTextFormat(); g.size = z; t.setNewTextFormat(g);
         if (Math.abs(t._height - o.high) < 1) { o.high = z * 1.6; t._height = o.high; } if (Math.abs(t._y - o.at) < .1) { o.at = o.y - (z - o.size) * .65; t._y = o.at; }
     }
     static function grow(root:MovieClip, k:Number):Boolean { // what is on the screen follows at once, the rest one clip a frame, see work()
-        base = root; k = Math.max(.9, Math.min(1.25, k)); if (k == grown) return false; grown = k; todo = []; for (var n:String in root) { var c:MovieClip = root[n]; if (typeof(c) == "movieclip" && c._parent == root && !c.steady) { if (c._visible) again(c); else todo.push(c); } } return true;
+        base = root; root.grows = true; k = Math.max(.9, Math.min(1.25, k)); var same:Boolean = k == grown && (root.grew == undefined || root.grew == k); root.grew = k; if (same) return false; grown = k; todo = []; for (var n:String in root) { var c:MovieClip = root[n]; if (typeof(c) == "movieclip" && c._parent == root && !c.steady) { if (c._visible) again(c); else todo.push(c); } } return true;
     }
     static function work(all:Boolean):Void { while (todo.length) { again(MovieClip(todo.pop())); if (!all) return; } }
     static function again(m:MovieClip):Void {
