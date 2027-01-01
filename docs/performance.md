@@ -512,7 +512,7 @@ There are no names of people in them, no chat text, nothing of the account.
 
 ## The hitches that are left (2026-12-31, evening)
 
-From three hours of play with `watch` on (13:41 to 16:47, zones of Kingsmouth, Agartha and 6008), by what the main thread was seen doing in its long frames. PROVEN: read in the samples and the machine code. LIKELY: reasoned. OPEN: not known.
+From three hours of play with `watch` on (13:41 to 16:47), by what the main thread was seen doing in its long frames. PROVEN: read in the samples and the machine code. LIKELY: reasoned. OPEN: not known.
 
 **Who has Flash look through its memory.** Seven places in the client call the full look (`0x11BE7A0`). In long frames:
 

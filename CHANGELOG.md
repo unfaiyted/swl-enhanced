@@ -2,7 +2,7 @@
 
 ## Not released
 
-- **Long fights without the big stop.** The Flash engine has to clean up its memory now and then. In a fight that now happens in small steps, about 15 thousandths of a second each by our logs, instead of one of up to 72. A short fight has none. Not measured in the game yet.
+- **Long fights without the big stop.** The Flash engine has to clean up its memory now and then. In a fight that now happens in small steps, mostly 10 to 20 thousandths of a second each by our logs, instead of one of up to 72. There are more of them. A short fight has none. Not measured in the game yet.
 - **Perf: new switch "No hitch when a window closes"** (`latesweep`), off. The game searches its whole memory in the same frame in which a window closes. This waits for a quiet frame, and searches once if several windows close. Not tried in the game yet.
 - The chat window reads a long history in pieces, not in one step, and leaves less behind to be cleaned up.
 

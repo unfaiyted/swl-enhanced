@@ -13,7 +13,7 @@ Built, waits for its trial: [classic.md](classic.md).
 
 The first whole recording: 14 minutes, "Steps to Niflheim" (7720), one fight of 8:40. 159 fps in it, 1 % low 67, longest frame 39 ms, 13 hitches from 25 ms on. The raid at 10:03 had 25 to 36 fps and up to 159 ms, but with about 40 figures instead of 25 and with 20 of the 24 processors busy with tests, now 2. So the two say what load and people cost, not what a change of ours has brought.
 
-- **Clean-up of the memory of all Flash windows:** 28 to 32 ms at once, four times in the fight (t 208, 381, 481, 580 s) and once after it. The longest frames of the fight but one. Find out who makes the garbage and whether it can be cleaned in smaller pieces. *Since: small ones in a fight, about 15 ms; LIKELY the game's fight numbers make it, the trial for that is in trials.md*
+- **Clean-up of the memory of all Flash windows:** 28 to 32 ms at once, four times in the fight (t 208, 381, 481, 580 s) and once after it. The longest frames of the fight but one. Find out who makes the garbage and whether it can be cleaned in smaller pieces. *Since: small ones in a fight, mostly 10 to 20 ms; LIKELY the game's fight numbers make it, the trial for that is in trials.md*
 - **The dressing room:** 197 ms to open and 85 ms to close. *Since: built anew; what is left at once is the game's own window below it, a part of that goes with `latesweep`*
 - **Leaving and arriving:** 175 ms before the loading screen, 190 ms after it, most of the latter in scripts of the interface. *Ours are 15 to 20 ms of it; `latesweep` for a part of the rest*
 - **Chat:** one step of 31 ms while at most 12 lines a second came. *Since: the large file is read in pieces*
