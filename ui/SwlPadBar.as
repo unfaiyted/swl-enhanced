@@ -148,12 +148,12 @@ class SwlPadBar {
         chat.news(parseInt(a.o, 10)); SwlPadState.hear(this, a); var n:Number = parseInt(a.n, 10); var u:Number = parseInt(a.u, 10);
         // the first sight of a counter (or one that went backwards after a DLL reload) only sets the baseline: old presses are never replayed
         if (uses != undefined && u > uses) useItem(parseInt(a.i, 10)); uses = u;
-        var esc:Boolean = presses != undefined && n > presses && a.k.substr(14, 2) == "99"; var under:Number = esc && shown == 10 ? screens[10].from : 0; if (n < presses) besides = undefined; // a new core
+        var end:String = presses != undefined && n > presses ? a.k.substr(14, 2) : ""; var esc:Boolean = end == "99" || end == "98"; var under:Number = esc && shown == 10 ? screens[10].from : 0; if (n < presses) besides = undefined; // a new core
         var m:Number = parseInt(a.m, 10); if (m != asked) { asked = m; var e:Number = 0; while (e < echoes.length && echoes[e] != m) e++;
             if (e < echoes.length) { echoes.splice(0, e + 1); if (claim == m) claim = 0; }
             else if (m == 0 && claim > 0 && claim == shown && getTimer() - claimAt < 600) { claim = asked = 0; echoes = []; SwlPadCfg.ask(shown); } // it closed the screen before, and had not heard of this one yet
-            else { echoes = []; claim = 0; told = m; if (SwlPadStage.live) SwlPadStage.show(m); else { m = keys.take(m); if (m >= 0) showScreen(m); } } } if (esc) escaped(under); // screens may also switch among themselves while the DLL keeps the menu open
-        if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k >= SwlPadStage.MARK && k != 99) SwlPadStage.press(k - SwlPadStage.MARK, n - 7 + i); else { SwlPadTouch.press(n - 7 + i); if (k == CIRCLE) goBack(n - 7 + i); else if (k != 99) press(k); } } tellDeep(); }
+            else { echoes = []; claim = 0; told = m; if (SwlPadStage.live) SwlPadStage.show(m); else { m = keys.take(m); if (m >= 0) showScreen(m); } } } if (esc) escaped(under, end == "99"); // screens may also switch among themselves while the DLL keeps the menu open
+        if (presses != undefined && n > presses && shown > 0) { var c:Number = n - presses; if (c > 8) c = 8; for (var i:Number = 8 - c; i < 8 && shown > 0; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k >= SwlPadStage.MARK && k < 98) SwlPadStage.press(k - SwlPadStage.MARK, n - 7 + i); else { SwlPadTouch.press(n - 7 + i); if (k == CIRCLE) goBack(n - 7 + i); else if (k < 98) press(k); } } tellDeep(); }
         presses = n; var p:Number = parseInt(a.p, 10); if (hits != undefined && p > hits) { slots[p % 16].push = 1; awake = true; } if (!isNaN(p)) hits = p; mouse.told(a.f); placing.told(a.a == "1"); if (placing.up) placing.look(); SwlPadStage.frame();
     }
 
@@ -164,10 +164,10 @@ class SwlPadBar {
         for (var i:Number = 0; i < RING.length; i++) if (RING[i] == shown) { while (i + 1 < RING.length && RING[i + 1] > 70 && !screens[RING[i + 1]].has()) i++; /* effects and signs only while there are some */ if (i + 1 < RING.length) showScreen(RING[i + 1]); else { showScreen(0); SwlPadCfg.tap("NONE"); } return; }
     }
 
-    // ---- Escape on the keyboard ----
-    // The DLL has closed the screen that had the pad. What waited under a question of the game goes the same way, as with Circle on its first page, and so does the map beside the game.
-    function escaped(under:Number):Void {
-        if (shown != 0) return; for (var i:Number = 1; i < screens.length; i++) { var s:Object = screens[i]; if (s.parked == true || (i == under && (i == 23 || i == 28))) { s.parked = false; s.open = true; s.show(false); } } if (map.open) map.close();
+    // ---- Escape on the keyboard (99), Options or a held Circle (98) ----
+    // The DLL has closed the screen that had the pad. What waited under a question of the game goes the same way, as with Circle on its first page, and with Escape so does the map beside the game. An older DLL does not say 98: then what waited comes up again.
+    function escaped(under:Number, all:Boolean):Void {
+        if (shown != 0) return; for (var i:Number = 1; i < screens.length; i++) { var s:Object = screens[i]; if (s.parked == true || (i == under && (i == 23 || i == 28))) { s.parked = false; s.open = true; s.show(false); } } if (all && map.open) map.close();
     }
     function tellBeside():Void { var v:Boolean = map.open == true; if (v === besides) return; besides = v; say("beside " + getTimer() + " " + (v ? 1 : 0)); } // so that the DLL knows whether Escape is ours
 
