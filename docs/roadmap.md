@@ -42,6 +42,7 @@ What comes next, part by part: [next.md](next.md).
 - **The agents' window after a new contract**: built, ours comes instead, on the active missions ([agents.md](agents.md)). To see in the game: once with a real contract. If the game's window stays, its clip has another name than `agentsystem`
 - **The launcher starts the game by itself**: built, off until switched on, not tried in the real launcher ([client/launcher.md](client/launcher.md#start-by-itself)). To see there: that it counts down and starts, that Shift and L1 held for two seconds stop it, and that a game closed within a minute is not started again
 - **"Update automatically"**: built, off until switched on, not tried in the real launcher ([release.md](release.md#update-automatically)). To see there: whether it is done before you press Start, on an ordinary connection
+- **Moving the quest list without a quest**: the mode for moving parts of the screen does not show the quest list while there is no quest, so it cannot be moved then. It should show a stand-in, as should every other part that happens to be empty ([hud.md](hud.md))
 - More stops for the touchpad
 - Controller versions of the other windows: those still opened through hotkeys
 
