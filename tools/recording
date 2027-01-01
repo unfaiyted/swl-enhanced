@@ -130,10 +130,10 @@ def report(r, exe, least, longest):
     turns = sum(num(x["script_turns"]) for x in r.seconds())
     if turns: print(f"  Steps of the interface: {sum(num(x['script_steps']) for x in r.seconds()) / turns:.2f} a frame; two in one frame {100 * sum(num(x['script_two']) for x in r.seconds()) / turns:.1f}%, three or more {100 * sum(num(x['script_three']) for x in r.seconds()) / turns:.1f}%: catching up after long frames.")
     # our parts
-    s = sum(num(x["ui_seconds"]) for x in r.sec); t = collections.defaultdict(lambda: [0, 0, 0])
+    s = min(sum(num(x["ui_seconds"]) for x in r.sec), max([num(x["t_ms"]) for x in r.parts] or [0]) / 1000); t = collections.defaultdict(lambda: [0, 0, 0])
     for x in r.parts: v = t[(x["kind"], x["name"])]; v[0] += num(x["calls"]); v[1] += num(x["ms"]); v[2] = max(v[2], num(x["most_ms"]))
     if s and t:
-        print("\nThe parts of our interface: ms a second, most at once, calls a second")
+        print(f"\nThe parts of our interface: ms a second, most at once, calls a second; added up once a minute, so of the first {s:.0f} seconds")
         for (k, n), v in sorted(t.items(), key=lambda x: -x[1][1])[:25]:
             if k == "part" and v[1]: print(f"  {v[1] / s:7.2f} {v[2]:5.0f} {v[0] / s:8.1f}  {n}")
         print("  signals of the game, a second: " + ", ".join(f"{n} {v[0] / s:.1f}" for (k, n), v in sorted(t.items(), key=lambda x: -x[1][0]) if k != "part" and v[0])[:900])
