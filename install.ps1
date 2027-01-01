@@ -204,8 +204,18 @@ function Assert-Free([string[]]$files) {
 function Copy-Over([string]$from, [string]$to) {
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $to))
     [IO.File]::Copy($from, "$to.new", $true)
-    if ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
-    [IO.File]::Move("$to.new", $to)
+    Switch-File $to
+}
+
+# What lies beside it as .new takes its place in one step: whenever this is stopped, by a closed window or a power cut, the old file is there or the new one, never none. A virus scanner may hold a new file for a moment, so it is tried for two seconds
+function Switch-File([string]$to) {
+    for ($i = 0; ; $i++) {
+        try {
+            if ([IO.File]::Exists($to)) { [IO.File]::Replace("$to.new", $to, [NullString]::Value) } else { [IO.File]::Move("$to.new", $to) }
+            return
+        } catch { if ($i -ge 10 -or -not [IO.File]::Exists("$to.new")) { throw } }
+        Start-Sleep -Milliseconds 200
+    }
 }
 
 function Remove-IfEmpty([string]$dir) {
@@ -243,6 +253,7 @@ function Install-Mod {
     $control = Get-AppControl
     if (Test-OtherLoader) { Stop-Here "In the game's folder is a faultrep.dll that is not ours. It belongs to another mod, and only one can be there. Nothing was changed." }
     $work = Join-Path ([IO.Path]::GetTempPath()) ('swlpad-' + [Guid]::NewGuid().ToString('N'))
+    $keepOld = $false
     try {
         Write-Host 'adding the fonts, icons and maps of your game (a few seconds) ...'
         $made = Join-Path $work 'ui'
@@ -286,9 +297,12 @@ function Install-Mod {
 
         # From here on something changes. What is replaced is kept until all is there, and comes back if anything fails
         $undo = @()
+        $old = Join-Path $work 'old files'
         $maps = Join-Path $Game "$ui/maps"
         $new = Join-Path $made 'maps'
         $movedMaps = $false
+        $why = $null
+        $whole = $false
         try {
             if (-not (Test-Same (Join-Path $new 'stamp') (Join-Path $maps 'stamp'))) {
                 foreach ($d in "$maps.new", "$maps.old") { if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }
@@ -306,20 +320,20 @@ function Install-Mod {
             }
             foreach ($t in $todo) {
                 $kept = ''
-                if ([IO.File]::Exists($t[1])) { $kept = Join-Path $work "old-$($undo.Count)"; [IO.File]::Copy($t[1], $kept) }
+                if ([IO.File]::Exists($t[1])) { $kept = Join-Path $old $t[1].Substring($Game.TrimEnd('\', '/').Length).TrimStart('\', '/'); [void][IO.Directory]::CreateDirectory((Split-Path -Parent $kept)); [IO.File]::Copy($t[1], $kept, $true) }
                 $undo += , @($kept, $t[1])
                 Copy-Over $t[0] $t[1]
                 if ($t[1] -ne $keys) { Write-Host "installed: $(Split-Path -Leaf $t[1])" }
             }
             foreach ($t in $todo) { if (-not (Test-Same $t[0] $t[1])) { Stop-Here "$(Split-Path -Leaf $t[1]) is gone again, or was changed. A virus scanner has probably taken it away: Windows Security > Protection history says so if it was Defender. This installer does not go around that." } }
-        } catch {
-            $why = $_
+            $whole = $true
+        } catch { $why = $_ } finally { if (-not $whole) { # also after Ctrl+C, which no catch sees
             $failed = 0
             for ($i = $undo.Count - 1; $i -ge 0; $i--) {
                 $to = $undo[$i][1]
                 try {
+                    if ($undo[$i][0]) { if (-not (Test-Same $undo[$i][0] $to)) { Copy-Over $undo[$i][0] $to } } elseif ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
                     if ([IO.File]::Exists("$to.new")) { [IO.File]::Delete("$to.new") }
-                    if ($undo[$i][0]) { [IO.File]::Copy($undo[$i][0], $to, $true) } elseif ([IO.File]::Exists($to)) { [IO.File]::Delete($to) }
                 } catch { $failed++ }
             }
             try {
@@ -329,9 +343,10 @@ function Install-Mod {
                 }
                 if ([IO.Directory]::Exists("$maps.new")) { [IO.Directory]::Delete("$maps.new", $true) }
             } catch { $failed++ }
-            Write-Host $(if ($failed) { "$failed files could not be put back as they were. Run the installer again before you play." } else { 'It did not work, and everything was put back as it was.' }) -ForegroundColor Yellow
-            throw $why
-        }
+            $keepOld = $failed -gt 0
+            Write-Host $(if ($failed) { "$failed files could not be put back as they were. Run the installer again before you play. The old files are kept, in the folders they belong in: $old" } else { 'It did not work, and everything was put back as it was.' }) -ForegroundColor Yellow
+        } }
+        if ($why) { throw $why }
         $rest = Join-Path $Game 'swlpad/updating' # of an update that was stopped half way: all of it is new now
         if ([IO.Directory]::Exists($rest)) { [IO.Directory]::Delete($rest, $true) }
         if ([IO.Directory]::Exists("$maps.old")) { try { [IO.Directory]::Delete("$maps.old", $true) } catch { } }
@@ -348,7 +363,7 @@ function Install-Mod {
             } catch { }
             if (-not $there) { Write-Host 'Note: swlpad_update.exe could not be put there; a virus scanner may have taken it away. That is all right: everything else is installed. "Update now" in the launcher will not work, this installer still does.' -ForegroundColor Yellow }
         }
-    } finally { if ([IO.Directory]::Exists($work)) { [IO.Directory]::Delete($work, $true) } }
+    } finally { if ([IO.Directory]::Exists($work) -and -not $keepOld) { [IO.Directory]::Delete($work, $true) } }
 
     if ($env:windir) { # Steam runs Microsoft's installer for these when the game starts for the first time
         $sys = Join-Path $env:windir 'SysWOW64'
@@ -439,7 +454,7 @@ function Set-Channel {
         $m = [regex]::Match($s, '(?m)^\[Settings\][^\r\n]*(\r?\n)')
         if ($m.Success) { $t = $s.Insert($m.Index + $m.Length, $line + $m.Groups[1].Value) } else { $t = $s + "`n[Settings]`n$line`n" }
     }
-    if ($t -cne $s) { [IO.File]::WriteAllText("$f.new", $t, $plain); [IO.File]::Delete($f); [IO.File]::Move("$f.new", $f) }
+    if ($t -cne $s) { [IO.File]::WriteAllText("$f.new", $t, $plain); Switch-File $f }
     Write-Host $(if ($Pre) { 'Test versions count from now on. -Stable ends that.' } else { 'Only finished versions count from now on.' })
 }
 

@@ -11,7 +11,7 @@ static unsigned hands() { // every key and mouse button that goes down. Ctrl and
 }
 static follow::Seen see() {
     unsigned keys = hands(), pad = (unsigned)data("input", 0); trail::Now n = trail::now(); DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); // the presses first: the one that started it must not end it
-    return {GetTickCount(), n.steps, keys + pad, n.going, p == GetCurrentProcessId(), data("world", 1) != 0, data("screen", 0) != 0, data("pointer", 0) != 0, data("combat", -1), data("fallen", 0), n.x, n.y, n.z, n.dist};
+    return {GetTickCount(), n.steps, keys + pad, n.going, p == GetCurrentProcessId(), data("world", 1) != 0, data("screen", 0) != 0, data("pointer", 0) != 0, follow::known(data("combat", -1), data("fightage", 0)), data("fallen", 0), n.x, n.y, n.z, n.dist};
 }
 static DWORD WINAPI run(void*) {
     follow::Watch w; bool on = false; while (WaitForSingleObject(g_quit, 15) == WAIT_TIMEOUT) {

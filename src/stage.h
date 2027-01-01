@@ -5,6 +5,7 @@
 #pragma once
 #include <stdarg.h>
 #include "settings.h"
+#include "due.h"
 namespace stage {
 enum { MARK = 50, // added to the buttons we press, so that the UI knows them from the player's
        DPAD = 0xF, UPDOWN = 0x3, TABS = 1 << pad::LB | 1 << pad::RB, L2 = 1 << pad::LT, R2 = 1 << pad::RT, CIRCLE = 13, LOOK_ = 18, LOOK = 1 << LOOK_ }; // LOOK: no button of a controller. One step into a screen, only to look, see SwlPadStageLook.as
@@ -68,7 +69,7 @@ struct Stage { // all of it on the controller thread
     void end(const char* reason, pad::Menu& m, uint32_t tick) { // a screen that the game or the player has opened in the meantime is left alone
         if (!live) return; if (live == PLAYING) {} else if (opened && m.open == opened) m.hide(", the stage has ended"); else m.prev = ~0u; live = side = opened = 0; ended = tick; snprintf(why, sizeof why, "%s", reason);
     }
-    bool ready(uint32_t tick) const { return live && ui.kind && ui.screen >= 0 && (int32_t)(tick - heard) < DEAF && (live == 1 || ui.tidy) && !(live == PLAYING && wrote); } // for a picture
+    bool ready(uint32_t tick) const { return live && ui.kind && ui.screen >= 0 && due::age(tick, heard) < DEAF && (live == 1 || ui.tidy) && !(live == PLAYING && wrote); } // for a picture
     void take(const Cmd& c, uint32_t tick) { cmd = c; cmdAt = busyAt = tick; begun = false; said[0] = 0; }
     // A line of the UI's log. True: it is dealt with, nobody else may look at it. While we are at work the UI can ask for nothing: no key, no chat line, no click, no way out of the game
     bool line(const char* s, pad::Menu& m, uint32_t tick) {
@@ -85,8 +86,8 @@ struct Stage { // all of it on the controller thread
     int fail(const char* f, ...) { va_list a; va_start(a, f); vsnprintf(said, sizeof said, f, a); va_end(a); return -1; }
     int step(const Now& n, pad::Menu& m) { // every time round: first whether we may go on, then the command. 0 still at it, 1 done, -1 no
         small = n.small;
-        if (live) { if (!n.front) end("the game is not in front", m, n.tick); else if (n.touched && owns()) end(n.touched, m, n.tick); else if (!n.world) end("not in the world", m, n.tick); else if ((int32_t)(n.tick - heard) > DEAF && cmd.what != START && cmd.what != PLAY) end("no word from the UI", m, n.tick); else if (owns() && n.tick - busyAt > BORED) end("nothing to do", m, n.tick); }
-        if (side && (m.open || (int32_t)(n.tick - sideTo) >= 0)) side = 0; if (live == PLAYING && n.writing) { wrote = true; wroteAt = n.tick; } if (owns()) m.sticks(0, 0, 0, 0, false, n.tick); if (cmd.what == NOTHING) return 0; int r = work(n, m); if (r) { cmd.what = NOTHING; busyAt = n.tick; } return r;
+        if (live) { if (!n.front) end("the game is not in front", m, n.tick); else if (n.touched && owns()) end(n.touched, m, n.tick); else if (!n.world) end("not in the world", m, n.tick); else if (due::age(n.tick, heard) > DEAF && cmd.what != START && cmd.what != PLAY) end("no word from the UI", m, n.tick); else if (owns() && n.tick - busyAt > BORED) end("nothing to do", m, n.tick); }
+        if (side && (m.open || due::reached(n.tick, sideTo))) side = 0; if (live == PLAYING && n.writing) { wrote = true; wroteAt = n.tick; } if (owns()) m.sticks(0, 0, 0, 0, false, n.tick); if (cmd.what == NOTHING) return 0; int r = work(n, m); if (r) { cmd.what = NOTHING; busyAt = n.tick; } return r;
     }
     int work(const Now& n, pad::Menu& m) {
         uint32_t t = n.tick - cmdAt;
@@ -96,7 +97,7 @@ struct Stage { // all of it on the controller thread
         if (cmd.what == SHOOT) { shooting = cmd.a; if (!shooting && live == PLAYING) end("stopped", m, n.tick); return 1; }
         if (cmd.what == START || cmd.what == PLAY) { const int to = cmd.what == PLAY ? (int)PLAYING : cmd.a;
             if (live && !begun) { if (live == to) return 1; return fail("already on, stop it first"); }
-            if (!begun) { if (!n.front) return fail("the game is not in front"); if (!n.world) return fail("not in the world"); if (ended && (int32_t)(n.tick - ended) < PAUSE) return 0; /* the UI has to notice that it was off */ if (to != PLAYING && (n.touched || !n.idle || m.open)) return t < PAUSE ? 0 : fail("the player is busy: a button, a key or one of our screens");
+            if (!begun) { if (!n.front) return fail("the game is not in front"); if (!n.world) return fail("not in the world"); if (ended && due::age(n.tick, ended) < PAUSE) return 0; /* the UI has to notice that it was off */ if (to != PLAYING && (n.touched || !n.idle || m.open)) return t < PAUSE ? 0 : fail("the player is busy: a button, a key or one of our screens");
                 begun = true; ui = Told(); heard = n.tick; live = to; wrote = false; side = opened = 0; why[0] = 0; return 0; }
             if (!live) return fail("ended at once: %s", why); if (ready(n.tick)) return 1; if (t < PATIENCE) return 0; bool deaf = !ui.kind; end("could not start", m, n.tick); return fail(deaf ? "no answer from the UI: is it the one that belongs to this version, and are you in the world?" : small ? "names cannot be hidden: a window of the game is open, or somebody is writing" : "clean is not possible: the game's own chat window cannot be hidden. Switch on our chat, or start names");
         }

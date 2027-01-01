@@ -10,6 +10,7 @@
 #include "patch.h"
 #include "links.h"
 #include "history.h"
+#include "due.h"
 namespace chat {
 static history::Lines g_lines; static SRWLOCK g_lock = SRWLOCK_INIT; static unsigned g_count; /* the number of the newest line */ static volatile LONG g_changed; static void (*g_log)(const char*, ...);
 static void** g_slot; typedef void (__fastcall *Handler)(void*, void*, void*, void*); static Handler g_was;
@@ -74,7 +75,7 @@ static void start(const char* news, const char* all, void (*log)(const char*, ..
 }
 static void stop() { if (g_noteSlot) poke(g_noteSlot, (void*)g_noteWas); if (g_slot) { poke(g_slot, (void*)g_was); g_slot = 0; Sleep(50); } g_noteSlot = 0; if (g_count) write(g_all, true); } // lets a call in progress finish
 static void publish(DWORD now) { // the lines since chatall.xml are always in chat.xml, so between the two nothing is missing, however fast they come
-    static DWORD next, nextAll; if ((LONG)(now - next) < 0) return; bool fresh = g_changed != 0, all = g_told && g_told != g_lines.whole && (LONG)(now - nextAll) >= 0; if (!fresh && !all) return;
+    static DWORD next, nextAll; if (!due::at(now, next)) return; bool fresh = g_changed != 0, all = g_told && g_told != g_lines.whole && due::at(now, nextAll); if (!fresh && !all) return;
     next = now + 150; InterlockedExchange(&g_changed, 0); AcquireSRWLockShared(&g_lock); bool piled = g_lines.piled(); ReleaseSRWLockShared(&g_lock); if (!g_told || piled || all) { nextAll = now + 5000; write(g_all, true); }
     if (unsigned n = write(g_news, false)) g_told = n; else InterlockedExchange(&g_changed, 1); // told is what the file really has: lines come while we write, and a UI that finds more than it was told takes that for a new start and reads everything again. chat.xml comes last, so it is never behind chatall.xml
 }

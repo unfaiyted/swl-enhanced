@@ -2,11 +2,12 @@
 #pragma once
 #include <stdint.h>
 #include <string.h>
+#include "due.h"
 namespace rumble {
 struct Step { uint8_t low, high; uint16_t ms; }; // low: the strong, slow motor on the left; high: the light, quick one on the right. The same layout as AddonRumble in addon.h
 enum { STEPS = 16, VOICES = 8, LONGEST = 2000, LATE = 60, NONSTOP = 3000, PAUSE = 500, GAP = 12, STALE = 250, FROZEN = 700 };
-inline bool frozen(uint32_t tick, uint32_t drawn) { return (int32_t)(tick - drawn) >= FROZEN; } // with a sign: the picture may be newer than the time the round began with. Without one that was "not drawn for 49 days", and until 2026-12-30 it threw away what was playing, a few in a hundred clicks
-inline bool past(uint32_t now, uint32_t t) { return (int32_t)(now - t) >= 0; }
+inline bool frozen(uint32_t tick, uint32_t drawn) { return due::since(tick, drawn) >= FROZEN; } // never drawn is frozen, too. The picture may be newer than the time the round began with: once that was "not drawn for 49 days", and until 2026-12-30 it threw away what was playing, a few in a hundred clicks
+inline bool past(uint32_t now, uint32_t t) { return due::reached(now, t); }
 
 // Everything that plays at the moment, each with its owner. The strongest wins, per motor; the click of a button comes on top of it, or it would be lost under everything longer. Nothing lasts longer than LONGEST, and after NONSTOP without a pause everything ends.
 class Mixer {

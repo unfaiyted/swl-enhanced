@@ -10,6 +10,7 @@
 #pragma once
 #include "standin.h"
 #include "t_ready.h"
+#include "../../src/due.h"
 namespace tweak { namespace nofreeze {
 using namespace forge; enum { JOB = 6, MANY = 32, LIMIT = 2000, PARK = 300 }; enum { NONE_, WAITING, RIPE, EMPTIES, SWAPPED, EMPTIED, GONE };
 struct Stand { volatile LONG state; U8 *map, *entry, *code; U len, sum[4]; int kind, stage, cost, zone; U8 key[32]; U64 h; DWORD at; LONGLONG from; bool urged, known; std::vector<U8> ripe; };
@@ -90,7 +91,7 @@ static void tick(bool can) {
         if (ok && (g_have.count(x.h) || has(x.h)) && right(x, code)) { bool is = code.size() == x.len && !memcmp(code.data() + 4, x.sum, 16); if (is) { noted(x); g_sum_.alike++; done(x); continue; }
             if (!x.cost) { g_sum_.wrong++; g_trust = 0; if (g_say) g_say("nofreeze: a shader that should have been the same as another is not. Nothing is taken in its place any more"); if (x.kind != ::shipped::PS) { done(x); continue; } } // the layouts of the corners belong to a vertex shader, so that one stays
             EnterCriticalSection(&g_slot.lock); x.ripe.swap(code); x.state = RIPE; LeaveCriticalSection(&g_slot.lock); job = true; continue; }
-        if (auto i = g_tries.find(x.h); i != g_tries.end() && i->second >= TRIES) ok = false; if (ok && (int)(GetTickCount() - x.at) < g_limit) continue; if (!x.cost) { done(x); continue; } /* nothing is wrong with it */ empty_(x); job = true; }
+        if (auto i = g_tries.find(x.h); i != g_tries.end() && i->second >= TRIES) ok = false; if (ok && due::age(GetTickCount(), x.at) < g_limit) continue; if (!x.cost) { done(x); continue; } /* nothing is wrong with it */ empty_(x); job = true; }
     for (auto& p : g_parked) if (p.o && frame::g_count - p.frame > PARK) job = true; if (job) frame::post(JOB, work); LeaveCriticalSection(&g_desk);
 }
 static bool settle() { // nobody waits any longer: what is not the right one goes, and the client makes it when it is wanted next. False: no frame comes
