@@ -17,6 +17,7 @@ Not tried on real Windows or in the real game yet, see [below](#not-tried).
 
 | It says | When |
 |---|---|
+| ended by itself, nobody had asked it to | closed in the ordinary way, but without the message that ends it, before its first picture or within 30 s |
 | closed normally | the loader was unloaded in the ordinary way |
 | crashed | the client called `ReportFault`, or its handler for crashes was called |
 | ended itself after an error | the client ended its own process |
@@ -25,7 +26,7 @@ Not tried on real Windows or in the real game yet, see [below](#not-tried).
 | was ended from outside, or went without a word | gone without a word, later: Steam, the task manager; nobody is asked |
 | was open when the computer was shut down | the computer was started anew since, or it is another login of Windows (with fast start the clock runs on over a shutdown); nobody is asked |
 
-The question holds "Start by itself" up for ten seconds and no longer, and comes once for a game. Nobody is asked about a game that broke while it was closing: the loader sees the message with which the client ends itself (`WM_QUIT`). And a crash in the same place, with the same version of ours, is asked about once; the place is in the box, and the boxes of the last five starts are compared. "Stood still" needs both: no picture and no look for messages for eight seconds, as the client draws nothing in a small window.
+The question holds "Start by itself" up for ten seconds and no longer, and comes once for a game. Nobody is asked about a game that broke while it was closing: the loader sees the message with which the client ends itself (`WM_QUIT`). A game that ended by itself right after starting, without that message, is asked about too; one that was ended from outside in its first half minute while it ran well is not ([logging.md](logging.md)). And a crash in the same place, with the same version of ours, is asked about once; the place is in the box, and the boxes of the last five starts are compared. "Stood still" needs both: no picture and no look for messages for eight seconds, as the client draws nothing in a small window.
 
 **Logs:** `swlpad.log` begins anew with every start, so the loader moves the last one to `swlpad/logs/0.log`, that one to `1.log`, and so on; five are kept, each at most 300 KB (its beginning and its end), with its `.box` and `.crash.txt`. The same for the launcher since 0.1.0-pre.12: `launcher-1.log` and so on, with `launcher-1.box`. What the files are made of, and what other parts may rely on: [logging.md](logging.md).
 

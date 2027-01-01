@@ -50,7 +50,7 @@ Reports name what they think they have found. A code is a hint and no proof. `re
 | SWL-304 | The game was not the window in front, so the controller was not used. | Click into the game once |
 | SWL-401 | Our interface did not answer. | Restart the game completely once |
 | SWL-402 | Another change of the game's windows may be in the way of ours. | Take the other change out for a try |
-| SWL-403 | The settings file is damaged or cannot be read. | Move `swlpad.ini` away and install again: a fresh one is made |
+| SWL-403 | The settings file is damaged, or cannot be read or written. | As a rule nothing: our copy of the last good settings, `swlpad.ini.bak` beside it, is put back by itself, and what was damaged stays as `swlpad.ini.damaged`. If it comes again: another program, such as a virus scanner or an editor that is still open, holds `swlpad.ini`. With no copy left, install again: a fresh one is made |
 | SWL-501 | The connection to the game's server was lost or did not come about. | Nothing of ours: wait, or look at the connection |
 | SWL-502 | Reading from the disk took most of the loading time. | Close what else reads from that disk |
 | SWL-503 | The game had hardly any memory left. | Close other programs; lower the textures |

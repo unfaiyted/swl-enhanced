@@ -10,7 +10,8 @@ sees() { for i in {1..300}; do grep -qE -- "$1" "$2" 2> /dev/null && return 0; k
 run() { local ms=$1; shift; env FAKE_QUIT=1 FAKE_MS=$ms FAKE_MAX=$((ms / 1000 + 40)) "$@" ./test/headless.sh > /dev/null & H=$!; }
 # The stand-in is no client the mod knows and says so, which is right (SWL-701); here that is not the question, so those lines go
 read_() { python3 -I tools/diagnose "$1" > "$T/said.txt" 2>&1; C=$(sed -n 's/^LIKELY CAUSE: //p' "$T/said.txt"); }
-ask() { sed -i '/this client is not as expected/d' "$L" 2> /dev/null; (cd "$T" && env -u DISPLAY -u WAYLAND_DISPLAY WINEPREFIX="${TESTPFX:-$PWD/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" timeout -k 2 60 "$W/wine" swlpad/swlpad_update.exe report collect > /dev/null 2>&1); Z=$(command ls -t "$T"/swlpad/reports/*.zip 2> /dev/null | head -1); read_ "$Z"; }
+unknown0() { python3 -I -c 'import struct, sys; p = sys.argv[1]; b = bytearray(open(p, "rb").read()); w, = struct.unpack_from("<I", b, 188); struct.pack_into("<I", b, 188, w & ~256); c = [x for x in struct.unpack_from("<16H", b, 192) if x != 701]; struct.pack_into("<16H", b, 192, *c, *[0] * (16 - len(c))); open(p, "wb").write(b)' "$T/swlpad/logs/0.box" 2> /dev/null; sed -i "/code SWL-701: /d" "$L" 2> /dev/null; } # and out of the box
+ask() { sed -i '/this client is not as expected/d' "$L" 2> /dev/null; unknown0; (cd "$T" && env -u DISPLAY -u WAYLAND_DISPLAY WINEPREFIX="${TESTPFX:-$PWD/pfx}" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" timeout -k 2 60 "$W/wine" swlpad/swlpad_update.exe report collect > /dev/null 2>&1); Z=$(command ls -t "$T"/swlpad/reports/*.zip 2> /dev/null | head -1); read_ "$Z"; }
 case_() { ck "$1: $C" '[[ "$C" == *"'"$2"'"* ]]'; local r=$?; [ -z "$3" ] || ck "  and it says: $3" 'grep -qE -- "'"$3"'" "$T/said.txt"'; [ $bad = 0 ] || [ -n "$shown" ] || { shown=1; cat "$T/said.txt"; tail -25 "$L" "$LL" 2> /dev/null; }; }
 patcher() { fresh; cp "$T/fakelauncher.exe" "$T/ClientPatcher.exe"; cp "$T/launcher_standin.dll" "$T/swlpad_launcher.dll"; run "$1" FAKE_PAD=f FAKE_EXE=ClientPatcher.exe "${@:2}"; }
 game() { fresh; sed -i 's/^FrontEnd=.*/FrontEnd=1/' "$T/swlpad.ini"; [ -z "$perf" ] || { mkdir -p "$T/swlpad/addons/perf"; cp build/addons/perf/* "$T/swlpad/addons/perf/"; printf '\n[Addons]\nperf=1\n' >> "$T/swlpad.ini"; }; cp "$T/fakegame.exe" "$T/SecretWorldLegendsDX11.exe"; run "$1" FAKE_EXE=SecretWorldLegendsDX11.exe "${@:2}"; sees "core: started" "$L"; sleep 2; say "front 1 1"; sleep 1; say "front 2 0"; sees "in the world" "$L"; }
@@ -28,8 +29,8 @@ loading() {
 }
 pads() {
   game 66000 FAKE_PAD=none; wait $H; ask; case_ "7 no controller" SWL-301 "none was seen"
-  game 130000 FAKE_PAD=front; wait $H; ask; case_ "7 a controller that Steam keeps for itself: it is there, and nothing comes from it" SWL-303 "no line about any use of it"
-  grep -q "is there, too, and not used" src/core.cpp || { echo "left out: two controllers, which this core does not name in its log yet"; return; }
+  game 130000 FAKE_PAD=front; say "data 5 zoneid=3030"; wait $H; ask; case_ "7 a controller that Steam keeps for itself: it is there, and nothing comes from it" SWL-303 "no line about any use of it"
+  game 76000 FAKE_PAD=front; wait $H; ask; case_ "an interface that never answers, only the login did" SWL-401 "code SWL-401: "
   game 20000 FAKE_PAD=front FAKE_PADS=2; wait $H; ask; case_ "7 two controllers" SWL-302 "controller 1 is there, too, and not used"
 }
 old() { # the DLLs as they were published, never changed

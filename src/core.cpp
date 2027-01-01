@@ -48,6 +48,7 @@
 #include "firstminute.h"
 #include "tell.h"
 #include "outside.h"
+#include "selfcheck.h"
 #include "devhand.h"
 #include "due.h"
 #include "store.h"
@@ -269,13 +270,16 @@ static void tailOpen() {
 }
 static void tailClose() { if (g_tail != INVALID_HANDLE_VALUE) CloseHandle(g_tail); g_tail = INVALID_HANDLE_VALUE; }
 static click::Clicks g_clicks;
+static unsigned g_uiLines; // has our interface of the world been heard? One is enough
+static void heard(const char* u) { // a line of our interface. What the login screens say does not count: another window of ours, which works without the one in the world
+    if (!strncmp(u, "started, potion icon", 20)) session::mark(session::find(), steps::UI, 1); else if (!strncmp(u, "small: started", 14)) session::mark(session::find(), steps::UI, 2); if (!g_uiLines && strncmp(u, "login screens", 13) && strncmp(u, "front ", 6) && !strstr(u, " shaderwait=")) g_uiLines = 1; }
 static void tailApply(pad::Menu& menu) {
     static char line[2048]; static int n; static bool skip; char buf[4096]; DWORD got; enum { MOST = 160 }; static pad::Change c[MOST]; int nc = 0; bool keyNews = false; // a whole tab of settings can come at once
     DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid); bool front = pid == GetCurrentProcessId(); // g_focused is only known with a controller
     if (g_tail == INVALID_HANDLE_VALUE) return;
     while (nc < MOST && ReadFile(g_tail, buf, sizeof buf, &got, 0) && got) for (DWORD i = 0; i < got; i++) {
         if (buf[i] != '\n') { if (n < (int)sizeof line - 1) line[n++] = buf[i]; else skip = true; continue; }
-        line[n] = 0; if (const char* u = skip || !g_wish.on ? 0 : pad::uiLine(line); u && (!strncmp(u, "started, potion icon", 20) || !strncmp(u, "small: started", 14)) && g_wish.loaded()) dev::reloaded(""); if (!skip && dev::line(line)) { n = 0; continue; } if (const char* m = skip ? 0 : pad::uiCommand(line, "meter")) { addons::meter(m); n = 0; continue; } if (const char* m = skip ? 0 : pad::uiCommand(line, "big")) { logf_("big %.*s", (int)strcspn(m, "\r\n"), m); n = 0; continue; } /* SwlPadBig: written as it is, in every way of playing */ if (n > 511) skip = true; /* longer ones are only for the one before */ if (g_cfg.mode != pad::CONTROLLER && !(g_cfg.hotbars() ? pad::deskLine(line) : pad::nativeLine(line))) skip = true; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = menu.want = false; if (f > 0) menu.beside = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line); to && (to == pad::SMALL) == (g_cfg.mode != pad::CONTROLLER)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
+        line[n] = 0; if (const char* u = skip ? 0 : pad::uiLine(line)) heard(u); if (const char* u = skip || !g_wish.on ? 0 : pad::uiLine(line); u && (!strncmp(u, "started, potion icon", 20) || !strncmp(u, "small: started", 14)) && g_wish.loaded()) dev::reloaded(""); if (!skip && dev::line(line)) { n = 0; continue; } if (const char* m = skip ? 0 : pad::uiCommand(line, "meter")) { addons::meter(m); n = 0; continue; } if (const char* m = skip ? 0 : pad::uiCommand(line, "big")) { logf_("big %.*s", (int)strcspn(m, "\r\n"), m); n = 0; continue; } /* SwlPadBig: written as it is, in every way of playing */ if (n > 511) skip = true; /* longer ones are only for the one before */ if (g_cfg.mode != pad::CONTROLLER && !(g_cfg.hotbars() ? pad::deskLine(line) : pad::nativeLine(line))) skip = true; if (!skip && hand::g_stage.line(line, menu, GetTickCount())) { n = 0; continue; } if (!skip) { int f = pad::parseFront(line); g_front.line(f); if (f >= 0) menu.deep = menu.want = false; if (f > 0) menu.beside = false; } pad::Bind b; if (int to = skip ? 0 : pad::parseScreen(line); to && (to == pad::SMALL) == (g_cfg.mode != pad::CONTROLLER)) { if (!menu.open || menu.light) g_wantMenu = to; else if (to == pad::Menu::MAP) menu.takeMap(); } // the map takes over from another screen: it needs the sticks
         if (unsigned at, v; !skip && pad::parseSteps(line, "felt", &v, &at)) motors::click(g_clicks.told(menu, at, v));
         if (unsigned at, v; !skip && menu.open == dress::SCREEN) { if (pad::parseSteps(line, "view", &at, &v) && at == menu.opening()) dress::view(v); else if (pad::parseSteps(line, "move", &at, &v) && at == menu.opening()) dress::by(v); } // the dressing room's camera
         if (unsigned at, v; !skip && menu.open) { if (pad::parseSteps(line, "deep", &at, &v)) menu.setDeep(at, v); else if (pad::parseSteps(line, "back", &at, &v)) menu.answer(at, v); else if (pad::parseSteps(line, "now", &at, &v)) menu.moved(at, v); }
@@ -415,10 +419,16 @@ static Watch g_watch; static bool g_stuck;
 
 // ---------- controller thread ----------
 static void troubles(int w, const char* why) { // what goes wrong with the settings is said in the game, whatever "Notices" says
+    if (w & ~store::SECOND) session::give(session::find(), logf_, 403, parts::SETTINGS);
     if (w & store::SAVED_NOT) addons::warn("Your settings could not be saved: %s", why); if (w & store::HEALED) addons::warn("Your settings file was damaged or missing. We put the last good settings back");
     if (w & store::UNREADABLE) addons::warn("Your settings file cannot be read: %s. The last good settings are used", why); if (w & store::NOTHING) addons::warn("There are no settings for the controller and the hotbars. Please run the installer of SWL Enhanced again");
     if (w & store::SECOND) addons::warn("Another game runs from this folder. SWL Enhanced works in one game at a time");
 }
+static void ourselves(DWORD tick, int pad) { // once a second: the steps of this start that the core knows of, and whether our parts are at work (selfcheck.h). pad: 0 none, 1 DualSense, 2 XInput
+    static selfcheck::Check c; static DWORD last; static int login = -1, mode = -1, was, turns; static bool world, fore; session::Box* b = session::find(); const DWORD ms = last ? tick - last : 0; last = tick; DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); const bool front = p == GetCurrentProcessId(), in = inWorld();
+    if (const int l = early::state(); l != login) { login = l; if (l >= 0 && l != 12) session::mark(b, steps::LOGIN, l); } if (g_cfg.mode != mode) session::mark(b, steps::MODE, mode = g_cfg.mode); if (pad != was) session::mark(b, steps::CONTROLLER, was = pad); if (front != fore) { fore = front; if (turns++ < 12) session::mark(b, steps::FOCUS, front); } if (in != world) { world = in; if (!in) session::mark(b, steps::LOADING, b ? b->zone : 0); }
+    if (!c.look({in, g_cfg.mode == pad::CONTROLLER, pad != 0, front, g_padUsed != 0, g_tail != INVALID_HANDLE_VALUE, g_uiLines}, ms, [&](int n, int part) { session::give(b, logf_, n, part); }, [&](int part) { session::fine(b, part); }) || !session::whole(b)) return;
+    char yes[400] = "", no[400] = ""; for (int i = 0; i < parts::MANY; i++) { const bool bad = b->wrong >> i & 1; if (!bad && !(b->fine >> i & 1)) continue; char (&o)[400] = bad ? no : yes; const size_t k = strlen(o); snprintf(o + k, sizeof o - k, "%s%s", k ? ", " : "", parts::words(i)); } logf_("our check, fine: %s; not: %s", *yes ? yes : "nothing", *no ? no : "nothing"); }
 static DWORD WINAPI padThread(void*) {
     XPad xpad; xpad.load(logf_); const auto get = xpad.get; const auto set = xpad.set;
     static HidPad hid; Watch& watch = g_watch; watch.get = get; pad::Asleep asleep; bool back = false;
@@ -438,7 +448,7 @@ static DWORD WINAPI padThread(void*) {
             if (old.layers != g_cfg.layers || old.layerKeys != g_cfg.layerKeys || old.cursorLayer != g_cfg.cursorLayer || old.tabLayer != g_cfg.tabLayer || old.tabTarget != g_cfg.tabTarget || memcmp(old.layer, g_cfg.layer, sizeof old.layer) || memcmp(&old.front, &g_cfg.front, sizeof old.front)) { reset(); mapper.holding(lastBtn); } nextLook = tick; }
         if (due::at(tick, nextLook)) {
             nextLook = tick + 1000; if (InterlockedExchange(&addons::g_changed, 0)) loadConfig(false); // addons for the settings menu to list: must not let go of held keys
-            char why[160]; if (const int w = store::words(why, sizeof why)) troubles(w, why);
+            char why[160]; if (const int w = store::words(why, sizeof why)) troubles(w, why); else if (store::g_ready && !store::g_spell.told) session::fine(session::find(), parts::SETTINGS); ourselves(tick, hid.isOpen() ? 1 : slot >= 0 ? 2 : 0);
             firstminute::update(g_host->dir, g_ini); padreport::update(inWorld()); early::update(g_cfg.frontEnd != 0, g_cfg.loginClip); if (inWorld()) zoom::update(g_cfg.zoomOut); gone::update(); parked::update(); keep::update(g_cfg.mode == pad::DESK ? g_cfg.desk.keeps() : !g_cfg.tabTarget || g_cfg.keepTarget < 0 ? 0 : g_cfg.keepTarget > 2 ? 2 : g_cfg.keepTarget); legacy::update(g_cfg.freeCam != 0 && g_connected); if (g_cfg.hotbars() || g_cfg.mode == pad::CONTROLLER) order::look([](int i) { return pad::kGame[i].id; }, g_cfg.commands != 0); roll::update(g_cfg.mode == pad::CONTROLLER && g_connected); level::update(g_cfg.keepTilt != 0 && !g_cfg.camFollow && g_connected, g_cfg.lookDz); loot::update(g_cfg.ourLoot != 0);
         }
         const bool native = g_cfg.mode != pad::CONTROLLER; { static bool was; if (native != was) { was = native; logf_(native ? "the game's own controls: no controller is read, no key is pressed" : "controller mode"); if (native) { // as if the controller were pulled out, and nothing of ours were open
@@ -486,7 +496,7 @@ static DWORD WINAPI padThread(void*) {
             if (!due::at(tick, nextScan)) continue;
             nextScan = tick + 1000;
             if (g_cfg.source != 2 && hid.open(logf_)) { g_connected = 1; asleep.all(); g_kind = pad::SHAPES; if (native) menu.prev = ~0u; sendState(0, menu); continue; } // the button that woke it chooses nothing
-            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; asleep.all(); g_kind = pad::LETTERS; if (native) menu.prev = ~0u; logf_("controller %d connected", i); for (int k = i + 1; k < 4; k++) if (XINPUT_STATE o; get(k, &o) == ERROR_SUCCESS) logf_("controller %d is there, too, and not used", k); /* asked only now, when nothing can be pressed yet */ sendState(0, menu); break; }
+            if (get && g_cfg.source != 1) for (int i = 0; i < 4; i++) if (get(i, &s) == ERROR_SUCCESS) { slot = i; g_connected = 1; asleep.all(); g_kind = pad::LETTERS; if (native) menu.prev = ~0u; logf_("controller %d connected", i); for (int k = i + 1; k < 4; k++) if (XINPUT_STATE o; get(k, &o) == ERROR_SUCCESS) logf_("controller %d is there, too, and not used", k), session::give(session::find(), logf_, 302); /* asked only now, when nothing can be pressed yet */ sendState(0, menu); break; }
             if (slot < 0) continue;
         }
         g_pad = s.Gamepad;

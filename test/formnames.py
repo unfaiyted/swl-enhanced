@@ -33,6 +33,11 @@ src/launcher.cpp: u in "opened %s"
 src/launcher.cpp: u in "%s could not be opened"
 src/loader.cpp: c->build
 src/loader.cpp: exe
+# a sentence of src/codes.h, words of src/parts.h
+addons/perf/addon.cpp: f in ""
+src/session.h: w in "code SWL-%d: %s"
+src/core.cpp: *yes ? yes : "nothing"
+src/core.cpp: *no ? no : "nothing"
 # only names from the table KNOWN there
 src/guests.h: *s.names ? s.names : "none that we know"
 src/loader.cpp: wine()

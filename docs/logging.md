@@ -11,6 +11,7 @@ For who works on them. What a player gives us, and what never goes into it: [rep
 | lines | `src/writer.h` | `logf_` puts the finished line into a ring in memory (256 lines, of at most about 1000 letters); a thread of ours with low priority writes them |
 | box | `src/session.h` | numbers about one start, in memory; the same thread carries them into a file: `swlpad/logs/0.box`, for the launcher `launcher-0.box` |
 | steps | `src/steps.h` | in the box: the first 16 and the last 48 things that began, were there, or failed |
+| what is fine, what is not | `src/parts.h` | two words of bits in the box |
 | codes | `src/codes.h` | `SWL-202` and so on, one plain sentence each; what helps is in [problems.md](problems.md#codes) |
 | reader | `tools/swlbox.py` | says in words what is in a box, and is a module for other tools |
 | made-up report | `test/example.py <out.zip>` | the form a report is to have, all of it invented |
@@ -49,17 +50,33 @@ What looks at the computer (the check of ourselves, other programs hooked in, Wi
 
 **P1, noting more, and the guard of the launcher**
 
-- Written today: LOADED, CORE, GRAPHICS, PICTURE, QUIT, WORLD, and in the launcher LOADED, PANELDLL, KNOWN, WINDOW, PICTURE, FLASH, PANEL, START, LETGO. All other steps are only in the table.
-- Empty so far: `stood`, `stoodAt`, `stoodZone`, `fine`, `wrong`. Codes (`session::code`, into `found`) come so far only from the launcher: 101, 102, 103.
+- Written by the loader: LOADED, CORE, GRAPHICS, PICTURE, QUIT, STOOD, HOOKED; by the core: WORLD, LOADING, LOGIN, MODE, CONTROLLER, FOCUS (the first twelve changes), UI, ADDON; by Perf: ROOM; by our part in the launcher: PANELDLL, KNOWN, WINDOW, PICTURE, FLASH, PANEL, START, LETGO, HOOKED. DEVICE and CONNECTION are only in the table: whether the connection was really lost shows only from what comes after, so the report finds it in the client's log.
+- `stood`, `stoodAt`, `stoodZone`: the longest time in which the client neither drew nor looked for messages, from 3 s on, to half a second. The loader's thread that looks for a new core counts it. A loading screen can be such a time; the steps LOADING and WORLD around it tell.
+- `doing` and `what`: an addon or a switch of Perf that goes in just now (`session::doing`), in the file at once and 0 again when it is in. So whatever ends the program there leaves the name of it, without 140 steps for 70 switches.
 - The updater writes its log in the same form: a head, its steps, `code N, after M s`, `end`. Those of the last three times are `swlpad/logs/update-1.log` to `update-3.log`.
 - The loader moves the launcher's boxes up and begins the new one **before** it touches `swlpad_launcher.dll`. So at that moment `launcher-1.box` is the start before, whole, with `end`, the steps, and the fields of the guard: which DLL it was (`partTime`, `partSize`), `part` (TRIED before loading, GOOD, LEFT out, BAD: let go by itself), `bad`, the bad starts in a row, and `stage`, where in our part its window was. The guard ([client/launcher.md](client/launcher.md#the-guard)) decides with them. Of the launcher `asked` means: the player was told in the game that our part stays out.
-- **Still to build, decided by the user: the launcher asks for a report also when the game ended by itself right after starting.** An ordinary end must never lead to the question, also an early one by choice: Exit at the login, Alt+F4, the X of the window, ending from Steam. Today such a game is `end` 1, "closed normally". The step QUIT and `leaving` tell that the client has seen `WM_QUIT`; whether every ordinary way goes through there is not known and has to be read in the client first. What cannot be proven goes into log and report without a question, and onto the list of things to see in the game. Yes, Not now and Never ask, as with the other question.
+- **A game that ended by itself right after starting** (`session::byItself`) is bad, gets SWL-203, and the launcher asks once, as after a crash. That it was no ordinary end is proven, not guessed: the client's loop ends only with `WM_QUIT`, every ordinary way out sends that, and we see it ([client/mainthread.md](client/mainthread.md)). So: closed (`end` 1) without that message, while our entry for its messages was in place (`fine`, MESSAGES), and no picture yet or younger than 30 s. And it must have asked for its graphics (`fine`, GRAPHICS): started without the launcher the client only opens the launcher and ends, which is no fault. Never asked about: a normal end, a logout, servers that are down (the client stays open, and whoever closes it sends the message), a second game (it has no box), one that was asked about already.
+- Ended from outside in the first half minute while it ran well (pictures, messages, nothing that had begun and not ended): not asked either any more. That is somebody who ends it from Steam.
+- Of five starts kept, the last good one stays as number 5 while only bad ones follow (`session::turn`), so that there is one to compare with.
 - A launcher that crashes has no note like the game's (`crash.txt`), and its box stays at `end` 0.
 - With no box (folder only for reading) the launcher works as before, without notes.
 
 **P2, looking at ourselves and telling the player**
 
-- Results go into `fine` and `wrong` (bits of its own, to be named beside the box) and `found` (up to 16 codes). `codes::words(202)` is the sentence for the player.
+- **`session::give(box, log, 301, parts::CONTROLLER)`** is the one way to give a code: into `found` and `wrong`, and the first time as a line `code SWL-301: No controller was found.` in the log. From any thread, a few stores and a line into memory. `session::fine(box, part)` is the other half. The parts and their bits: `src/parts.h`. Both bits of a part: it was wrong first, or later; the reader then ranks it low.
+- **Each part gives what it can know by itself:**
+
+| Who | Codes | When it looks |
+|---|---|---|
+| loader | 101, 204, 205, 206, 207; 601 and 701 | at the start and when the core is exchanged; 601 10 s and 5 minutes after the first picture; 701 where the log is written: each part that finds another client says so in the same words |
+| our part in the launcher | 102, 103, 104 | with a click, and after 5, 20 and 60 s |
+| core | 207 (an addon), 302, 403; 301, 303, 304, 401 | `src/selfcheck.h`, once a second in the controller's thread, only in the world: no controller for 60 s, one that is never used for 2 minutes, one while the game was never in front for 2 minutes, an interface that has said nothing for 60 s (it repeats its numbers every 20) |
+| Perf | 502, 503, 504, 505, 506, 207 | after a loading screen, with each count of the addresses, when the helper for the shaders fails |
+| the report | 105, 201, 202, 203, 208, 209, 402, 501 | only to be known afterwards, or from files that nobody should read in play |
+
+- After 130 s in the world the core writes one line `our check, fine: ...; not: ...`.
+- 502 and 504 need a loading screen of 20 s with a third of it for that cause. 505 comes below 256 MB in one piece; below 512, 256 and 128 there is the step ROOM each time. 512 alone is common and no fault.
+- **None of it runs in a thread of the client,** and no look asks a device, a file or Windows for more than which window is in front. What it costs: `test/logcost.sh`.
 - Where the value of a step is a name (an addon, a switch), it is `steps::name("perf")`; the reader finds the word among our own. Nothing a player has written may be given to it.
 
 **P3, the report and its reader**

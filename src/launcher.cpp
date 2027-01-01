@@ -29,7 +29,7 @@
 static DWORD g_main; static HANDLE g_wake;
 static CRITICAL_SECTION g_logLock; static volatile LONG g_lines;
 static void logf_(const char* f, ...) {
-    if (InterlockedIncrement(&g_lines) > 2000) return; va_list a; va_start(a, f); writer::line(f, a); va_end(a); // into memory only: writer.h
+    const LONG n = InterlockedIncrement(&g_lines); if (n > 2000) return; if (n == 2000) f = "this was line 2000, and none come after it"; va_list a; va_start(a, f); writer::line(f, a); va_end(a); // into memory only: writer.h
 }
 static session::Box* g_box; // how far we came, for whoever looks afterwards (session.h); also for the next start of the launcher. Written by plain stores
 static DWORD lived() { return session::whole(g_box) ? due::stamp(GetTickCount() - g_box->tick) : 0; }
@@ -239,7 +239,7 @@ static bool fits(void* m) {
     if (g_fit) return g_fit > 0; static DWORD next; const DWORD now = GetTickCount(); if (!due::at(now, next)) return false; next = now + 250; g_looks++;
     char kind[launch::PLACES]; double v[launch::PLACES]; char n[launch::NAME]; float want; int bad; for (int i = 0; i < launch::PLACES; i++) { launch::placeOf(i, n, sizeof n, &want); kind[i] = ask(m, n, &v[i]); }
     int r = launch::placesFit(kind, v, &bad); if (r == 1) { g_fit = 1; session::mark(g_box, steps::FLASH); logf_("the launcher is as expected"); return true; }
-    static int odd; if (r < 0 && ++odd >= 20) { launch::placeOf(bad, n, sizeof n, &want); logf_("another launcher, nothing is done here: %s is at %.2f and not at %.2f", n, v[bad], want); g_fit = -1; session::code(g_box, 102); InterlockedExchange(&g_giveUp, 1); } // it may still be moving into place
+    static int odd; if (r < 0 && ++odd >= 20) { launch::placeOf(bad, n, sizeof n, &want); logf_("another launcher, nothing is done here: %s is at %.2f and not at %.2f", n, v[bad], want); g_fit = -1; session::give(g_box, logf_, 102); InterlockedExchange(&g_giveUp, 1); } // it may still be moving into place
     return false;
 }
 static LRESULT mouse(int code, WPARAM taken, LPARAM l);
@@ -258,7 +258,7 @@ static LRESULT mouse(int code, WPARAM taken, LPARAM l) {
     else if (up) { keep = g_click.ours(); end = g_click.up(button, x, y, now); }
     else keep = in;
     if (static int lost; end.lost >= 0 && lost < 20) { lost++; logf_("a click on %s did not count: %s (at %ld, %ld, the pointer at %ld, %ld)", launch::Brain::name(end.lost), end.why, p.x, p.y, now_.x, now_.y); }
-    if (static int good; end.press && good < 20) { good++; logf_("a click on %s at %ld, %ld, the pointer at %ld, %ld; page %d, the launcher %s", launch::Brain::name(end.press), p.x, p.y, now_.x, now_.y, (int)g_screen, g_brain.placed() ? "agrees about the pointer" : "has not said where the pointer is"); }
+    if (static int good; end.press && good < 20) { good++; logf_("a click on %s at %ld, %ld, the pointer at %ld, %ld; page %d, the launcher %s", launch::Brain::name(end.press), p.x, p.y, now_.x, now_.y, (int)g_screen, g_brain.placed() ? "agrees about the pointer" : "has not said where the pointer is"); } if (end.press && (labs(p.x - now_.x) > 8 || labs(p.y - now_.y) > 8)) session::give(g_box, logf_, 104);
     if (const int b = end.press) { g_brain.did(now); b == launch::N_BUTTON ? later(J_MODE) : b == launch::N_NEWS ? newsButton() : b == launch::N_WHATS ? whatsButton() : b == launch::N_AUTO ? later(J_AUTO) : b == launch::N_PAGE ? later(J_PAGE) : b == launch::N_START ? startPressed() : b == launch::N_REPORT ? later(J_REPORT) : answer(b - launch::N_YES + 1); }
     if (keep) m->message = WM_NULL; else { if (hide) p = {(LONG)g_map.x(launch::nowhereX), (LONG)g_map.y(launch::nowhereY)}; g_fakeAt = {r.left + p.x, r.top + p.y}; g_fake = (what >= WM_MOUSEMOVE && what <= WM_LBUTTONDBLCLK) || what == WM_MOUSEWHEEL; /* with these it asks for the pointer. Kept for another message, the place would be a wrong answer later */ g_told = true; g_toldAt = p; } // the place looked at here is the one the launcher gets, also if the pointer has moved on since
     return CallNextHookEx(0, code, taken, l);
@@ -338,13 +338,13 @@ static void witness(HWND w) {
     const DWORD now = GetTickCount(); static const DWORD came = now; static int said; static bool still; const DWORD age = now - came; static const DWORD when[] = {5000, 20000, 60000}; const LONG quiet = due::age(now, g_drawnAt); const bool stands = quiet > 10000;
     if (stands && !still) still = true; else if (said < 3 && age >= when[said]) while (said < 3 && age >= when[said]) said++; else { if (!stands) still = false; return; }
     static int lines; if (lines++ >= 12) return; const bool hung = IsHungAppWindow(w); static const char* const stages[] = {"between two pictures", "looking at the place of the window", "looking for the Flash", "reading the Flash", "painting our panel", "handing the picture to Windows", "moving the pointer", "taking the mouse"}; static const char* const flash[] = {"not looked for yet", "not there", "there, but cannot be read (1)", "there, but cannot be read (2)", "there, but another kind", "found"};
-    logf_("after %lu s: %ld pictures, the last %ld ms ago, now %s; the Flash: %s, %s; our panel: %s; the launcher %s; our part needed %ld.%ld ms at most for a picture", age / 1000, g_drawn, quiet, stages[g_stage], flash[g_flash], g_fit > 0 ? "its buttons are known" : g_fit < 0 ? "its buttons are others" : "its buttons are not read", g_panel ? "there" : "not there", hung ? "does not answer Windows" : "answers Windows", g_most / 1000, g_most % 1000 / 100); if (stands && hung) session::code(g_box, 103); }
+    logf_("after %lu s: %ld pictures, the last %ld ms ago, now %s; the Flash: %s, %s; our panel: %s; the launcher %s; our part needed %ld.%ld ms at most for a picture", age / 1000, g_drawn, quiet, stages[g_stage], flash[g_flash], g_fit > 0 ? "its buttons are known" : g_fit < 0 ? "its buttons are others" : "its buttons are not read", g_panel ? "there" : "not there", hung ? "does not answer Windows" : "answers Windows", g_most / 1000, g_most % 1000 / 100); if (stands && hung) session::give(g_box, logf_, 103); }
 
 // Said once if our part still waits after 10 s, and what for. From the controller's thread, which does not depend on the launcher drawing. The launcher may take longer: then the other lines follow as always
 static void waits(HWND w) {
     static const DWORD came = GetTickCount(); static bool told; const DWORD now = GetTickCount(); if (told || g_fit || now - came < 10000) return; told = true; const ULONGLONG up = (session::clock() - session::booted()) / 600000000;
     logf_("still waiting after 10 s: %s (the Flash was read %d times). Windows is on for %lu hours", !w ? "the launcher has drawn nothing" : g_flash == 0 ? "its Flash was not looked for" : g_flash == 1 ? "its Flash is not there" : g_flash != 5 ? "its Flash is another kind" : !g_looks ? "nothing has looked at the buttons in the Flash" : "the buttons in the Flash cannot be read", g_looks, (DWORD)(up / 60)); }
-static bool others() { static DWORD first; const DWORD now = GetTickCount(); if (!first && g_drawn) first = due::stamp(now); if (first) guests::watch(g_dir, now - first, logf_); return false; } // the writer's thread, every time round: programs of others in the launcher
+static bool others() { static DWORD first; const DWORD now = GetTickCount(); if (!first && g_drawn) first = due::stamp(now); if (first) if (const int n = guests::watch(g_dir, now - first, logf_); n > 0) session::mark(g_box, steps::HOOKED, n); return false; } // the writer's thread, every time round: programs of others in the launcher
 
 static volatile LONG g_brokeAt;
 // The guard, guard.h: does the launcher stand in our part, or is our part slow? Then it lets go by itself, as at the end, and the next start goes without it. From the controller's thread, which does not depend on the launcher. A launcher that stands somewhere else is none of our doing, and letting go would not help it
@@ -353,7 +353,7 @@ static LONG CALLBACK broke(EXCEPTION_POINTERS* e) { // something broke in the la
 static void watch(HWND w) {
     if (session::whole(g_box) && g_box->stage && g_steps != g_brokeAt) g_box->stage = 0;
     static guard::Stuck stuck; static DWORD last = GetTickCount(), came = last; static bool good; const DWORD now = GetTickCount(), passed = now - last; last = now; if (passed > 150) g_late = (LONG)due::stamp(now); // it sleeps 58 ms at most
-    const LONG at = g_stage; const bool stands = stuck.look(ours(at), (DWORD)g_steps, passed); if (stands || g_slow) { if (session::whole(g_box)) session::hold(g_box, g_box->stage, ours(at) ? at : 0), session::hold(g_box, g_box->part, session::BAD); session::code(g_box, 103); logf_(stands ? "the launcher stands in our part, place %ld: it lets go by itself" : "our part is too slow here, place %ld: it lets go by itself", at); InterlockedExchange(&g_giveUp, 1); return; }
+    const LONG at = g_stage; const bool stands = stuck.look(ours(at), (DWORD)g_steps, passed); if (stands || g_slow) { if (session::whole(g_box)) session::hold(g_box, g_box->stage, ours(at) ? at : 0), session::hold(g_box, g_box->part, session::BAD); session::give(g_box, logf_, 103); logf_(stands ? "the launcher stands in our part, place %ld: it lets go by itself" : "our part is too slow here, place %ld: it lets go by itself", at); InterlockedExchange(&g_giveUp, 1); return; }
     if (!good && g_drawn && now - came >= guard::SOUND && !IsHungAppWindow(w)) { good = true; sound(); } }
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
@@ -368,7 +368,7 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
     session::sure(g_box, steps::KNOWN | steps::BEGINS); for (int i = 0; i < launch::VALUES; i++) launch::nameOf(i, g_names[i], sizeof g_names[i]);
     void **layered = 0, **cursor = 0; g_wake = CreateEventA(0, FALSE, FALSE, 0); HANDLE worker = 0; if (known() && g_wake && (worker = CreateThread(0, 0, works, 0, 0, 0))) { layered = &at<void*>(g_known->updateLayered); cursor = &at<void*>(g_known->getCursorPos); oLayered = (LayeredFn)*layered; oCursor = (CursorFn)*cursor; }
     void* veh = layered ? AddVectoredExceptionHandler(0, broke) : 0; if (layered) canvas(); // all its words are drawn here, before the launcher's thread is with us: that takes longer than a picture may
-    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); session::sure(g_box, steps::KNOWN | steps::FAILED); session::code(g_box, 102); sound(); logf_("end"); return; }
+    if (!layered || !setSlot(cursor, (void*)hCursor) || !setSlot(layered, (void*)hLayered)) { if (cursor && *cursor == (void*)hCursor) setSlot(cursor, (void*)oCursor); session::sure(g_box, steps::KNOWN | steps::FAILED); session::give(g_box, logf_, 102); sound(); logf_("end"); return; }
     { char o[MAX_PATH + 40]; snprintf(o, sizeof o, "%sswlpad\\swlpad_update.old", g_dir); DeleteFileA(o); } // the program that updated could not take itself away while it ran
     session::sure(g_box, steps::KNOWN); logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0; launch::Hold hold; bool l1 = false;

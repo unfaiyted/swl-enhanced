@@ -30,7 +30,7 @@ class Start:  # of the game or of Funcom's launcher: box, log and note of a cras
     def judge(s):  # as session::judge and report::start, without what only that computer knows
         b = s.box
         if not b: return 'not known, there is no box' if s.log else ''
-        if b['end'] == 1: return 'closed normally' if s.launcher or b['leaving'] or b['alive'] >= 30000 or not b['whole'] and b['steps'] >> 3 & 1 else 'ended by itself, nobody had asked it to'
+        if b['end'] == 1: return 'ended by itself, nobody had asked it to' if not s.launcher and not b['leaving'] and (b['fine'] & 3 == 3 and (not b['picture'] or b['alive'] < 30000) if b['whole'] else b['alive'] < 30000 and not b['steps'] >> 3 & 1) else 'closed normally'
         if b['end'] in (2, 3): return ['crashed', 'ended itself after an error'][b['end'] - 2] + (' while it was closing' if b['leaving'] else '')
         last = max(b['loop'], b['picture'])
         if b['picture'] and b['alive'] > last + 8000 and not s.launcher: return 'stood still and was ended'
@@ -41,6 +41,8 @@ class Start:  # of the game or of Funcom's launcher: box, log and note of a cras
             if code & B.BEGINS and not any(not c & B.BEGINS and c & 0x3FFF == code & 0x3FFF and named(code & 0x3FFF, v) == named(code & 0x3FFF, w) for _, _, c, w in s.track[k + 1:]): out = (ms, code, v)
         return out
     def has(s, step, flag=None): n = B.NUMBER[step]; return any(c & 0x3FFF == n and (flag is None or c & 0xC000 == flag) for _, _, c, _ in s.track)
+    def loads(s, ms): steps = [c & 0x3FFF for _, t, c, _ in s.track if t <= ms + 1000 and c & 0x3FFF in (B.NUMBER['LOADING'], B.NUMBER['WORLD'])]; return bool(steps) and steps[-1] == B.NUMBER['LOADING']  # in a loading screen at that time: there the client may stand still
+    def fine(s, part): return bool(s.box and any(s.box['fine'] >> i & 1 for i, (name, _) in B.OWN.items() if name == part))  # src/parts.h
     def find(s, rx, most=3): return ['%s: %s' % (s.file, l) for l in s.log if re.search(rx, l)][-most:]
     def name(s): return ('the launcher' if s.launcher else 'the game') + (', start %d (0 is the last one)' % s.n if s.n else ', the last start')
 
@@ -105,7 +107,7 @@ def panel(f):
 ANOTHER = says('another launcher, nothing is done', 'another version of the launcher', 'this launcher is not as expected')
 @rule(102, 70)
 def other_launcher(f): return f.launcher and (f.launcher.find(ANOTHER) + (['the check of the launcher failed'] if f.launcher.has('KNOWN', B.FAILED) else []))
-DREW, WAITS, MUTE = says(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago'), says('still waiting after', 'the last start of the launcher with our part did not end well'), says('does not answer Windows')
+DREW, WAITS, MUTE = says(r'after (\d+) s: (\d+) pictures, the last (\d+) ms ago'), says('the launcher has drawn nothing', 'the last start of the launcher with our part did not end well'), says('does not answer Windows')
 @rule(103, 72, 'Does the launcher still move at all, and does it react when our part is off (Launcher=0 in swlpad.ini)?')
 def stands(f):
     l = f.launcher; out = []
@@ -123,8 +125,9 @@ def beside(f):
         elif k and max(abs(int(k[1]) - int(k[3])), abs(int(k[2]) - int(k[4]))) > 8: out += [x, 'so the click landed %d to the side and %d up or down' % (int(k[1]) - int(k[3]), int(k[2]) - int(k[4]))]
         elif NOCLICK.search(x): out.append(x)
     return out[:4]
+NOTFOUND = says('still waiting after')
 @rule(None, 71, 'Which language has the launcher, and does it look as usual apart from our panel?', "Our part ran in the launcher but never found the launcher's own buttons, so there is no panel.")
-def blind(f): l = f.launcher; return l and l.seconds >= 20 and l.has('WINDOW') and not l.has('FLASH') and not l.has('PANEL') and l.box['whole'] and ['%s: the window was there, and in %.0f s no button was found' % (l.name(), l.seconds)] + ['%s: %s' % (l.file, x) for x in l.log[-1:]]
+def blind(f): l = f.launcher; return l and l.seconds >= 20 and l.has('WINDOW') and not l.has('FLASH') and not l.has('PANEL') and l.box['whole'] and ['%s: the window was there, and in %.0f s no button was found' % (l.name(), l.seconds)] + (l.find(NOTFOUND, 1) or ['%s: %s' % (l.file, x) for x in l.log[-1:]])
 NINE = says("this is the game's DirectX 9 program")
 @rule(206, 60)
 def dx9(f): return f.game and (f.game.find(NINE) or (['the program was SecretWorldLegends.exe'] if f.game.exe.lower() == 'secretworldlegends.exe' else []))
@@ -228,10 +231,10 @@ def front(f):
     x = g.find(FOCUS, 200); return x and FOCUS.search(x[-1])[1] == '0' and len(x) <= 2 and g.seconds >= 60 and [x[-1], 'and it never came back to the front']
 @rule(303, 51, 'Which layout has Steam for the game, and does the pointer or the camera move with the sticks?')
 def unused(f):
-    g = controllers(f); return g and g.seconds >= 120 and g.find(INWORLD) and (g.find(DUAL, 1) + g.find(XPAD, 1)) and not g.find(USED) and (g.find(DUAL, 1) + g.find(XPAD, 1)) + ['and no line about any use of it in %.0f s' % g.seconds] or []
+    g = controllers(f); return g and g.seconds >= 120 and g.find(INWORLD) and (g.find(DUAL, 1) + g.find(XPAD, 1)) and not g.find(USED) and not g.fine('USED') and (g.find(DUAL, 1) + g.find(XPAD, 1)) + ['and no line about any use of it in %.0f s' % g.seconds] or []
 UI = own(r'ui: |SwlPad\w* - started')
 @rule(401, 53, 'Do you see our hotbar or the small button with our sign, and does /reloadui bring it?')
-def silent(f): g = f.game; return g and g.seconds >= 60 and g.find(INWORLD) and f.z.lines('client.txt') and not [l for l in f.z.lines('client.txt') if UI.search(l)] and not g.has('UI') and g.find(INWORLD, 1) + ['client.txt: not one line of our interface']
+def silent(f): g = f.game; return g and g.seconds >= 60 and g.find(INWORLD) and f.z.lines('client.txt') and not [l for l in f.z.lines('client.txt') if UI.search(l)] and not g.has('UI') and not g.fine('UI') and g.find(INWORLD, 1) + ['client.txt: not one line of our interface']
 THEIRS = own(r'(?!.*Test01).*\.swf\b'); NOTOURS = says('not ours', where='report')
 @rule(402, 9, 'Which other changes of the game\'s windows are installed, and is it the same without them?')
 def windows(f): return [l for l in f.files if NOTOURS.search(l) and THEIRS.match(l)][:3]
@@ -245,7 +248,7 @@ HANG = says(r'no picture for ([\d.]+) s')
 def stood(f):
     out = []
     for s in f.games[:2]:
-        if s.box and s.box['stood'] >= 5000: out.append('%s: %.1f s without a picture, %.0f s after the start, zone %d' % (s.name(), s.box['stood'] / 1000, s.box['stoodAt'] / 1000, s.box['stoodZone']))
+        if s.box and s.box['stood'] >= 5000 and not s.loads(s.box['stoodAt']): out.append('%s: %.1f s without a picture, %.0f s after the start, zone %d' % (s.name(), s.box['stood'] / 1000, s.box['stoodAt'] / 1000, s.box['stoodZone']))
         elif STILL.search(s.how): out.append('%s %s' % (s.name(), s.how))
     return out + ['perf/hang.txt: ' + l for l in f.z.lines('perf/hang.txt') if (m := HANG.search(l)) and float(m[1]) >= 5][-2:]
 BIGVIEW, WILD = says('big view'), says(r'wild=(\d+)')
@@ -260,13 +263,22 @@ def hooked(f):
         if [n for n in names.split(', ') if n.lower() not in ('gameoverlayrenderer.dll', 'none that we know')]: out.append(l)
     dll = [l for l in section(f.rep, 'Other DLLs') if HOOKS.match(l)]; return (out + ["in the game's folder: " + l for l in dll], 21 if f.bad else 0) if out or dll else []
 
+NOTED, NUMBERED = says('code SWL-'), own(r'SWL-(\d+): '); PARTOF = {301: 'CONTROLLER', 303: 'USED', 304: 'FRONT', 401: 'UI', 403: 'SETTINGS', 506: 'HELPER'}
+def noted(f, have):  # what our parts have found out by themselves (session::give), where no rule here came to the same
+    for s in f.both():
+        for c in s.box['found'] if s.box else []:
+            if c in have or c not in B.CODES: continue
+            have.add(c); rank, question = next(((r, q) for code, r, _, q, _ in RULES if code == c), (20, '')); lines = [l for l in s.find(NOTED, 40) if (m := NUMBERED.search(l)) and int(m[1]) == c][:1] or ['%s: our own check has noted it' % s.name()]
+            if c == 601 and f.bad: rank = 21
+            if s.fine(PARTOF.get(c, '-')): rank = min(rank, 12); lines.append('later in the same start it was fine')
+            yield rank, c, B.CODES[c], question, lines
 def judged(f):  # [(rank, code, sentence, question, lines)], the likeliest first
     out = []
     for code, rank, words, question, fn in RULES:
         r = fn(f)
         if isinstance(r, tuple): r, more = r; rank += more
         if r: out.append((rank, code, words, question, [plain(x, 320) for x in r]))
-    have = set(); out.sort(key=lambda x: -x[0]); return [x for x in out if not (x[1] and x[1] in have or have.add(x[1]))]
+    out += noted(f, {x[1] for x in out}); have = set(); out.sort(key=lambda x: -x[0]); return [x for x in out if not (x[1] and x[1] in have or have.add(x[1]))]
 
 # ---------- what is unusual, and the timeline ----------
 def unusual(f):

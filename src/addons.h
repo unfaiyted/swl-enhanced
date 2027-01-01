@@ -18,6 +18,7 @@
 #include "cards.h"
 #include "copies.h"
 #include "due.h"
+#include "session.h"
 #include "store.h"
 namespace addons {
 static void (*say)(const char*, ...); static char g_root[MAX_PATH + 32];
@@ -153,7 +154,7 @@ static void unload(Slot& s) {
     dropCommands(&s); motors::drop(&s.host);
     if (s.lua) { auto l = s.lua; AcquireSRWLockExclusive(&g_lock); s.lua = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active); luaaddon::close(l); say("addon %s: stopped", s.name); }
     if (!s.a) return; if (!strcmp(s.name, "stage")) hand::g_drop = 1; const Addon* a = s.a; AcquireSRWLockExclusive(&g_lock); s.a = 0; s.canvas.drop(); ReleaseSRWLockExclusive(&g_lock); InterlockedDecrement(&g_active);
-    bool gone = !a->stop || a->stop(); motors::drop(&s.host); if (gone) { FreeLibrary(s.mod); DeleteFileA(s.file); say("addon %s: stopped", s.name); } else say("addon %s: still busy, left in memory", s.name);
+    bool gone = !a->stop || a->stop(); motors::drop(&s.host); if (gone) { FreeLibrary(s.mod); DeleteFileA(s.file); say("addon %s: stopped", s.name); } else say("addon %s: still busy, left in memory", s.name), session::give(session::find(), say, 207, parts::PUTBACK);
     s.mod = 0; if (!strcmp(s.name, "follow")) following(false); if (!strcmp(s.name, "stage")) hand::g_drop = 1; // it may have asked for something while it was leaving
 }
 static bool hPerson(const AddonHost*, const char*, int, const char*, void (*)(const char*));
@@ -167,14 +168,15 @@ static void load(Slot& s) {
     if (!s.script && !copies::make(game, src, name, s.file, sizeof s.file)) { const DWORD e = GetLastError(); s.tries++; if (s.tries == 1 || s.tries == MOST) say(s.tries == 1 ? "addon %s: cannot copy it (%lu), trying on" : "addon %s: cannot load it (%lu)", s.name, e); if (s.tries == MOST) s.tries = -1; return; } // nothing of it has run, so this is no start that failed
     if (FILE* f = fopen(mark, "wb")) { fprintf(f, "%d", unfinished + 1); fclose(f); s.marked = true; }
     s.host = {ADDON_ABI, s.name, s.dir, hLog, hData, hSetting, hSave, hSaved, hCommand, hPrint, hand::offer, hRest, motors::offer, hPerson, motors::feel}; s.frames = 0; s.slow = 0;
-    if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, Lua", s.name); } else unload(s); return; }
+    const struct Doing { DWORD what; Doing(const char* n) : what(steps::name(n)) { session::doing(session::find(), steps::ADDON, what); } ~Doing() { session::doing(session::find(), 0); } } doing(s.name); auto stands = [&](bool ok) { session::mark(session::find(), steps::ADDON | (ok ? 0 : steps::FAILED), doing.what); };
+    if (s.script) { s.told = false; if (auto l = luaaddon::open(&s.host)) { AcquireSRWLockExclusive(&g_lock); s.lua = l; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); stands(true); say("addon %s: started, Lua", s.name); } else { stands(false); unload(s); } return; }
     typedef const Addon* (*Start)(const AddonHost*); Start go = 0; const Addon* a = 0;
     if ((s.mod = LoadLibraryA(s.file))) go = (Start)GetProcAddress(s.mod, "swlpad_addon"); DWORD e = GetLastError(); if (s.mod) s.tries = 0;
     if (!s.mod && s.tries >= 0 && ++s.tries < MOST) { if (s.tries == 1) say("addon %s: it does not load (%lu), trying on", s.name, e); DeleteFileA(s.file); unload(s); if (unfinished) if (FILE* f = fopen(mark, "wb")) { fprintf(f, "%d", unfinished); fclose(f); } return; } /* the mark is as it was */ if (!s.mod) s.tries = -1;
     if (go) { auto built = (const int*)GetProcAddress(s.mod, "swlpad_abi"); s.host.abi = !built ? 6 : *built; } // 6 did not say so yet; its host is the beginning of ours
     if (go && s.host.abi <= ADDON_ABI) a = go(&s.host);
-    if (!a || a->abi != s.host.abi) { if (a && a->stop) a->stop(); say(!go ? "addon %s: cannot load it (%lu)" : a || s.host.abi > ADDON_ABI ? "addon %s: made for another version" : "addon %s: refused to start", s.name, e); if (s.mod) FreeLibrary(s.mod); s.mod = 0; DeleteFileA(s.file); unload(s); return; }
-    AcquireSRWLockExclusive(&g_lock); s.a = a; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); say("addon %s: started, %s", s.name, a->title ? a->title : "");
+    if (!a || a->abi != s.host.abi) { stands(false); if (a && a->stop) a->stop(); say(!go ? "addon %s: cannot load it (%lu)" : a || s.host.abi > ADDON_ABI ? "addon %s: made for another version" : "addon %s: refused to start", s.name, e); if (s.mod) FreeLibrary(s.mod); s.mod = 0; DeleteFileA(s.file); unload(s); return; }
+    AcquireSRWLockExclusive(&g_lock); s.a = a; ReleaseSRWLockExclusive(&g_lock); InterlockedIncrement(&g_active); stands(true); say("addon %s: started, %s", s.name, a->title ? a->title : "");
 }
 static bool goodName(const char* s) { int n = 0; for (; s[n]; n++) if (!((s[n] >= 'a' && s[n] <= 'z') || (s[n] >= '0' && s[n] <= '9'))) return false; return n > 0 && n < 25; } // lower case and digits, as the settings menu can send them back
 static bool hCommand(const AddonHost* h, const char* name, const char* help, void (*run)(const char*)) {

@@ -5,7 +5,7 @@ import ast, glob, importlib.machinery, importlib.util, os, re, shutil, sys, temp
 sys.dont_write_bytecode = True; ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); sys.path[:0] = [os.path.join(ROOT, 'tools')]; TREE = os.path.realpath(sys.argv[1]) if len(sys.argv) > 1 else ROOT
 import forms
 l = importlib.machinery.SourceFileLoader('diagnose', os.path.join(ROOT, 'tools/diagnose')); D = importlib.util.module_from_spec(importlib.util.spec_from_loader('diagnose', l)); l.exec_module(D)
-REPORT = ('gather.h', 'report.h', 'session.h', 'run.h'); NOLOG = REPORT + ('codes.h', 'steps.h', 'phrases.h', 'sieve.h'); CONV = re.compile(r'%[-+ #0]*[\d*]*(?:\.[\d*]+)?(?:hh|h|ll|l|z|I64)?([a-zA-Z%])')
+REPORT = ('gather.h', 'report.h', 'session.h', 'run.h'); NOLOG = tuple(n for n in REPORT if n != 'session.h') + ('parts.h', 'codes.h', 'steps.h', 'phrases.h', 'sieve.h'); CONV = re.compile(r'%[-+ #0]*[\d*]*(?:\.[\d*]+)?(?:hh|h|ll|l|z|I64)?([a-zA-Z%])')
 def filled(t): # as such a line can look: with small numbers, with a word, and with nothing for the word
     return {CONV.sub(lambda m: '%' if m[1] == '%' else word if m[1] in 'sS' else 'x' if m[1] == 'c' else n, t) for n in ('7', '1') for word in ('word', '')}
 def said(tree): # {where: all texts, a line each}
