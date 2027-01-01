@@ -1,5 +1,12 @@
 # Changelog
 
+## Not released
+
+- **The mod works on a computer that has been on for weeks.** Between the 25th and the 50th day after Windows was started, nothing of ours was in the launcher, and in the game the controller was not found, settings were not taken over and our windows got no answers, without a word in the logs. "Shut down" does not help there, as Windows' fast start goes on counting; only "Restart" does. All earlier versions have this fault.
+- **A whisper never goes out as public chat, or to somebody else.** In our chat with the controller, and with a real keyboard there too, a whisper was sent to whoever was your target when you pressed send. If you had lost the target, the line was said to everybody near. Now the name is fixed when you choose Whisper, it stands above the line, and only you can change it. The same for answers: they go to the one who had whispered when you began, also if somebody else whispers meanwhile. If your group, raid or cabal is gone or is another one, nothing is sent: your line stays, the window says why, and you choose anew where it goes (L1 / R1, or Tab). A line left unfinished keeps its receiver; after a reload of the interface it asks you. All earlier versions have this fault.
+- **What was said and written no longer stays on the disk.** Our chat window reads files in the game's folder: the latest 600 lines, whispers too, and the line typed last. They stayed there after the game was closed. Now they go when it closes, when you change to the game's own controls, and after a crash at the next start of the game or its launcher; a typed line goes as soon as it is sent. [What is there, and how long](docs/problems.md#is-my-chat-kept-on-the-disk).
+- **The chat never holds up the game or the controller.** A thread of its own writes its files. Before, the one that reads the controller did that, and the game could have to wait for it with its next line.
+
 ## 0.1.0-pre.11, 2027-01-01
 
 **Tested only outside the game:** its servers were down while this was made. Nothing on this list has been seen in the running game, apart from the Steam Deck as it says there. If something is odd, go back with the line for installing and `-Version 0.1.0-pre.10` ([docs/install.md](docs/install.md)), and please report it.

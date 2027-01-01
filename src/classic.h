@@ -6,6 +6,7 @@
 #include "patch.h"
 #include "classicrules.h"
 #include "steer.h"
+#include "due.h"
 extern "C" { volatile int swlpad_classicOn, swlpad_classicSkip, swlpad_classicMode = -1; volatile LONG swlpad_classicTurns, swlpad_classicLooks; void *swlpad_classicSet, *swlpad_classicShut, *swlpad_classicOver, *swlpad_classicDrop, *swlpad_classicTurn, *swlpad_classicWho, *swlpad_classicPick, *swlpad_classicGate; } // Skip: a click on nothing keeps the target. Turns: how many points it has turned, Looks: how often it began to turn camera and character
 namespace classic {
 using patch::U8; enum { MODES = 14, SHUTS = 8, OVERS = 3, KEYS = 6, DODGES = 7, SIDES = 3, PICKS = 3, MANY = MODES + SHUTS + OVERS + KEYS + DODGES + 4 + PICKS };
@@ -92,7 +93,7 @@ static bool mounted(char* who) { int a, c, d; __asm__ volatile("call *%[f]" : "=
 static int deg(float a) { return (int)lroundf(steer::wrap(a) * 180 / steer::PI); }
 static void report(char* body, bool runs) { // half a second into a run with both buttons: does the character look where the camera does?
     static DWORD at; static float me, cam; static bool told; static int lines; if (!runs) { at = 0; return; } const float h = steer::yawOf((float*)(body + 0xA0)), v = steer::yawOf(g_view); const DWORD t = GetTickCount();
-    if (!at) { at = t | 1; me = h; cam = v; told = false; return; } if (told || t - at < 500) return; told = true; if (lines++ < 8) g_log("classic: ran with both buttons, you look to %d, the camera to %d, %d apart; you turned %d, the camera %d", deg(h), deg(v), abs(deg(h - v)), deg(h - me), deg(v - cam));
+    if (!at) { at = due::stamp(t); me = h; cam = v; told = false; return; } if (told || t - at < 500) return; told = true; if (lines++ < 8) g_log("classic: ran with both buttons, you look to %d, the camera to %d, %d apart; you turned %d, the camera %d", deg(h), deg(v), abs(deg(h - v)), deg(h - me), deg(v - cam));
 }
 // Once a frame in the client's movement code, right after it has decided whether the character turns to the camera (its local mark 0x23: while aiming, or if the character has to) and before it asks for the first walking key. f: its local variables.
 // With the mark it does all the rest itself, with the questions it asks while aiming: stunned, a scene, a mount. While walking you turn at once, standing at its own speed, and what you turn by is taken off the camera, so the view stands still
@@ -190,7 +191,7 @@ static void update(bool on, bool turns, bool drops, bool cast, bool clicks) { if
 }
 static bool step(bool left, bool right, bool front, bool (*errand)(void (*)(), HWND), HWND w, DWORD t) { // left, right: the real buttons. true: a short click with the right one on the world, which shall do what a click with the left one does
     static DWORD next, tapAt; static LONG taps; static bool waits; static Lost lost; if (!g_on) { g_both = g_left = g_right = waits = false; taps = g_taps; next = lost.since = t; return false; } g_left = front && left; g_right = front && right; g_both = g_left && g_right;
-    if ((LONG)(t - next) >= 0) { next = t + 500; if (g_mode < 0 || g_mode == AIM) errand(enter, w); } // only while it still aims: at first, and after a loading screen
+    if (due::at(t, next)) { next = t + 500; if (g_mode < 0 || g_mode == AIM) errand(enter, w); } // only while it still aims: at first, and after a loading screen
     if (lost.step(left || right || !front, g_mode, t) && errand(release, w)) { static int lines; if (lines++ < 10) g_log("classic: a button is up and the client still turned the view, so it was told"); }
     if (LONG n = g_taps; n != taps) { taps = n; tapAt = t; waits = true; } if (!waits) return false; if (swlpad_classicLooks != g_tapLooks) { waits = false; return front; } if (right || t - tapAt > 100) waits = false; return false; // on a window it never turns the view
 }
