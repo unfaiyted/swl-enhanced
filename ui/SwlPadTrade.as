@@ -55,7 +55,7 @@ class SwlPadTrade {
         if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; ask.no(); ask.touch(); hideTip(); still = 0; var C:Object = _global.com.GameInterface.Chat.SignalShowFIFOMessage; var w:MovieClip = win();
         if (v) {
             if (fresh) { fresh = false; if (entry > -1) { tab = entry; list.items = []; list.sel = list.top = 0; } form = wait = undefined; say(""); all = []; out = inList = false; found.items = []; found.sel = found.top = 0; SwlPadTradeData.api().UpdateMail(); }
-            sales = bought = undefined; stores(); entry = -1; C.Connect(onNews, this); parked = false; SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 2); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
+            sales = bought = undefined; stores(); entry = -1; C.Connect(onNews, this); parked = given = false; /* from the menu, after R3: ours once more */ SwlPadArt.place(mc, W, H); SwlPadTipAt.room(mc, W, 2); shownAt = n; if (!types.length) { types = SwlPadTradeData.types(); pickType(0); if (!types.length) SwlPadBar.say("trade: the game named no categories"); } redraw(); return;
         }
         C.Disconnect(onNews, this); if ((host.next == ASK || host.next == WRITE) && w != undefined) { parked = true; return; } // comes back afterwards
         fresh = true; out = false; wait = undefined; if (w != undefined) w._visible = true; if (!given && w != undefined) DistributedValue.SetDValue(VAR, false);
