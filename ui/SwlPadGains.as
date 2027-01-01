@@ -38,8 +38,13 @@ class SwlPadGains {
     static function same(s):String { return SwlPadQuestData.plain(String(s)).toLowerCase(); }
     static function find(name:String):Object { var a:Array = [SwlPadBar.inst.bag, SwlPadOpened.store, SwlPadBar.inst.gadgets, SwlPadBar.inst.quest]; for (var i:Number = 0; i < a.length; i++) for (var p:Number = 0; p < a[i].GetMaxItems(); p++) { var it:Object = a[i].GetItemAt(p); if (it.m_Name != undefined && it.m_Name != "" && same(it.m_Name) == same(name)) return it; } return undefined; } // for its picture
     function word(text:String, tab:String):Void { // a line of the channel for loot. The same line comes once for each tab that shows the channel
-        var p:Number = text.indexOf("["); var q:Number = text.indexOf("]", p); if (p < 0 || q < p + 2 || dealing(host.shown)) return; var who:String = text.substring(0, p).toLowerCase(); var a:Array = SwlPadParty.order(); for (var i:Number = 0; i < a.length; i++) { var m:String = String(a[i].el.m_Name).toLowerCase(); if (!a[i].me && a[i].el.m_Name != undefined && m != "" && who.indexOf(m) >= 0) return; } // somebody else got it
+        var p:Number = text.indexOf("["); var q:Number = text.indexOf("]", p); if (p < 0 || q < p + 2 || dealing(host.shown)) return; if (other(text.substring(0, p))) return;
         var n:String = text.substring(p + 1, q); for (var j:Number = 0; j < named.length; j++) if (named[j].name == n) { if (named[j].tab == tab) named[j].n++; return; } named.push({name:n, tab:tab, n:1, at:getTimer()});
+    }
+    var crowd:Array; var heads:Object; // the group as it was when this was last asked, and what was found out about it
+    function other(head:String):Boolean { // did somebody else of the group get it? A boss that falls in a raid is forty such lines in one step: so not the client is asked who is there, but the list on the screen, which is made anew every second, and the same beginning of a line only once
+        var a:Array = host.party.list; if (crowd !== a) { crowd = a; heads = {}; } var was = heads["h" + head]; if (was != undefined) return was; var s:String = head.toLowerCase(); var r:Boolean = false;
+        for (var i:Number = 0; i < a.length && !r; i++) { var e:Object = a[i]; if (e.me || e.el.m_Name == undefined) continue; if (e.low == undefined) e.low = e.el.m_Name.toLowerCase(); r = e.low != "" && s.indexOf(e.low) >= 0; } heads["h" + head] = r; return r;
     }
     function settle():Void { // what the bags have not shown by now
         var t:Number = getTimer(); while (came.length && t - came[0].at > 10000) came.shift(); while (named.length && t - named[0].at > LATEST + CALM) {
