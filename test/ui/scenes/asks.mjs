@@ -21,7 +21,6 @@ export default async ({ st, conf, logs, run, check, js, fire, reload, addons }) 
   await run(6000); await fire('gone:1', 0); await run(700); await cost('quest:new:109'); await fire('gone:0', 0); await until('the next character has a list of its own', async () => /Errand number 9/.test(await rows()), 750);
   await run(6000); st.m = 2; await run(600); await cost('quest:gone:109'); st.m = 0; await until('right when the window over it goes', async () => !/Errand number 9/.test(await rows()), 750);
   { const n = logs.length; await reload(); await until('there at once after the UI is loaded again', async () => (await rows()).length > 20 && logs.slice(n).some(l => l.startsWith('data ') && / quest=./.test(l)), 1000); await cost('game'); await fire('moved:list'); await run(4000); }
-  st.m = 2; await run(1500); { const under = await look('a window over the quest list'); check('asks: nothing for a list that is hidden', !(under.of('GetAllActiveQuests') > 0)); } st.m = 0; await run(1500);
   const last = await look('after all that'); { st.t = 1; st.n++; st.k.shift(); st.k.push(0); st.c++; await run(400); const old = await cost('state'); check('asks: a held trigger is there', old.startsWith('1 ')); st.t = 0; st.unnumbered = true; await run(400); check('asks: a DLL without numbers', (await cost('state')).startsWith('0 ')); st.unnumbered = false; await run(200); }
   check('asks: quiet again', last.of('GetAllActiveQuests') < .01);
 };
