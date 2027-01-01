@@ -35,7 +35,10 @@ class SwlPadParty {
         }
     }
     static function named(id:ID32):String { var a:Array = order(); for (var i:Number = 0; i < a.length; i++) if (a[i].id.Equal(id)) return a[i].el.m_Name; return undefined; }
-    function has(id:ID32):Boolean { for (var i:Number = 0; i < list.length; i++) if (list[i].id.Equal(id)) return true; return false; }
+    var askedIn:Array; var askedA:Number; var askedB:Number; var said:Boolean;
+    function has(id:ID32):Boolean { // asked in every step about the same one: gone through again only for another one or when the list was made anew
+        var a:Number = id.GetType(); var b:Number = id.GetInstance(); if (list === askedIn && a == askedA && b == askedB) return said; askedIn = list; askedA = a; askedB = b; said = false; for (var i:Number = 0; i < list.length && !said; i++) said = list[i].id.Equal(id); return said;
+    }
 
     // ---- how they are ----
     function role(c:Object, e:Object):Number { // 1 tank, 2 healer, 3 damage, 0 unknown. A buff says it in groups of the group finder
@@ -127,12 +130,13 @@ class SwlPadParty {
     function place():Object { // the room we take, with the icons beside the rows
         var k:Number = mc._xscale / 100; var small:Boolean = list.length > 5; var wide:Number = small ? Math.ceil(list.length / COLUMN) * (SMALL_W + 6) : W + 5 + ICONS * 23; var high:Number = HEAD + (small ? Math.min(COLUMN, list.length) * (SMALL_H + 3) : list.length * (H + 2)); return {xMin:mc._x, yMin:mc._y, xMax:mc._x + wide * k, yMax:mc._y + high * k};
     }
+    var listed:Boolean; // made anew since its rows were last compared with it
     function frame():Void {
         game(!(active && SwlPadCfg.num("Party.HideGame") != 0)); // every frame, as the game shows them again whenever it arranges them
         if (host.shown != seen) { seen = host.shown; due = 0; } var n:Number = getTimer(); if (n < due) return; due = n + (n < fast ? 60 : 200); var i:Number;
-        if (n >= counted) { counted = n + 1000; list = order(); if (trying && list.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; list.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } }
+        if (n >= counted) { counted = n + 1000; list = order(); listed = true; if (trying && list.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; list.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } }
         active = shows(); var v:Boolean = active && !covered(); if (mc._visible != v) mc._visible = v; var many:Number = active ? list.length : 0; if (many != room) { room = many; host.map.settle(); } if (!v) return; // an open map makes room
-        var small:Boolean = list.length > 5; var sign:String = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; if (sign != was) { was = sign; build(small); SwlPadFrames.write(head, small ? "RAID   " + list.length : "PARTY"); turn = -1; }
+        var small:Boolean = list.length > 5; var sign:String; if (listed || was == "") { listed = false; sign = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; } if (sign != undefined && sign != was) { was = sign; build(small); SwlPadFrames.write(head, small ? "RAID   " + list.length : "PARTY"); turn = -1; }
         var now:ID32 = host.target.current(); var friend:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); var parts:Number = Math.ceil(list.length / COLUMN); if (turn >= 0) turn = (turn + 1) % parts;
         for (i = 0; i < rows.length; i++) { // big raids a part at a time; whom you chose always
             var r:Object = rows[i]; var e:Object = list[i]; var hot:Boolean = !e.fake && SwlPadTarget.real(now) && now.Equal(e.id); var soft:Boolean = !e.fake && !hot && SwlPadTarget.real(friend) && friend.Equal(e.id); if (r.hot._visible != hot) r.hot._visible = hot; if (r.soft._visible != soft) r.soft._visible = soft; if (turn < 0 || i % parts == turn) draw(r, e);
