@@ -196,6 +196,7 @@ Everything is a switch of the addon "Perf", the proven ones on for somebody new 
 | `loadwait`, `scratch`, `smallcache` | against stutter, not for more frames | | yes |
 | `spread` | new textures are unpacked over several frames instead of all in one | against stutter: steps of 7 to 18 ms become about 3 | game, 2 rounds each: longest frame 57 and 56 to 45 and 40 ms, frames over 50 ms 2 a round to 0; fps the same (2026-12-29, zone 3030) |
 | `onesweep` | Flash looks through its memory once when all windows close, not once for each | against stutter: about 45 ms of a teleport's long frame, reckoned from recordings | written, tests not run yet |
+| `latesweep` | that look waits for a quiet frame when windows close alone, one for several, and is left out for a file that came too late | against stutter: 14 to 60 ms out of a long frame, see [the hitches that are left](#the-hitches-that-are-left-2026-12-31-evening) | compiled, tests not run yet |
 | `keepui` | windows that show only yourself stay open at a teleport within the zone | against stutter: a part of the 250 to 300 ms for closing and opening all windows; how much is not known yet | tested outside the game, not tried in it yet |
 | `arrive` | who comes into view is made over several frames, possible enemies first | against stutter: 94 of the 184 ms after a jump pad proven to be this, up to 165 likely | game, once, its first version (2026-12-30, Agartha, pads, processors 94% busy): nobody missing; long frames 273, 128, 153, 122, 141, 225 ms without, 164 and 170 with. The second version, 16:29 to 16:36 the same day: the longest time for messages in a frame still 166 ms of 179, mostly because lists of movements made everybody at once. The third, of now, only in tests: 40 people, longest part 5 ms instead of 186 |
 | `fetch` | the address of the file server is remembered, nobody waits while the network is asked for it, and a file that is waited for is taken when it is there | against stutter where files are still being downloaded: up to about 70 of the 101 ms of a teleport on a pad (likely), part of a frame of 231 | game, 2026-12-31, its first version: a frame of 109 ms with it on, as the first question still held the lock. Repaired since, tested with the client's own library and a server outside the game ([client/loading.md](client/loading.md#the-third-of-them-with-fetch-on)) |
@@ -508,6 +509,37 @@ There are no names of people in them, no chat text, nothing of the account.
 **The long report:** `tools/recording <folder> --exe <client>`: fights, minutes, hitches by cause and size, the longest one by one, who takes how much of a second (main thread, all scripts, ours among them, the drawing), our parts, what goes with slow seconds, and the paths of the threads. `tools/recording --perf <addon folder> --zone 7720` reads what Perf writes without a recording.
 
 **What it costs.** The recording says so itself, in the last line of its report. In the stand-in game, on a computer with 18 of 24 processors busy with other things: about 2.6 ms of each second on a thread of its own, at most 8 ms at a time. The game does not wait for that thread. The game's own threads only note the time of each frame and, for the scripts, two more looks at the clock for each frame and a counter for each step. Files are written outside the frame, once a second, into buffers of a fixed size. The meter of our interface costs about 0.07 ms a step (measured in the game with `/pad cost 60`, 2026-12-31), 4 ms of each second, and is itself inside what the report calls ours. Room on the disk: about 1 MB an hour for the frames, 2 to 4 for the scripts, and at most 40 for the paths of the threads. What it costs in the game is not measured yet.
+
+## The hitches that are left (2026-12-31, evening)
+
+From three hours of play with `watch` on (13:41 to 16:47, zones of Kingsmouth, Agartha and 6008), by what the main thread was seen doing in its long frames. PROVEN: read in the samples and the machine code. LIKELY: reasoned. OPEN: not known.
+
+**Who has Flash look through its memory.** Seven places in the client call the full look (`0x11BE7A0`). In long frames:
+
+| Who | Long frames | ms in all | What we do |
+|---|---|---|---|
+| the engine's own count, once a frame (`0x1336457`) | 45 | 1,047 | `src/sweep.h` says when |
+| a window's file was let go (`0xB16F04`) | 53 | 871 | rounds through all windows: `onesweep`. Alone: `latesweep` |
+| a file has come, its clip is gone (`0x134ABB7`) | 27 | 551 | `latesweep` |
+| the heap has passed a limit (`0x133658E`) | 5 | 47 | nothing |
+
+The last three are in no line of our log and do not ask `sweep.h`. 14:04:25: windows closing one after the other, eight frames of 60 to 80 ms in two seconds. 14:13 to 14:20: 13 files that came too late, 14 to 47 ms each.
+
+**In smaller pieces?** Not with the client's own code, PROVEN: it takes all possible roots at once, marks, looks again and frees, and the objects are inconsistent until it is through. A collector of our own that passes over whatever has lived through an earlier look would cost only what is new, about a tenth. It would replace the engine's bookkeeping; not built.
+
+**Who makes the garbage of a fight.** LIKELY the game's fight numbers: for each one the game's script makes a chain of three or four functions, one inside the other, each a ring with its prototype, which hold some 25 to 40 objects until the clean-up. 5 to 10 numbers a second make 175 to 400 objects, which is what was counted. Not proven: [trials.md](trials.md) has the test, which needs no code.
+
+**Leaving and arriving.**
+
+- Leaving, 187 ms: 94 to 175 unpacking the teleport picture on the main thread (also with `splash`), 25 to 58 connecting to the server. Both stay: the picture is wanted in the next frame, and the connection is not ours to touch.
+- Arriving, 322 ms in the recorded one: about 190 scripts and windows, 60 waiting for the drawing thread, 10 the map. **Ours are 15 to 20 of it**: building the interface took 15 to 19 ms, the windows after it 11 to 14 over several frames, 7 at most in one. The rest are about 48 windows of the game. PROVEN from our log.
+- Looks through the memory outside the rounds: 22 to 80 ms in five of the arriving frames. `latesweep` moves those out of the long frame, unless another window of the game opens after them in the same frame, as the look has to come first. So how much it saves there is OPEN.
+
+**An answered question, a quest handed in.** 81 ms after an answer in a dialogue of the game (our screen 10), about 50 in Flash, nearly all below the client's own functions for quests and for making windows. Our quest list makes two new lines a frame and one look at all quests (2.4 ms) for any number of signals, so ours is LIKELY under 10 ms. The samples have no names of scripts, so the shares are OPEN. `/perf record` has them: it writes each slow step of ours with its part and time beside the long frame. **Switching the pointer mode** is OPEN as well, in the same way.
+
+**The chat.** LIKELY the large file: a window that has just been made, or has fallen behind, read up to 600 lines in one step. Now it looks at 40 in a step. And each of the files read, up to six a second, left a ring behind for the clean-up; now one object reads them all.
+
+**The dressing room.** 197 and 85 ms were measured before it was built anew. By now all of ours has a frame for each piece of work (`test/ui.sh dressopen`). What still happens at once is the game's: its own dressing room has to be opened below ours, as it holds the character (76 and 120 ms frames in this recording, 44 of them a look through the memory as a window closed, about 50 the client's own code for items), and closed again, with another such look. `latesweep` takes the looks out of both.
 
 ## The chat under load (2026-12-31)
 
