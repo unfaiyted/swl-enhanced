@@ -30,14 +30,14 @@ inline int value(const char* text, const char* sec, const char* key, int usual) 
     for (const char* p = text; *p;) { const char* e = strchr(p, '\n'); const char* next = e ? e + 1 : p + strlen(p); if (!e) e = next; const int k = pad::iniLine(p, e, a, b, sizeof a); if (k == 1) in = pad::ieq(a, sec); else if (k == 2 && in && pad::ieq(a, key)) usual = atoi(b); p = next; } return usual;
 }
 inline const char* said(DWORD why) { return why == ERROR_WRITE_PROTECT ? "swlpad.ini is write protected" : why == ERROR_SHARING_VIOLATION || why == ERROR_LOCK_VIOLATION ? "another program has swlpad.ini open" : why == ERROR_DISK_FULL || why == ERROR_HANDLE_DISK_FULL ? "the disk is full" : "there is no writing in the game's folder"; }
-// A change from the launcher: edit gets the text as it is now and changes its lines. Tried for ms, so only on a thread nobody waits for. Null if done, else why not; then the file is as it was. A damaged file is left to the core, which has a good copy
+// A change from the launcher: edit gets the text as it is now and changes its lines. Tried for ms, so only on a thread nobody waits for. Null if done, and code is not 0 if it could only be written in its place; else why not, and the file is as it was. A damaged file is left to the core, which has a good copy
 template <class F> inline const char* change(const char* ini, DWORD ms, DWORD* code, F edit) {
     const DWORD began = GetTickCount(); const char* why = ""; *code = 0;
     for (;; Sleep(30)) { const DWORD gone = GetTickCount() - began; const bool last = gone >= ms; Turn turn(ini, last ? 0 : ms - gone); std::string t; static char text[plaintext::MOST + 1];
         if (!turn.ours) why = "the game is saving its settings";
         else if (const plaintext::State s = read(ini, &t, gone >= ms / 2, code); s != plaintext::GOOD) why = plaintext::said(s);
         else { if (t.size() > plaintext::MOST) return "swlpad.ini is too long"; memcpy(text, t.c_str(), t.size() + 1); if (!edit(text, (int)sizeof text)) return "swlpad.ini is too long";
-            if (t == text || put(ini, text, code) || (last && *code != ERROR_WRITE_PROTECT && inPlace(ini, text))) return 0; why = said(*code); if (*code == ERROR_WRITE_PROTECT) return why; }
+            if (t == text || put(ini, text, code)) { *code = 0; return 0; } if (gone >= 300 && *code != ERROR_WRITE_PROTECT && inPlace(ini, text)) return 0; /* a virus scanner is through by then */ why = said(*code); if (*code == ERROR_WRITE_PROTECT) return why; }
         if (last) return why; }
 }
 }
