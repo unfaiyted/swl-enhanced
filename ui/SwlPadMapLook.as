@@ -23,6 +23,11 @@ class SwlPadMapLook {
     }
     static function sign(m:MovieClip):Void { SwlPadArt.box(m, 0, 0, 20, 20, 4, SwlPadArt.KEY, 0); m.lineStyle(1.5, SwlPadArt.SOFT, 90); m.beginFill(SwlPadArt.SOFT, 55); m.moveTo(4, 5); m.lineTo(10, 7); m.lineTo(10, 16); m.lineTo(4, 14); m.lineTo(4, 5); m.endFill(); m.moveTo(10, 7); m.lineTo(16, 5); m.lineTo(16, 14); m.lineTo(10, 16); m._y = 3; } // for the mouse, in the head: a folded map, one half light
 
+    function bare():Void { // the large map without a picture, so nothing says how large the place is: as near as the signs there and you allow
+        var x0:Number = win.px; var x1:Number = x0; var z0:Number = win.pz; var z1:Number = z0; var L:Array = win.list; for (var i:Number = 0; i < L.length; i++) { var m:Object = L[i]; x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); z0 = Math.min(z0, m.z); z1 = Math.max(z1, m.z); }
+        var k:Number = L.length ? Math.min((win.VW - 80) / Math.max(1, x1 - x0), (win.VH - 80) / Math.max(1, z1 - z0)) : 1; win.cx = k < .5 ? win.px : (x0 + x1) / 2; win.cz = k < .5 ? win.pz : (z0 + z1) / 2; win.k = Math.max(.5, Math.min(2, k));
+    }
+
     // ---- what the colours mean ----
     function colours():Void { // the kinds that are on the large map now, in its upper right corner. Drawn only when they change
         var has:Object = {}; var K:Array = []; if (win.big && SwlPadMapSigns.coloured()) for (var i:Number = 0; i < win.list.length; i++) { var d:Array = win.list[i].kind; if (SwlPadMapSigns.hue(d) != undefined && !has[d[0]]) { has[d[0]] = true; K.push(d); } }
