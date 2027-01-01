@@ -100,6 +100,8 @@ src/launcher.cpp: end.why
 src/launcher.cpp: launch::Brain::name(end.lost)
 src/launcher.cpp: launch::Brain::name(end.press)
 src/launcher.cpp: launch::Brain::name(on)
+src/launcher.cpp: stages[g_stage]
+src/launcher.cpp: flash[g_flash]
 src/launcher.cpp: n in "%s is at %.2f and not at"
 src/loader.cpp: dll
 src/loader.cpp: fn in "import %s!%s %s"

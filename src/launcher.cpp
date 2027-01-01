@@ -192,9 +192,11 @@ static void say(UINT msg, WPARAM w, float x, float y) { g_told = false; HWND h =
 struct GfxValue { struct Owner { void** table; }* owner; DWORD type; union { double number; bool yes; void* thing; } u; DWORD more[2]; };
 static_assert(sizeof(GfxValue) == 0x18, "as the launcher has it");
 typedef bool (__attribute__((thiscall)) *GetVarFn)(void*, GfxValue*, const char*);
+// Where our part of the launcher's drawing is, for witness(): on some computers our panel stays away, and nothing said why
+enum Stage { OUTSIDE, PLACE, FLASH, READING, PANEL, DRAWING, PRESSING }; static volatile LONG g_stage, g_drawn /* pictures of the launcher so far */, g_drawnAt, g_flash /* 0 not looked for, 1 the launcher has none, 2 to 4 it does not look like one, 5 found */;
 static void* movie() { // the Flash, if it is there and looks like it
-    void* m = at<void*>(g_known->movie); if (!m) return 0; static void* good; if (m == good) return m; if (!readable(m, 16)) return 0;
-    void** inner = ((void***)m)[3]; if (!inner || !readable(inner, 4)) return 0; void** table = (void**)*inner; if (!inImage(table) || !readable(table, 0xA4) || !inImage(table[0xA0 / 4])) return 0; return good = m; }
+    void* m = at<void*>(g_known->movie); if (!m) { g_flash = 1; return 0; } static void* good; if (m == good) return m; if (!readable(m, 16)) { g_flash = 2; return 0; }
+    void** inner = ((void***)m)[3]; if (!inner || !readable(inner, 4)) { g_flash = 3; return 0; } void** table = (void**)*inner; if (!inImage(table) || !readable(table, 0xA4) || !inImage(table[0xA0 / 4])) { g_flash = 4; return 0; } g_flash = 5; return good = m; }
 static char ask(void* m, const char* name, double* out) {
     GfxValue v; ZeroMemory(&v, sizeof v); *out = 0; if (!((GetVarFn)(g_base + g_known->getVariable))(m, &v, name)) return 0;
     if (v.type & 0x40) { if (v.owner) { typedef void (__attribute__((thiscall)) *DropFn)(void*, GfxValue*, void*); ((DropFn)v.owner->table[2])(v.owner, &v, v.u.thing); } return 0; } // a text or a thing: given back unread
@@ -263,12 +265,12 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
     static bool inside; if (inside || g_off || g_giveUp || !size || size->cx != launch::W || size->cy != launch::H || (src && (src->x || src->y))) return oLayered(h, to, pos, size, from, src, key, blend, flags);
     BYTE* gui = at<BYTE*>(g_known->gui); if (!gui || *(HWND*)(gui + 0x110) != h) return oLayered(h, to, pos, size, from, src, key, blend, flags);
     if (!g_wnd) { g_main = GetCurrentThreadId(); g_wnd = h; logf_("the launcher's window is there"); g_hook = SetWindowsHookExA(WH_GETMESSAGE, onMessage, 0, g_main); if (!g_hook) logf_("no panel: the mouse cannot be kept off the field below it (%lu)", GetLastError()); }
-    inside = true; lift(h); unheard(h); launch::Out o; LONG pad = g_pad;
+    inside = true; InterlockedIncrement(&g_drawn); g_drawnAt = (LONG)GetTickCount(); g_stage = PLACE; lift(h); unheard(h); launch::Out o; LONG pad = g_pad;
 #ifdef STANDIN
     if (pad && GetEnvironmentVariableA("FAKE_SHAPES", 0, 0)) pad = 1;
 #endif
     static LONG was; if (pad != was) { was = pad; logf_(pad ? "controller: %s" : "no controller", pad == 1 ? "DualSense" : "XInput"); }
-    LONG pressed = InterlockedExchange(&g_pressed, 0); static bool dx9, asleep; static DWORD looked; static launch::Out kept; const DWORD now = GetTickCount(); void* m = movie();
+    LONG pressed = InterlockedExchange(&g_pressed, 0); static bool dx9, asleep; static DWORD looked; static launch::Out kept; const DWORD now = GetTickCount(); g_stage = FLASH; void* m = movie(); g_stage = READING;
     if (m && fits(m)) {
         if (!pad && now - looked < 100) { o = kept; o.n = 0; o.ours = o.news = o.whats = o.autos = o.page = o.starts = o.report = false; o.answer = 0; *o.note = 0; } // without a controller ten times a second are enough
         else { looked = now; launch::Values v; for (int i = 0; i < launch::VALUES; i++) v.kind[i] = ask(m, g_names[i], &v.v[i]); const launch::View w = launch::look(v); g_screen = w.screen; dx9 = w.dx9; if (w.on[launch::C_START] && w.screen == launch::MAIN) InterlockedExchange(&g_startable, 1);
@@ -281,7 +283,7 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
         static DWORD pressed_; if (g_startNow && strstr(o.note, "Start is pressed")) { g_startNow = false; pressed_ = now; firstminute::begin(g_dir); } else if (pressed_ && now - pressed_ > 2000) { pressed_ = 0; firstminute::end(g_dir); } // still here after two seconds: the licence, or it did not work, so no game was started
         if (o.ours) ourButton(); if (o.news) newsButton(); if (o.whats) whatsButton(); if (o.autos) autoButton(); if (o.page) pageButton(); if (o.starts) startButton(); if (o.report) report(false); if (o.answer) answer(o.answer); if (o.refused) InterlockedExchange(&g_giveUp, 1); asleep = o.asleep; kept = o; }
     }
-    BOOL r; bool drawn = false; static launch::Panel painted; static bool any; g_panel = g_news = g_asks = false;
+    g_stage = PANEL; BOOL r; bool drawn = false; static launch::Panel painted; static bool any; g_panel = g_news = g_asks = false;
     if (o.laid && g_hook && !o.refused && canvas() && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) { GdiFlush();
         launch::Panel p; p.map = o.map; p.hints = o.hints; p.shapes = pad::pictures(g_pictures, pad) == pad::SHAPES; p.able = o.able; p.over = g_over || (o.show && g_brain.chosen() == launch::OURS); p.asleep = pad && asleep; p.button = g_mode == 2 ? launch::T_GAME : launch::T_PAD; p.state = g_unsaved ? launch::T_NOFILE : dx9 ? launch::T_DX9 : g_mode == 2 ? launch::T_NATIVE : pad == 1 ? launch::T_DUALSENSE : pad ? launch::T_XINPUT : launch::T_NOPAD;
         p.overNews = o.show && g_brain.chosen() == launch::NEWS ? 1 : o.show && g_brain.chosen() == launch::WHATS ? 2 : g_overNews; p.update = launch::T_UPDATE; static LONG inked; if (LONG id = g_newsId; id != inked) { char v[updates::TEXT], w[updates::TEXT + 48]; EnterCriticalSection(&g_logLock); strcpy(v, g_newer); LeaveCriticalSection(&g_logLock); const LONG by = g_installing; snprintf(w, sizeof w, g_unfinished ? "An update was not finished" : by == 1 ? "Version %s is being installed, start any time" : by == 2 ? "Updated to %s" : by == 3 ? "The update to %s did not work by itself" : "Update to %s is there", v); if (ink(launch::T_NEWS, w) && BitBlt(g_dc, 0, 0, launch::W, launch::H, from, 0, 0, SRCCOPY)) GdiFlush(), inked = id; } // the word was written over the picture
@@ -292,9 +294,9 @@ static BOOL WINAPI hLayered(HWND h, HDC to, POINT* pos, SIZE* size, HDC from, PO
         static DWORD solid; if (!launch::advert(g_px, p.map)) solid = now; p.slim = now - solid > 1000; static bool told; if (p.slim && !told) { told = true; logf_("there is an advertisement in the field below: our panel leaves it free"); }
         if (!any || !(p == painted)) { painted = p; any = true; launch::paint(g_layer, p, g_mask); }
         launch::lay(g_px, g_layer, p); if (o.show && !(p.slim && g_brain.chosen() >= launch::OURS && g_brain.chosen() <= launch::LASTOURS)) launch::frame(g_px, o.frame); g_map = p.map; g_ground = launch::groundOf(p); g_panel = !p.slim; g_news = g_panel && p.news && !p.asks; g_asks = g_panel && p.asks == 1; if (static int had; had != (g_news | g_asks << 1 | g_only << 2)) { had = g_news | g_asks << 1 | g_only << 2; g_changed = now; } if (static bool shown; g_asks && !shown) { shown = true; g_askAt = now; session::asked(g_dir); logf_("the last game did not close properly: asked, once"); } drawn = true; }
-    r = oLayered(h, to, pos, size, drawn ? g_dc : from, src, key, blend, flags); // the launcher's own picture is never written to
+    g_stage = DRAWING; r = oLayered(h, to, pos, size, drawn ? g_dc : from, src, key, blend, flags); g_stage = PRESSING; // the launcher's own picture is never written to
     for (int i = 0; i < o.n; i++) { auto& a = o.acts[i]; switch (a.t) { case launch::Act::MOVE: say(WM_MOUSEMOVE, 0, a.x, a.y); break; case launch::Act::PRESS: say(WM_LBUTTONDOWN, MK_LBUTTON, a.x, a.y); break; case launch::Act::RELEASE: say(WM_LBUTTONUP, 0, a.x, a.y); break; case launch::Act::WHEEL: say(WM_MOUSEWHEEL, MAKEWPARAM(0, a.wheel), a.x, a.y); break; } }
-    inside = false; return r;
+    g_stage = OUTSIDE; inside = false; return r;
 }
 
 // ---------- the launcher's message boxes ----------
@@ -307,6 +309,13 @@ static void box(HWND fg, bool pad, WORD held, WORD pressed) {
     WORD key = pressed & launch::A ? VK_RETURN : pressed & launch::B ? VK_ESCAPE : pressed & (launch::LEFT | launch::UP) ? VK_LEFT : pressed & (launch::RIGHT | launch::DOWN) ? VK_RIGHT : 0; if (!key) return;
     GUITHREADINFO g = {}; g.cbSize = sizeof g; HWND to = GetGUIThreadInfo(GetWindowThreadProcessId(fg, 0), &g) && g.hwndFocus && (g.hwndFocus == fg || IsChild(fg, g.hwndFocus)) ? g.hwndFocus : fg; PostMessageW(to, WM_KEYDOWN, key, 1); PostMessageW(to, WM_KEYUP, key, 0xC0000001); logf_("message box: %s", key == VK_RETURN ? "confirmed" : key == VK_ESCAPE ? "Escape" : "the other button");
 }
+
+// Said by the controller's thread 5, 20 and 60 s after the window has come, and once more when the launcher has drawn nothing for 10 s: does it still draw, where does it stand, has our part found its Flash, is our panel there?
+static void witness(HWND w) {
+    static DWORD came; static int said; static bool still; const DWORD now = GetTickCount(); if (!came) came = now | 1; const DWORD age = now - came; static const DWORD when[] = {5000, 20000, 60000}; const LONG quiet = (LONG)now - g_drawnAt; const bool stands = quiet > 10000;
+    if (stands && !still) still = true; else if (said < 3 && age >= when[said]) while (said < 3 && age >= when[said]) said++; else { if (!stands) still = false; return; }
+    static int lines; if (lines++ >= 12) return; static const char* const stages[] = {"between two pictures", "looking at the place of the window", "looking for the Flash", "reading the Flash", "painting our panel", "handing the picture to Windows", "moving the pointer"}; static const char* const flash[] = {"not looked for yet", "not there", "there, but cannot be read (1)", "there, but cannot be read (2)", "there, but another kind", "found"};
+    logf_("after %lu s: %ld pictures, the last %ld ms ago, now %s; the Flash: %s, %s; our panel: %s; the launcher %s", age / 1000, g_drawn, quiet, stages[g_stage], flash[g_flash], g_fit > 0 ? "its buttons are known" : g_fit < 0 ? "its buttons are others" : "its buttons are not read", g_panel ? "there" : "not there", IsHungAppWindow(w) ? "does not answer Windows" : "answers Windows"); }
 
 extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a thread the loader made for it; comes back when the launcher's window is gone
     InitializeCriticalSection(&g_logLock); char p[MAX_PATH + 32], s[32]; snprintf(p, sizeof p, "%sswlpad_launcher.log", dir); g_log = fopen(p, "w"); logf_("swlpad in the launcher (built " __DATE__ " " __TIME__ ")");
@@ -324,7 +333,7 @@ extern "C" __declspec(dllexport) void swlpad_launcher(const char* dir) { // on a
     logf_("ready"); g_looking = g_auto; if (HANDLE t = CreateThread(0, 0, lookUp, 0, 0, 0)) CloseHandle(t); else g_looking = 0;
     static HidPad hid; XPad x; bool haveX = false; int slot = -1; DWORD scan = 0, front = 0; WORD last = 0; launch::Hold hold; bool l1 = false;
     for (;; Sleep(8)) { // the controller is read only while the launcher or a message box of its is in front, and let go of two seconds after
-        HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; if (!w) { Sleep(50); continue; }
+        HWND w = g_wnd; if (g_giveUp || (w && !IsWindow(w))) break; if (g_startNow) InterlockedExchange(&g_hold, hold.step(GetTickCount(), l1 || GetAsyncKeyState(VK_SHIFT) < 0)); l1 = false; if (!w) { Sleep(50); continue; } witness(w);
         HWND fg = GetForegroundWindow(); DWORD now = GetTickCount(), who = 0; if (fg) GetWindowThreadProcessId(fg, &who); if (who == GetCurrentProcessId()) front = now; if (native && g_mode == 2) front = 0; // switched over in here it goes on until the launcher is closed, so that it can be switched back
         if (!front || now - front > 2000) { if (hid.isOpen()) hid.close(); slot = -1; g_pad = g_held = g_pressed = 0; last = 0; Sleep(50); continue; }
         ds::State st = {}; bool ok = false;
