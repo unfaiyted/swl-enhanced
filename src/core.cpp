@@ -152,6 +152,16 @@ static void command(int as, bool down) { // a button that stands for a command o
 static bool attacks() { for (int i = 0; i < 8; i++) if (g_asked[i].n && (g_asked[i].way == pad::REAL || g_asked[i].way == pad::STRAIGHT)) return true; return false; } // an ability is held by another key than the usual one
 static bool tapCommand(const pad::Bind& b) { // one tap of the game's key for what usually has this one. false: that is no command of the game
     int as = pad::nameOf(b); if (!as) return false; if (tap(as - 1)) return true; if (g_cfg.mode != pad::CONTROLLER) return false; pad::Bind k; if (pad::realKey(bars::g_theirs, as | pad::SURE, &k) == pad::NOTHING) { noKey(as - 1); return true; } press(k, true); Sleep(60); press(k, false); return true; }
+static volatile LONG g_sprintWish = -1; // a slot has switched the addon "sprint": written into swlpad.ini in the same round of the controller thread, see there
+static pad::Pause g_pause; // of our commands on slots
+static void sprintSlot() { // on and off in turn. 43: on now, 44: off now; SwlPadOwn and SwlPadDesk do the rest. Off works at once, on waits for the pause
+    const bool on = g_sprintWish >= 0 ? g_sprintWish != 0 : GetPrivateProfileIntA("Addons", "sprint", 0, g_ini) != 0; if (!g_pause.may(pad::Pause::SPRINT, GetTickCount(), on)) return;
+    if (!on) addons::again("sprint"); g_sprintWish = !on; g_useId = on ? 44 : 43; g_uses++;
+}
+static void followSlot(int begins) { // 9: after your target, 45: after them or somebody near of your group; 46: it has ended. While it goes on any press ends it, so this one must not begin it anew
+    const bool on = addons::g_following || (addons::g_followEnd && GetTickCount() - addons::g_followEnd <= 700); if (!g_pause.may(pad::Pause::FOLLOWS, GetTickCount(), on)) return;
+    if (addons::g_following) addons::typed("padfollow", "stop"); g_useId = on ? 46 : begins; g_uses++;
+}
 static void mapped(int vk, bool down) { // Mapper output
     if (vk > pad::COMMANDS && vk < pad::COMMANDS + 256) { command(vk - pad::COMMANDS, down); return; }
     if (vk == VK_MBUTTON && g_cfg.autoRun && !typing::g_pointer) { if (down) ran(g_run.toggle(), "its button"); return; } // the game's key for it, which nobody can look at
@@ -170,9 +180,9 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::FOCUS) g_wantMenu = 5; // the touchpad then goes on through the parts of the HUD, see SwlPadBar.RING
     else if (vk == pad::PETS) g_wantMenu = 22;
     else if (vk == pad::PLAYERPREV || vk == pad::PLAYERNEXT) { g_useId = 10 + vk - pad::PLAYERPREV; g_uses++; } // SwlPadTarget.step, players only
-    else if (vk == pad::FOLLOW) { if (!addons::g_following && GetTickCount() - addons::g_followEnd > 700) { g_useId = 9; g_uses++; } } // SwlPadFollow.start. While it goes on, any press ends it, so this one must not begin it anew
+    else if (vk == pad::FOLLOW || vk == pad::CMDFOLLOW) followSlot(vk == pad::FOLLOW ? 9 : 45); else if (vk == pad::CMDSPRINT) sprintSlot();
     else if (vk >= pad::CMDMARK && vk <= pad::CMDCOST) { // 40 to 42 (12 and on are clicks, SwlPadDeskTarget): SwlPadAction.command shows the pause, SwlPadBar begins to measure at 42
-        static pad::Pause pause; if (!pause.may(vk - pad::CMDMARK, GetTickCount())) return; if (vk != pad::CMDCOST && !addons::typed("perf", vk == pad::CMDMARK ? "mark" : "")) { if (vk == pad::CMDMARK) addons::marked("perf", "mark"); addons::addLine(vk == pad::CMDMARK ? "Perf is off, so there is no table to mark. Main menu > Addons switches it on." : "Perf is off, so this does nothing. Main menu > Addons switches it on.", 0); return; } g_useId = 40 + vk - pad::CMDMARK; g_uses++; }
+        if (!g_pause.may(vk - pad::CMDMARK, GetTickCount())) return; if (vk != pad::CMDCOST && !addons::typed("perf", vk == pad::CMDMARK ? "mark" : "")) { if (vk == pad::CMDMARK) addons::marked("perf", "mark"); addons::addLine(vk == pad::CMDMARK ? "Perf is off, so there is no table to mark. Main menu > Addons switches it on." : "Perf is off, so this does nothing. Main menu > Addons switches it on.", 0); return; } g_useId = 40 + vk - pad::CMDMARK; g_uses++; }
     else if (vk >= pad::TAG && vk < pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::TAG) + 0x40000000u; } // above every bag item, see SwlPadPets.TAGS
     else if (vk >= pad::ITEM) { g_uses++; g_useId = (unsigned)(vk - pad::ITEM); }
 }
@@ -431,6 +441,7 @@ static DWORD WINAPI padThread(void*) {
         QueryPerformanceCounter(&now); float dt = (float)(now.QuadPart - last.QuadPart) / f.QuadPart; last = now;
         if (dt > 0.05f) dt = 0.05f;
         DWORD tick = GetTickCount();
+        if (LONG v = InterlockedExchange(&g_sprintWish, -1); v >= 0) { pad::Change c = {"Addons", "sprint", ""}; c.val[0] = (char)('0' + v); if (saveIni(&c, 1)) nextIni = tick; } // a slot has switched it
         if ((LONG)(tick - nextIni) >= 0) { // live reload
             nextIni = tick + 1000; if (LONG m = InterlockedExchange(&g_modeWish, -1); m >= 0) { pad::Change c = {"Settings", "Mode", ""}; snprintf(c.val, sizeof c.val, "%ld", m); saveIni(&c, 1); } WIN32_FILE_ATTRIBUTE_DATA a; bool found = InterlockedExchange(&addons::g_changed, 0); // addons for the settings menu to list
             if (GetFileAttributesExA(g_ini, GetFileExInfoStandard, &a) && CompareFileTime(&a.ftLastWriteTime, &iniTime)) {

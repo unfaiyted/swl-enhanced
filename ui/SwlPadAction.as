@@ -1,6 +1,6 @@
 // What stands in the slots of a hotbar and what they can do: pictures, words, counts, cooldowns, range. For any number of slots and any order of them; where they are, how they are lit and what is
 // pressed is a matter of their owner: SwlPadBar with its crosses, SwlPadDesk with its rows. That one gives us: slots, awake and restyle (something moves; something looks different),
-// wake(), and what only it knows: named(key) with [key, name, caption], tag(id) with {icon, name, caption} of a mount, pet or emote.
+// wake(), and what only it knows: named(key) with [key, name, caption], lit(key) whether that command is on, tag(id) with {icon, name, caption} of a mount, pet or emote.
 import com.GameInterface.Game.Shortcut;
 import com.GameInterface.Game.ShortcutData;
 import com.GameInterface.Game.Character;
@@ -61,10 +61,15 @@ class SwlPadAction {
             key:"", kind:"", pos:-1, id:0, path:"", t0:0, t1:0, ena:true, range:true};
     }
     // What a binding shows: {kind, pos, id}
-    static var PAUSE:Object = {CMDMARK:3, CMDPERF:10, CMDCOST:300}; // seconds until one of our commands can be used again (src/mapper.h, Pause); the last one measures so long
+    static var PAUSE:Object = {CMDMARK:3, CMDPERF:10, CMDCOST:300, CMDSPRINT:2, CMDFOLLOW:2, FOLLOW:2}; // seconds until one of our commands can be used again (src/mapper.h, Pause); the last one measures so long
     static var FIRST:Number = 40; function command(id:Number):Void { // it has run: the slot rests
-        var k:String = ["CMDMARK", "CMDPERF", "CMDCOST"][id - FIRST]; cool(k, PAUSE[k]);
-        for (var i:Number = 0; i < slots.length; i++) if (slots[i].key == k) flash(slots[i]);
+        var k:String = ["CMDMARK", "CMDPERF", "CMDCOST", "CMDSPRINT", "CMDSPRINT", "CMDFOLLOW", "CMDFOLLOW"][id - FIRST]; var too:String = k == "CMDFOLLOW" ? "FOLLOW" : k; cool(k, PAUSE[k]); if (too != k) cool(too, PAUSE[too]); // both ways to follow rest together
+        for (var i:Number = 0; i < slots.length; i++) if (slots[i].key == k || slots[i].key == too) flash(slots[i]);
+    }
+    static var SWITCHES:Object = {CMDSPRINT:true, CMDFOLLOW:true, FOLLOW:true}; // commands that are on or off. On: the slot has a lit edge, also in a fight and while it rests
+    function lamp(s:Object):Void {
+        var v:Boolean = s.kind == "key" && SWITCHES[s.key] == true && host.lit(s.key) == true; if (v == (s.lamp == true)) return; s.lamp = v; if (!v) { s.shine.removeMovieClip(); s.shine = undefined; return; }
+        s.shine = s.mc.createEmptyMovieClip("shine", 9); SwlPadArt.ring(s.shine, -1, -1, SIZE + 2, SIZE + 2, 7, 3, 0x7FE3FF, 100); SwlPadArt.ring(s.shine, 3, 3, SIZE - 6, SIZE - 6, 4, 2, 0x7FE3FF, 35);
     }
     function describe(key:String):Object {
         var ab:Object = {Q:0, MOUSE1:1, MOUSE2:3, E:5}; ab["1"] = 2; ab["2"] = 4;
@@ -151,7 +156,7 @@ class SwlPadAction {
     function faces():Void { // a few times a second
         builds.frame();
         for (var i:Number = 0; i < slots.length; i++) {
-            var s:Object = slots[i]; if (face(s).news) host.wake();
+            var s:Object = slots[i]; if (face(s).news) host.wake(); lamp(s);
             var c:Object = s.kind == "gadget" ? cds.gadget : s.kind == "potion" ? cds.potion : s.kind == "item" ? cds["i" + s.id] : s.kind == "key" && PAUSE[s.key] != undefined ? cds[s.key] : s.kind == "set" ? cds[s.id == SwlPadSetKey.SAVE ? "save" : "set"] : undefined; if (c != undefined && s.t1 != c.b) { s.t0 = c.a; s.t1 = c.b; host.awake = true; }
         }
     }

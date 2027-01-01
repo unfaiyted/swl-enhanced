@@ -27,6 +27,9 @@ class SwlPadSmallFollow {
         if (far(who) > REACH) { no("They are too far away to follow"); return; } if (me.IsDead() || Character.GetCharacter(who).IsDead()) { no("Not now"); return; }
         wish = who; step = 1; at = getTimer(); if (real(me.GetOffensiveTarget())) aim(new ID32(0, 0)); if (!chosen()) aim(who); // the game's command takes an enemy first, if there is one
     }
+    function slot(near:Boolean):Void { // from our hotbars. near: the nearest of the group if nobody fitting is chosen; otherwise only your target
+        if (!ready()) { no("Switch on the addon Follow first"); return; } var who:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); if (near) start(); else if (real(who)) start(who); else no("Choose somebody of your group first");
+    }
     static function aim(who:ID32):Void { TargetingInterface.SetTarget(who); }
     function chosen():Boolean { var me:Character = Character.GetClientCharacter(); var f:ID32 = me.GetDefensiveTarget(); return !real(me.GetOffensiveTarget()) && real(f) && f.Equal(wish); }
     function ask():Void { // the game's own command, in the language of the client

@@ -62,12 +62,12 @@ class SwlPadBar {
         SwlPadHotbar.add(this); screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; screens[SwlPadNotes.SCREEN] = new SwlPadNotes(root.createEmptyMovieClip("notes", 14), this); root.notes.steady = true; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); gains = new SwlPadGains(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); trail = new SwlPadFollow(root.createEmptyMovieClip("follow", 72), this); root.placing.steady = true; readConfig();
         idle = new SwlPadIdle(this); var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
-        later = new SwlPadLater(this, began); arrive = new SwlPadArrive(this);
+        SwlPadOwn.start(this); later = new SwlPadLater(this, began); arrive = new SwlPadArrive(this);
     }
     function mine():Void { gadgets = acts.gadgets; bag = acts.bag; quest = acts.quest; character = acts.character; me = acts.me; } // our windows ask here
     function alive():Void { acts.alive(); character = acts.character; }
     function stop():Void {
-        SwlPadMeter.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
+        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop(); SwlPadRota.stop();
         acts.hear(false); acts.belongings(false); acts.potions(false);
     }
@@ -203,10 +203,11 @@ class SwlPadBar {
     function flash(s:Object):Void { acts.flash(s); }
     static function set_(s:Object, field:String, v:String):Void { SwlPadAction.set_(s, field, v); }
     function named(key:String):Array { return SwlPadCfg.action(key); }
+    function lit(key:String):Boolean { return SwlPadOwn.lit(this, key); }
     function tag(id:Number):Object { return {icon:SwlPadPets.pictures(id), name:SwlPadPets.title(id), caption:SwlPadPets.caption(id)}; }
     function useItem(id:Number):Void {
         if (id >= SwlPadPets.TAGS) { if (acts.builds.use(id - SwlPadPets.TAGS)) return; screens[22].use(id - SwlPadPets.TAGS); for (var t:Number = 0; t < 16; t++) if (slots[t].kind == "tag" && slots[t].id == id - SwlPadPets.TAGS) flash(slots[t]); return; }
-        if (id == 1) { if (SwlPadTravel.recall(this)) request(6); return; } if (id == 9) { trail.start(); return; } if (id >= 40 && id <= 42) { if (id == 42) { var measuring:Boolean = SwlPadMeter.P != undefined; SwlPadMeter.start(this, SwlPadAction.PAUSE.CMDCOST); if (measuring) return; /* it says so */ } acts.command(id); return; } if (id <= 18) { target.use(id); return; }
+        if (id == 1) { if (SwlPadTravel.recall(this)) request(6); return; } if (id == 9 || (id >= 40 && id <= 46)) { SwlPadOwn.use(this, id); return; } if (id <= 18) { target.use(id); return; }
         scanBag(); var e:Object = acts.items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         SwlPadOpened.begin(e.item, true); e.inv.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
     }

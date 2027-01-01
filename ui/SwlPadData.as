@@ -1,9 +1,9 @@
-// Tells the DLL about the game while at least one addon is on (the stage and the rumble want none, and names should not be in the log because of it): "data <n> key=value" lines, only for what changed.
+// Tells the DLL about the game while at least one addon is on (the stage, the rumble and the sprint want none, and names should not be in the log because of it): "data <n> key=value" lines, only for what changed.
 import com.GameInterface.*; import com.GameInterface.Game.Character;
 class SwlPadData {
     static var last:Object = {}; static var again:Number = 0; static var seq:Number = 0; static var began:Number;
     static var place:Number; static var zone:String = ""; static var mission:String = ""; static var from:Number = -1; static var due:Number = 0; static var asked:Number = 0; // names of the zone and of the tracked quest, kept: asking for that one name costs the client half a millisecond
-    static function wanted():Boolean { for (var i:Number = 0; i < SwlPadCfg.ADDONS.length; i++) if (SwlPadCfg.ADDONS[i][1].substr(0, 7) == "Addons." && SwlPadCfg.ADDONS[i][1] != "Addons.stage" && SwlPadCfg.ADDONS[i][1] != "Addons.rumble" && SwlPadCfg.num(SwlPadCfg.ADDONS[i][1]) != 0) return true; return false; }
+    static function wanted():Boolean { for (var i:Number = 0; i < SwlPadCfg.ADDONS.length; i++) if (SwlPadCfg.ADDONS[i][1].substr(0, 7) == "Addons." && SwlPadCfg.ADDONS[i][1] != "Addons.stage" && SwlPadCfg.ADDONS[i][1] != "Addons.rumble" && SwlPadCfg.ADDONS[i][1] != "Addons.sprint" && SwlPadCfg.num(SwlPadCfg.ADDONS[i][1]) != 0) return true; return false; }
     static function few():Boolean { return SwlPadCfg.num("Addons.stage") != 0 && SwlPadCfg.num("Addon.stage.Commands") != 0; } // tools/dev has to know of a fight and the zone, and of nobody's name
     static function where(c:Character):Void {
         send("combat", c.IsInCombat() ? 1 : 0); var pf:Number = c.GetPlayfieldID(); send("zoneid", pf);
