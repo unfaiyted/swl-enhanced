@@ -47,5 +47,7 @@ class SwlPadDeskGame {
         var line:String = ""; for (i = 0; i < o.length; i++) { if (line.length + o[i].length > 380) { SwlPadDesk.send("gamekeys", line); line = ""; } line += (line == "" ? "" : ";") + o[i]; } SwlPadDesk.send("gamekeys", line);
     }
     static function keyed():Boolean { // is a window open that wants keys for itself?
-        var i:Number; for (i = 0; i < KEYED.length; i++) if (com.GameInterface.DistributedValue.GetDValue(KEYED[i]) == true) return true; for (var k:String in _root) for (i = 0; i < MORE.length; i++) if (k.toLowerCase().indexOf(MORE[i]) == 0 && typeof(_root[k]) == "movieclip" && _root[k]._visible) return true; return false; }
+        var i:Number; for (i = 0; i < KEYED.length; i++) if (com.GameInterface.DistributedValue.GetDValue(KEYED[i]) == true) return true; var C:Object = _global.GUIFramework.SFClipLoader; var now:Number = getTimer(); if (C.m_NextClipID != made || C.s_TopLevelClips.length != many || !(now - walked < 500)) { made = C.m_NextClipID; many = C.s_TopLevelClips.length; walked = now; clips = []; for (var k:String in _root) { var s:String = k.toLowerCase(); for (i = 0; i < MORE.length; i++) if (s.indexOf(MORE[i]) == 0 && typeof(_root[k]) == "movieclip") clips.push(_root[k]); } }
+        for (i = 0; i < clips.length; i++) if (clips[i]._visible) return true; return false; }
+    static var clips:Array; static var made:Number; static var many:Number; static var walked:Number; // what the walk through all windows of the game found, and when: again when the game has loaded or closed one, else twice a second. Whether one is to be seen is asked every time
 }
