@@ -1,6 +1,6 @@
 # Steam Deck
 
-**First trial on 2027-01-01:** the line for installing worked as it stands, and with the right layout in Steam the built-in controls work as an Xbox-style controller. The servers of the game were down that day, so **playing, speed and sleep are still to be tried.** What was not tried is marked below; it comes from reading our own scripts and from what is generally known about the Deck.
+**First trial on 2027-01-01:** the line for installing worked as it stands, and with the right layout in Steam the built-in controls work as an Xbox-style controller. Later that day it was played on the real servers with 0.1.0-pre.11, on battery: **53 fps on average in the City of the Sun God, 50 in fights,** with 126 stops in 107 seconds, nearly all of 25 to 50 ms, the longest 81 ms. That is one recording in one zone; **good graphics settings and sleep are still to be tried.** What was not tried is marked below; it comes from reading our own scripts and from what is generally known about the Deck.
 
 **In short:** install with the line below, leave Steam Input on, and choose a **Gamepad** layout for the game. Without that layout the controls do nothing in the mod.
 
@@ -12,7 +12,7 @@
 | Game on a memory card | The script asks Steam's own list of libraries, and then looks at everything mounted under `/run/media`. Tried with neither |
 | Steam as a Flatpak, on other systems | Its two usual folders are looked at. Not tried |
 | Updating | The button in the launcher and "Update automatically" need no terminal, so they should work in the gaming mode. Not tried. The line to paste, shown if an update fails, needs the desktop mode |
-| The built-in controls | **Work with a "Gamepad" layout**, see below. In the world still to be tried |
+| The built-in controls | **Work with a "Gamepad" layout**, see below. Played with in the world, too |
 | Buttons in our pictures | By themselves they fit the controller, so A, B, X and Y are expected on the Deck; not seen yet. To choose: Controller > Buttons > "Pictures of the buttons", or `ButtonPictures=2` (Xbox) in `swlpad.ini`. PlayStation shapes there mean that the mod does not see the Deck as an Xbox-style controller |
 | The question about old graphics drivers | The game asks it there at every start, and it needs a mouse. With the mod it does not come (`SkipDriverQuestion=0` in `swlpad.ini` brings it back). Not seen on a Deck yet |
 | White menus | Proton's own DirectX files cannot load thousands of the game's pictures, so menus stay white and the game stands still for seconds. Since 0.1.0-pre.12 the install line puts Microsoft's three files into the game's folder ([install.md](install.md#microsofts-directx-files-on-linux)). With these files there the menus are right, **seen on a Deck**; that our installer puts them there was not tried on one yet. `protontricks` is not needed, and what it does is lost when Proton changes its version |

@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released
+## 0.1.0-pre.12, 2027-01-01
 
 This version changes the loader, the one file that the launcher itself keeps open: it comes with "Update now" in the launcher, not by itself.
 

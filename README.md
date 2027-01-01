@@ -59,6 +59,8 @@ They work in every way to play. With mouse and keyboard, hold Alt and click the 
 | **Status** | a small display with the clock, frames per second, latency, zone and target |
 | **Notes** | a small list on the screen for your own notes: `/note` |
 | **Follow** | walks behind a friend of your group: `/padfollow`. Not yet confirmed in the game |
+| **Sprint** | starts to sprint by itself when you walk on outside of a fight |
+| **Reminder** | one quiet line when a long effect ends, an agent is back, a currency is nearly full or the day is nearly over. Off at first |
 | **Rumble** | the controller shakes when something happens to you |
 | **Watch** | writes memory and slow moments into a file, for finding problems |
 
