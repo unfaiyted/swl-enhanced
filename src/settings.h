@@ -149,7 +149,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
     if (!word(c->sec, sizeof c->sec, "", '.') || *s++ != '.' || !word(c->key, sizeof c->key, ieq(c->sec, "Addon") ? "." : ieq(c->sec, "Style1") || ieq(c->sec, "Style2") ? "_" : "", '=') || *s++ != '=' || !word(c->val, sizeof c->val, "+-.", 0)) return false;
     int kind = uiSection(c->sec); Bind b; if (bool k; kind == 1 && (ieq(c->sec, "Style1") || ieq(c->sec, "Style2"))) {
         if (int id = strncmp(c->key, "Move", 4) ? -1 : gameKey(c->key + 4); id >= 0) return parseBind(c->val, &b) && (b.vk == NONE || (b.vk > 3 && b.vk < 0x100)); // another key for something of the game: not the left or the right button
-        if (deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk == 3))); } // a key must be one that a keyboard or a mouse has; the wheel is none
+        if (deskSlot(c->key, &k) >= 0) return (k && ieq(c->val, "USUAL")) || (parseBind(c->val, &b) && !(k && b.vk != NONE && (b.vk >= 0x100 || b.vk == 3 || b.as))); } // a key must be one that a keyboard or a mouse has; the wheel is none
     return kind == 1 || (kind == 2 && button(c->key) >= 0 && parseBind(c->val, &b));
 }
 

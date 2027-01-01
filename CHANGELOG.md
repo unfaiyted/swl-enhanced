@@ -12,6 +12,7 @@
 - **Our hotbars with mouse and keyboard:** two quick presses both count, also of Tab; Tab goes on from the one you clicked, not from the one before; a click into the gap between two slots no longer goes to the world behind it; a key that you held while another window was in front does not use the game's own ability; and as soon as a text field has the keyboard, your keys are letters.
 - **New, off by default: point at somebody of your group to heal them.** While the pointer is on them in the game's list of the group, your heal goes to them; when it leaves, the friend you had chosen before is your target again. The game has this itself and only took the option out of its menu. `/pad`, Hotbars, "Your group". When you switch it off, the game's setting is as it was.
 - **Our part in the game presses keys only after you have pressed something.** Our windows ask it for that with a line in the game's log, and another addon for the game could have written such a line, too. Each of your presses now allows one.
+- **More for the slots of both hotbars and for the buttons, none of which needs a key of the game:** yourself and members 2 to 5 of your group as a target, the target of your friend ("Attack what your friend attacks"), group search, lockouts, screenshot, hide the interface, walk or run, draw the weapon.
 - **Following somebody ends when nobody can say any more whether you are in a fight,** for instance because the interface is being loaded again.
 
 ## 0.1.0-pre.11, 2027-01-01

@@ -184,3 +184,11 @@ What it is: [pets.md](pets.md#sprint-by-itself). Somewhere quiet, with a weak en
 5. Somewhere the game forbids sprinting (indoors): how many `sprint: refused` lines come in two minutes? More than 3 would be too many
 6. Walk, do not run (the game's key for walking). Does it start? It should not; if it does, the log line and your speed help
 7. The slots "Sprint by itself" and "Follow: on / off": is the lit edge easy to see in a fight, and does the slot rest after a press? With a friend: does a press on "Follow: on / off" while following end it and not begin anew?
+
+## New commands for slots and buttons
+
+Somewhere quiet, in a group of two or more. `/pad`, Hotbar (or Hotbars, with the mouse), "Targets and group".
+
+1. Member 1 to 5 and "Your friend's target": does each choose the right one? Is member 1 really you, and do 2 to 5 stand in the same order as in the list?
+2. Group search and lockouts open and close with the same slot. The weapon is drawn and put away. Walk, then run.
+3. A screenshot: does the file appear where the game puts its own? Hide the interface, then the same press again: is all of it back?
