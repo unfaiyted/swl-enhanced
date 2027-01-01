@@ -70,7 +70,7 @@ static void loadConfig(bool all = true) { // all = false: only tell the UI again
 #endif
     int own = (int)strlen(more); if (bars::g_heard) own += snprintf(more + own, sizeof more - own, "<V k=\"Keys.told\" v=\"1\"/>\n"); own += pad::gameKeysXml(bars::g_theirs, more + own, 8192); addons::describe(more + own, sizeof more - own); int len = pad::exportConfig(g_text, xml, sizeof xml, more); // for the Flash UI
     char path[MAX_PATH + 64]; uiFile(path, "bar.xml"); g_barAsked = store::file(store::BAR, path, xml, len); if (!all) return;
-    pad::parseConfig(g_text, &g_cfg, logf_); if (g_cfg.mode == pad::CONTROLLER) pad::nameKeys(&g_cfg); bars::set(g_cfg.desk); g_overlay = g_cfg.overlay;
+    static char parts[sizeof g_text]; memcpy(parts, g_text, sizeof parts); pad::parseConfig(parts, &g_cfg, logf_); /* it cuts its text into pieces, and ours is needed whole when an addon changes: without that bar.xml lost every setting then */ if (g_cfg.mode == pad::CONTROLLER) pad::nameKeys(&g_cfg); bars::set(g_cfg.desk); g_overlay = g_cfg.overlay;
     logf_("config loaded: %d layers", g_cfg.layers - 1);
 }
 static void addonPage(unsigned n, const char* name) { // the UI asks for what an addon says about its settings
