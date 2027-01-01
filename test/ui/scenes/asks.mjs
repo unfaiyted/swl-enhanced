@@ -4,7 +4,7 @@ export default async ({ st, conf, logs, run, check, js, fire, reload, addons }) 
   const look = async (what, ms = 10000) => { await cost('start'); const t = +await cost('tick'); await run(ms); const n = JSON.parse(await cost('stop')), steps = +await cost('tick') - t, o = {}; for (const [k, v] of Object.entries(n)) o[k.replace('asks.', '')] = v / steps; console.log(`     ${what}, ${steps} steps: ` + Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(', ')); return { ...o, of: k => o[k] || 0 }; };
   const idle = await look('playing, nothing happens');
   check('asks: hardly ever for all quests', idle.of('GetAllActiveQuests') < .01); check('asks: seldom for one', idle.of('GetQuest') < .05); check('asks: the name of the zone is known', idle.of('LDBGetText') < .01);
-  check('asks: one step, one look for the character', idle.of('GetClientCharacter') < 2.8);
+  check('asks: one step, one look for the character', idle.of('GetClientCharacter') < 2.95); // with tab targeting, the default, each sixth step also looks whether the kept target is still of use
   check('asks: names are looked at twice a second', idle.of('substr') < 14);
   check('asks: the state is only taken apart when it is new', idle.of('parseInt') < 1.5);
   // what the game announces shows as soon as before, what it does not after a few seconds
