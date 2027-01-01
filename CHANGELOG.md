@@ -17,6 +17,7 @@
 - **The timers, counters and progress bars of missions, and the score of PvP, can be moved and sized** with the controller (main menu, "Move the HUD") and with the mouse ("Move things on the screen"). You do not have to wait until the game shows one: an example stands in its place.
 - **Currencies and group search in the main menu** (Activities). Currencies shows all you have, with the most you can keep where the game tells it, and the keys for dungeons, scenarios and lairs. What is nearly full says so. Group search opens the game's own window.
 - **Reminder, a new addon, off by default.** One quiet line when a long effect of yours is about to end, an agent is back, a currency is nearly full, or the day is nearly over for challenges and login rewards. Each of the four has its switch. Never in a fight, each thing once, and it only tells.
+- **One page for when something is wrong,** in the settings with the controller and with mouse and keyboard: make a report, put all settings and buttons back to how they were at first, and the address of our help. You are asked before anything is put back. With the controller one more press undoes it.
 - **Following somebody ends when nobody can say any more whether you are in a fight,** for instance because the interface is being loaded again.
 
 ## 0.1.0-pre.11, 2027-01-01

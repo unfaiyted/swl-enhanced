@@ -14,6 +14,10 @@
 
 The installation itself fails: run it again with `-Report` on Windows, see [install.md](install.md#test-versions). What Windows may say about our files: [README.txt of the download](../release/README.txt).
 
+## In the game: "If something is wrong"
+
+A page of the settings with the controller ("Something wrong"), and the last lines of the settings with mouse and keyboard. It has the report, the address of this page, and "Back to the usual settings": every setting and button as it was at first. You are asked before. With the controller you can take it back while you stay on that line. Your hotbars, the addons and the places of things on the screen stay as they are. `/padhelp` names the address, too.
+
 ## Nothing helps, or it crashed
 
 Press "Report a problem" in our panel in the game's launcher, or type `/padreport` and what happened in the game's chat. It makes one zip on your computer: on the desktop on Windows, in the game's folder under `swlpad/reports` on Linux. Nothing is sent. Look inside, and if you like, open an [issue](https://github.com/unfaiyted/swl-enhanced/issues/new/choose) and drag it in; everybody can read it there. Chat, account, characters and memory of the game are left out ([how](report.md)).
