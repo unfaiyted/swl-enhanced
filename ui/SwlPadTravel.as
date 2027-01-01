@@ -36,7 +36,11 @@ class SwlPadTravel {
     }
     static function recall(host:SwlPadBar):Boolean { // the first Agartha entry that is ready. One that costs something, or may, is asked about in the window; true: that is needed
         var p:Array = places(); var me:SwlPadTravel = host.screens[6]; for (var i:Number = 0; i < p.length; i++) if (p[i].hub && me.state(p[i].id) == "") { if (me.ask(p[i].id).sum === 0) { SpellBase.CastTeleportFromTag(p[i].id); return false; } me.aim = p[i].id; return true; }
-        SwlPadBar.say("Agartha is on cooldown or not unlocked"); return false;
+        SwlPadPopup.message(me.notNow(p)); SwlPadSound.play("refuse"); return false;
+    }
+    function notNow(p:Array):String { // why none of them is ready: the one that is ready first counts
+        var s:String; var least:Number; for (var i:Number = 0; i < p.length; i++) if (p[i].hub && state(p[i].id) == "on cooldown") { var n:Number = Number(lockout(p[i].id).m_TotalTime); if (s == undefined || n < least) { s = left(p[i].id); least = n; } }
+        return s == undefined ? "You have not unlocked the way to Agartha yet." : s == "" ? "You were in Agartha not long ago. Try again later." : "You can return to Agartha in " + s + ".";
     }
     function lockout(id:Number):Object { return host.character.m_InvisibleBuffList[LoreBase.GetTagTeleportLockout(id)]; }
     function state(id:Number):String { return LoreBase.IsLocked(id) ? "not unlocked" : lockout(id) != undefined ? "on cooldown" : ""; }

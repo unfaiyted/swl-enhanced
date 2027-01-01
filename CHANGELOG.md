@@ -28,13 +28,22 @@
 - **Following somebody ends when nobody can say any more whether you are in a fight,** for instance because the interface is being loaded again.
 - **Your settings are safe.** A settings file that was empty, damaged by a power failure, saved as "Unicode" by Notepad or held by another program could change how you play in the middle of the game, or be cut down to one line with the next change. Now what you play with stays, the last good text goes back into the file by itself, and there is a copy from the start of each game: `swlpad.ini.bak`. A change that cannot be saved is tried for two seconds, and then the game tells you and why. All of this is done beside the game, which never waits for a file.
 - **The mod comes even if a virus scanner looks at it first.** If its file cannot be read when the game starts or after an update, it is tried again for five seconds, the addons too. If nothing helps, a small line over the game says so.
-- **Two presses in a very short time both count.** An item and a target change within the same picture of the game were one, and the first was lost.
 - **Tab, then an ability:** our interface hears of the Tab up to a fiftieth of a second sooner, so the ability more often finds the new target.
 - **Coming back to the game with a button held, or connecting the controller that way, presses nothing.** Let go and press again.
 - **A DualSense over Bluetooth that runs empty or is carried away** lets go of everything after half a second. Before, a stick pushed forward went on until the system noticed.
 - **Mouse buttons exchanged in Windows:** the mouse as in The Secret World now knows which one is which.
 - With that mouse, a short click with the right button keeps your target also when a picture of the game takes long just then, and it talks only to what was really under the pointer.
 - Two games from one folder answered each other's presses. Now the second one says that this does not work, and leaves the files to the first.
+- **Two quick presses on slots both count** when they are ones that the interface works for: items, mounts, emotes, builds, targets. The first one could be lost.
+- **A saved build on a slot no longer takes away a setup that you have not saved.** If what you have now is in none of your builds, the first press says so, and a second one within five seconds puts the build on. Otherwise one press is enough, as before.
+- **Questions of the game wait while you aim,** also with the quest list, the chat or another small display open beside the game. There an invitation could take the whole controller away in a fight.
+- **Finished quests are not handed in by themselves during a fight.** They go as soon as it is over.
+- **Options and a held Circle close everything in one press,** also the bank, the shop or the auction house under a question of the game. They came back by themselves.
+- **After R3, the game's own window:** Crafting and the auction house, opened again from the main menu, take the work over again. Crafting refused everything after the first thing.
+- **The shop has R3, too:** the game's own window, where clothes can be tried on.
+- **Umlauts, accents and the sharp s on the keyboard on the screen:** the key "Signs" has one page more.
+- **"Return to Agartha" says why it does not go:** the time that is left, or that the way is not unlocked yet. Nothing happened before.
+- Smaller things: the character window comes back after a question of the game; undoing "all slots back to default" gives back the first slot, too; when the game refuses the sale of a part of a stack, its reason stays to be read; a line emptied on a computer of the game stays empty; "Friends" opens the friends also if the cabal window had been waiting under a question; questions whose window never comes are forgotten.
 
 ## 0.1.0-pre.11, 2027-01-01
 
