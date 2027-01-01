@@ -2,6 +2,9 @@
 
 ## Not released
 
+- **Our map can show the minimap's map.** L3 on the map changes between the painted map and the dark one with streets and houses that the game's minimap shows, at once. With the mouse: click it in the line at the bottom, or the small folded map at the top of the window. The small and the large map each keep their own choice, also in the settings ("Picture of the small map", "Picture of the large map"). It needs no more room on the disk. Not tried in the game yet
+- **A colour for each kind of mission on our map.** The circles and signs of quest goals have the colours of the game's own map: story light blue, action red, sabotage yellow, investigation green, side quests blue-green, groups pink. A circle also carries the small picture of its kind, and the quest you track has a white line. The list beside the large map has the same colours, and a small list in the corner says what they mean. Settings, map: "A colour for each kind of mission"; off, all circles are red as before. Not tried in the game yet
+- Dungeons and other places that only the minimap has a picture of were empty on our map. Now that picture is shown there
 
 ## 0.1.0-pre.10, 2026-12-31
 

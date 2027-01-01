@@ -13,7 +13,7 @@ What the window needs is reachable without it: the pictures lie in the resource 
 `ui/addmaps.py` makes them at build time from the local install, into `build/ui/SwlPad/maps`. Nothing of the game is in the repository. It only reads, and skips the work if nothing changed.
 
 - `RDB/le.idx`: 28 bytes of header (the count at 24), then `count` pairs (type, number), then `count` records of 28 bytes: file, 3 bytes, offset, length, hash. The data is in `RDB/<file>.rdbdata`. File 255: not downloaded yet.
-- Type 1010012 lists the tiles of a map, 1010013 holds the tiles, one JPEG after another. The number is the playfield, plus `variant << 24`. Even variants are the painted map, odd ones the plain one; `variant >> 1` is the floor.
+- Type 1010012 lists the tiles of a map, 1010013 holds the tiles, one JPEG after another. The number is the playfield, plus `variant << 24`. Even variants are the painted map, odd ones the plain one that the minimap shows (see "Two sets of pictures"); `variant >> 1` is the floor.
 - The list is 32 bit words: `MTIL`, 2, ?, levels or `MTI1`, levels; then per level columns, rows, two sizes and (offset, size) for every tile, row by row.
 - Level 0 is the whole map in one 512 x 512 picture (the longer side fills it, the rest is black). All others have tiles of 264 pixels, of which 4 at every edge repeat the neighbours.
 - The finest level is 4 pixels per metre. So a map is `columns * 64` by `rows * 64` metres. x goes right, z goes up, 0 is the lower left corner. Checked against the places in `Data/Gui/Default/Waypoints/PF*.xml` for Kingsmouth, the Scorched Desert and London: they land on the names in the picture.
@@ -22,6 +22,25 @@ What the window needs is reachable without it: the pictures lie in the resource 
 - A place that was never downloaded has no picture. The window says so and still shows the markers. Build and install again after visiting it.
 
 The pictures are put in small .swf files as they are, because the client's Flash loads those by path. `maps.xml` says what there is.
+
+### Two sets of pictures
+
+The player chooses which set lies under our map: `Map.Style` for the small one, `Map.BigStyle` for the large one, 0 painted, 1 the minimap's. L3 on the map changes that of the map that is open; for the mouse it is in the line of help, and in the head of the small map while the controller is elsewhere. `SwlPadMapLook` does all of it.
+
+What the game's own maps show, read from the installed program file (DX11 client, base 0x400000):
+
+| | |
+| --- | --- |
+| PROVEN | Minimap and full map are the same class (`RegionMapRenderer`) and load from the same two types. `hud="true"` in `Views/HUDMapView.xml` becomes the byte at +0x438 (0xAD77E1). 0xAD86EC to 0xAD87EE makes the number of the picture: floor * 2, plus 1 if that byte is set **and** the option `UseAlternateMaps` is off. Without that byte nothing is added. |
+| PROVEN | That option is off unless the player switches it on (`CharPrefs.xml`; it is in the game's options). So the minimap shows the odd pictures: dark, with streets, houses and water, and no names. The full map shows the even, painted ones. |
+| PROVEN | If a picture is missing, both take the one of the other set (0xAD8803 to 0xAD8890). Many dungeons have only the odd ones. Ours did not do that and stayed empty there; it does now. |
+| PROVEN | Both sets are equally large: 63 pictures exist in both on the computer this was read on, and all levels have the same number of tiles. The places of `PF3030.xml` lie on the same streets, bridges and buildings in both. Comparing the edges of both pictures by computer gives the same place to within 2 of 512 pixels for 59 of the 63 and to within 4 for one. The other three are works of art with little to compare (4100, 5000 and 5060, one floor each): in two of them the drawn part fits by eye, 4100 is only stars. |
+| LIKELY | The minimap adds nothing but see-through: `view_alpha` 0.6 in its view, and the option `MinimapOpacity` (60 at first). No fog and no tint was seen in what was read. Our `Map.Opacity` does the same. |
+| PROVEN | `gfx/RegionMaps` holds one made-up map for testing (`default`), `gfx/WorldMap` only buttons and a box. There is no third set. |
+
+So nothing had to be added to the scripts: `addmaps.py`, `addgame.cs` and `src/gameparts.h` have always taken both sets, and all three leave out a picture whose size does not fit the other. Of about 84 MB the painted ones are 67 and the minimap's 17. Only the pictures of the set that is shown are loaded; changing it lets go of the others first. Unpacked, a piece takes 1 MB in either set.
+
+If the wanted set has no picture of a place, the other one is shown and a line on the map says so, as long as the map has the pad.
 
 ## Markers
 
@@ -42,7 +61,7 @@ The client keeps one list of markers for the place you are in, and its big map d
 | Kind (number) | When the client has it | Its picture | Told to ActionScript | On our map |
 | --- | --- | --- | --- | --- |
 | Your group (2), players in PvP (48 to 50) | they are in your group or raid; PvP | player | yes | yes, People |
-| Goals of your quests (34 to 44, 57) | the quest has a goal here | questlocation, in the quest's colour, with its area | yes | yes, Quests |
+| Goals of your quests (34 to 44, 57) | the quest has a goal here | questlocation, in the colour of its kind, with its area | yes | yes, Quests |
 | Where you died (14), PvP places (6, 45 to 47, 51 to 56), scenarios (58 to 60), signals (62) | as named | one each | yes | yes, Everything. 6 was missing in our list |
 | **People with a quest for you (4), one you never did (65)** | they are near enough for the client to know them, you can talk to them, and they have a quest you can take now | missiongiver, missiongiver_new | no | new, Quests |
 | **Things with a quest for you (64), one you never did (66)** | the same | missionitem, missionitem_new | no | new, Quests |
@@ -83,7 +102,29 @@ People with quests are known to the client only while they are near you. That is
 - The thread of the controller hands both over and never waits (`typing::later`). The list may take 2.5 seconds, a journey one: after that it is given up and does not happen later. Only one journey is under way at a time, and the same well not twice within a second. The search in the client is made once, when the DLL starts.
 - All places are found by their bytes. If one differs, the map has no wells, and `swlpad.log` says so.
 
-**Areas** (`Map.Areas`, `SwlPadMapSigns.area`): `m_Radius` of a waypoint is in metres. The client draws `gfx/WorldmapGUI/quest_region.tga` (FF9292, half see-through) for every marker with a radius above 0, whatever its state (0xADB54E calls 0xAF19C0), with the width 2 * radius * scale (0xAF207B). Ours are drawn, not that picture, with an edge that shows on the painted maps, on a layer of their own below the signs, so they stay when a sign turns into an arrow at the edge. Fainter for the state "inactive".
+**Areas** (`Map.Areas`, `SwlPadMapSigns.area`): `m_Radius` of a waypoint is in metres. The client draws `gfx/WorldmapGUI/quest_region.tga` (FF9292, half see-through) for every marker with a radius above 0, whatever its state (0xADB54E calls 0xAF19C0), with the width 2 * radius * scale (0xAF207B). So on the game's map all areas are the same pale red, and only the small sign in the middle has the colour of the mission's kind. Ours were red for that reason. They are drawn, not that picture, with an edge that shows on the painted maps, on a layer of their own below the signs, so they stay when a sign turns into an arrow at the edge. Fainter for the state "inactive".
+
+**Colours** (`Map.Colours`, `SwlPadMapSigns.HUES`). The client has one colour for each kind of mission on its map: 0xAEDD30 looks up a name for the kind of the marker, and the names are in `Data/Gui/Default/TextColors.xml`:
+
+| Kind | Name there | Colour |
+| --- | --- | --- |
+| Story | `mission_story` | 00E7FF light blue |
+| Action | `mission_action` | F91611 red |
+| Sabotage | `mission_sabotage` | FFF400 yellow |
+| Investigation | `mission_investigation` | 61DB0D green |
+| Side quest (item) | `mission_item` | 00B692 blue-green |
+| Group; dungeon, which has none of its own | `mission_group` | FF40FE pink |
+| Lair | `mission_lair` | 569DFF blue |
+| Raid | `mission_raid` | 9D87FF violet |
+| Scenario | `mission_scenario` | E4732D orange |
+| Massacre | `mission_massacre` | E4660F orange |
+| PvP | `mission_pvp` | FF9F00 orange |
+
+- Circles, signs, the list beside the large map (a little lighter there, as letters) and the list of colours in its upper right corner all use these. That list shows only the kinds that are on the map.
+- There is no kind for events or for missions of an area: 0xAEDC40 turns the type of a mission into the kind of its marker and makes an action mission of everything it does not know. So they are red, on the game's map and on ours.
+- Massacre, scenario and PvP are nearly the same orange in the game, and red and green are hard to tell apart for some. So a circle of 18 pixels or more carries the small picture of its kind on its edge, each kind at another place, and on the large map a goal without a circle has it at its sign.
+- The tracked quest has a white line inside its circle and a stronger ground. On the small map that is the marker the game shows on the screen, on the large one the quest is known.
+- Off: all circles are red, signs have the colour that the client sends with the marker (`m_Color`), and the list has the softer colours of our quest window.
 
 ## The large map
 
