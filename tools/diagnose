@@ -142,10 +142,16 @@ def switching(f):
     return out + f.log(CUT)
 @rule(202, 84, 'Which version has the driver of the graphics card, and was it changed shortly before this began?')
 def in_driver(f): return f.bad and DRIVER.match(f.bad.place) and ['%s crashed at %s' % (f.bad.name(), f.bad.place)]
+ROUND = own(r'faultrep\.dll\+[0-9a-f]+(?:\(\d+\))? (?!faultrep|swlpad|ntdll|kernel|user32|d3d|dxgi)([\w.-]+\.dll)\+[0-9a-f]+'); KIND, WAY, ROOM, MODS, FULL = says('^code '), says('^  from ', '^  all of it: '), says('^stack '), says('^modules$'), own(r'\bc00000fd$')
+@rule(210, 87, 'Is an overlay on for this game (Steam, Discord, a recorder)?')
+def full(f):
+    s = f.bad; l = s and next((x for x in s.crash if KIND.search(x) and FULL.search(x)), '') or s and s.box and s.box['code'] == 0xC00000FD and 'the box says c00000fd'; part = s.crash[:next((i for i, x in enumerate(s.crash) if MODS.match(x)), len(s.crash))] if l else []
+    m = next((m for m in (ROUND.search(x) for x in part if WAY.search(x)) if m), None)
+    return l and ['%s crashed: %s, no room left for another call%s' % (s.name(), l, ', at ' + s.place if s.place else '')] + [x for x in part if ROOM.search(x)][:1] + (['our loader was called for a picture by %s and not by the game: they called each other in a circle' % m[1]] if m else [])
 @rule(209, 85)
 def in_ours(f): return f.bad and OURS.match(f.bad.place) and ['%s crashed at %s; tools/report gives the name of the function' % (f.bad.name(), f.bad.place)]
 @rule(None, 63, 'What did you do in the last seconds before it?', 'The game crashed in a place that is neither ours nor the graphics driver.')
-def elsewhere(f): return f.bad and f.bad.place and not DRIVER.match(f.bad.place) and not OURS.match(f.bad.place) and ['%s %s, at %s; tools/report says what is known of that place' % (f.bad.name(), f.bad.how, f.bad.place)]
+def elsewhere(f): return f.bad and f.bad.place and not full(f) and not DRIVER.match(f.bad.place) and not OURS.match(f.bad.place) and ['%s %s, at %s; tools/report says what is known of that place' % (f.bad.name(), f.bad.how, f.bad.place)]
 ITSELF = says('^ended by itself', '^ended itself', '^ended while', where='report'); CRASHED, RUNS = says('^crashed', where='report'), says('^is running$', where='report'); CLOSING, STILL = says('while it was closing', where='report'), says('^stood still', where='report')
 @rule(203, 55, 'Did a window with a message appear before it was gone?')
 def itself(f): return f.bad and ITSELF.search(f.bad.how) and ['%s %s, after %.0f s' % (f.bad.name(), f.bad.how, f.bad.seconds)]

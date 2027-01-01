@@ -72,7 +72,7 @@ What looks at the computer (the check of ourselves, other programs hooked in, Wi
 | our part in the launcher | 102, 103, 104 | with a click, and after 5, 20 and 60 s |
 | core | 207 (an addon), 302, 403; 301, 303, 304, 401 | `src/selfcheck.h`, once a second in the controller's thread, only in the world: no controller for 60 s, one that is never used for 2 minutes, one while the game was never in front for 2 minutes, an interface that has said nothing for 60 s (it repeats its numbers every 20) |
 | Perf | 502, 503, 504, 505, 506, 207 | after a loading screen, with each count of the addresses, when the helper for the shaders fails |
-| the report | 105, 201, 202, 203, 208, 209, 402, 501 | only to be known afterwards, or from files that nobody should read in play |
+| the report | 105, 201, 202, 203, 208, 209, 210, 402, 501 | only to be known afterwards, or from files that nobody should read in play |
 
 - After 130 s in the world the core writes one line `our check, fine: ...; not: ...`.
 - 502 and 504 need a loading screen of 20 s with a third of it for that cause. 505 comes below 256 MB in one piece; below 512, 256 and 128 there is the step ROOM each time. 512 alone is common and no fault.
