@@ -44,6 +44,7 @@ if [ "$1" = test ]; then
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/looks_test test/looks_test.cpp; ends build/looks_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/scenes_test test/scenes_test.cpp; ends build/scenes_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/extras_test test/extras_test.cpp; ends build/extras_test
+  for t in fetch order; do clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/${t}_test test/${t}_test.cpp -lpthread; ends build/${t}_test; done
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -o build/launch_test test/launch_test.cpp; ends build/launch_test
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -Isrc -o build/due_test test/due_test.cpp; ends build/due_test; python3 -I test/clocks.py
   clang++ -std=c++17 -g -fsanitize=address,undefined -Wall -Wno-misleading-indentation -o build/guard_test test/guard_test.cpp; ends build/guard_test

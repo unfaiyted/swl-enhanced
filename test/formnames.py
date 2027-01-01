@@ -115,6 +115,9 @@ src/core.cpp: typing::g_why
 src/core.cpp: why
 src/keep.h: what
 src/launcher.cpp: c.what
+src/launcher.cpp: t[a - 1]
+src/launcher.cpp: odd
+src/launcherextras.h: what
 src/launcher.cpp: end.why
 src/launcher.cpp: launch::Brain::name(end.lost)
 src/launcher.cpp: launch::Brain::name(end.press)
