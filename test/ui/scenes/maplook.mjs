@@ -1,0 +1,26 @@
+// The looks of our map: the two sets of pictures with their button, and the colours for the kinds of missions
+export default async ({ st, conf, logs, run, check, press, fire, shot, mouse }) => {
+  const now = async () => { await fire('map:look', 200); const v = logs.filter(l => l.includes('MAPLOOK ')).pop().split('MAPLOOK ').pop().split('|'); return { fit: v[0], two: v[1] === 'true', note: v[2], legend: v[3] ? v[3].split(',') : [], hint: v[4], rows: Object.fromEntries(v[6].split(' ').filter(Boolean).map(x => x.split('='))), base: v[7] === 'true', button: v[8] === 'true', at: [+v[9], +v[10]], view: v[11], size: v[12],
+    m: Object.fromEntries(v[5].split(' ').filter(Boolean).map(x => { const [id, col, tone, mine, badge, corner, r] = x.split(','); return [id, { col, tone, mine: mine === 'true', badge: badge === 'true', corner: corner === 'true', r: +r }]; })) }; };
+  const SMALL = { x: 0, y: 40, width: 480, height: 420 }, set = async (k, v) => { conf.set(k, v); st.c++; await run(900); };
+  await run(400); await fire('map'); await fire('map:add:s:Quest_Sabotage:352:420:Cut the wires:777:30', 60); await fire('map:add:v:Quest_Investigation:300:350:A riddle:778:30', 60); await fire('map:add:o:Quest_Item:420:330:Lost things:779:0', 60); await fire('map:add:y:Quest_Story:270:420:The Kingsmouth Code:101:30', 60);
+  st.i = 5; st.u++; await run(1800); let s = await now(); console.log('     ', JSON.stringify(s));
+  // ---- colours ----
+  check('colours: each kind has that of the game\'s map', s.m.wd?.tone === 'f91611' && s.m.ws?.tone === 'fff400' && s.m.wv?.tone === '61db0d' && s.m.wy?.tone === 'e7ff' && s.m.wo?.col === 'b692'); check('colours: sign and circle are the same', Object.values(s.m).every(m => m.col === m.tone));
+  check('colours: a circle carries the picture of its kind', ['wd', 'ws', 'wv', 'wy'].every(i => s.m[i].r < 18 || s.m[i].badge) && ['wd', 'ws', 'wv', 'wy'].some(i => s.m[i].badge)); check('colours: no list of them on the small map', !s.legend.length); await shot('980-colours', SMALL);
+  await set('Map.Colours', '0'); s = await now(); check('colours: off, all circles are red again, without pictures', Object.values(s.m).every(m => m.tone === '-' && !m.badge && !m.corner)); await shot('981-red', SMALL); await set('Map.Colours', '1'); s = await now(); check('colours: and on again', s.m.ws.tone === 'fff400');
+  // ---- the picture of the small map ----
+  check('picture: painted at first, and the button is offered', s.fit === '3030_0' && s.two && s.hint.includes("L3: minimap's map")); const view = s.view;
+  await press('l3'); await run(900); s = await now(); check('picture: L3 shows the one of the minimap', s.fit === '3030_1' && s.base && conf.get('Map.Style') === '1' && s.hint.includes('L3: painted map')); check('picture: nothing has moved', s.view === view); check('picture: no word about a missing one', s.note === ''); await shot('982-minimap', SMALL);
+  await press('triangle'); await run(1500); s = await now(); check('picture: the large map has a choice of its own', s.fit === '3030_0' && conf.get('Map.BigStyle') !== '1'); console.log('     ', s.legend.join(', '), JSON.stringify(s.rows), s.hint); await shot('983-large');
+  check('large: the list of colours, with pictures', ['Action quest', 'Investigation', 'Sabotage quest', 'Side quest', 'Story quest'].every(n => s.legend.includes(n)) && s.legend.length === 5); check('large: a goal without a circle has the picture at its sign', s.m.wo.corner && !s.m.ws.corner); check('large: the list beside it has the same colours', new Set(['wd', 'ws', 'wv', 'wy'].map(i => s.rows[i])).size === 4);
+  check('large: the tracked quest stands out', s.m.wy.mine && !s.m.wd.mine);
+  await press('l3'); await run(1500); s = await now(); check('large: L3 changes only this one', s.fit === '3030_1' && conf.get('Map.BigStyle') === '1' && conf.get('Map.Style') === '1'); await shot('984-large-minimap'); await press('l3'); await run(600);
+  await press('circle'); await run(900); s = await now(); check('small again: with its own picture, without the list', s.fit === '3030_1' && !s.legend.length);
+  // ---- with the mouse, while the map has not the pad ----
+  await press('square'); await run(500); await mouse(300, 200); await run(300); await mouse(302, 202); await run(600); s = await now(); check('mouse: the button in the head comes with the pointer', s.button); await shot('985-head', SMALL); await mouse(...s.at, 'click'); await run(900); s = await now(); check('mouse: a click on it changes the picture', s.fit === '3030_0' && conf.get('Map.Style') === '0');
+  // ---- places that have only one ----
+  st.i = 5; st.u++; await fire('map:place:6540'); await run(1500); s = await now(); check(`one set only: it is shown, and the window says so: ${s.note}`, s.fit === '6540_1' && s.base && /no painted map/.test(s.note) && !s.two && !s.hint.includes('L3')); await shot('986-only-minimap', SMALL);
+  await press('l3'); await run(600); s = await now(); check('one set only: wanted now, so nothing to say', s.fit === '6540_1' && s.note === ''); await press('l3'); await run(300);
+  await fire('map:place:1100'); await run(1500); await press('r2'); await run(800); await press('l3'); await run(900); s = await now(); check('picture: the floor stays', s.fit === '1100_3' && s.base);
+};

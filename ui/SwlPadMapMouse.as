@@ -1,7 +1,7 @@
 // The mouse on the map window: moving and resizing it, dragging and zooming the map, clicks on markers, rows, tabs and the line of help. The same for a pointer of the game (Flash tells) and while you aim (SwlPadMouse asks spot()). See docs/map.md.
 class SwlPadMapMouse {
     static var EDGE:Number = 3; static var STILL:Number = 5; // a press that moves less than this many pixels is a click
-    static var KEYS:Object = {Cross:12, Square:14, Triangle:15, L1:8, R1:9, L2:16, R2:17, R3:7}; // the buttons in the line of help that do something at once
+    static var KEYS:Object = {Cross:12, Square:14, Triangle:15, L1:8, R1:9, L2:16, R2:17, L3:6, R3:7}; // the buttons in the line of help that do something at once
     var map:SwlPadMapWin; var host:SwlPadBar; var drag:String; var live:Boolean; var held:Boolean; var dx:Number; var dy:Number; var ax:Number; var ay:Number; var travelled:Number; var lastX:Number; var lastY:Number; var hover:Boolean; var away:Boolean; var named:Boolean; var wheel_:Object; // drag: what is held; live: held while you aim, so nobody tells when it is let go; held: seen held since; ax, ay: where on the map it was pressed; away: the mouse has moved the map off you; named: a name is shown
     function SwlPadMapMouse(m:SwlPadMapWin, b:SwlPadBar) {
         map = m; host = b; drag = ""; live = hover = away = named = false; travelled = 0; var self:SwlPadMapMouse = this; var all:Array = [m.head.grab, m.mc.grip, m.view.all, m.foot, m.side, m.keys[0], m.keys[1]];
@@ -28,6 +28,7 @@ class SwlPadMapMouse {
     function holds(n:String, px:Number, py:Number):Object { var self:SwlPadMapMouse = this; var f:Function = function(x:Number, y:Number) { if (self.drag == "" && self.map.open) self.grab(n, x, y); }; return {key:"", left:function() { f(px, py); }, drag:f}; } // the rest of a drag is done in always(), whoever began it
     function top(p:Object):Object { // the head: L1, the filter, R1, the cross; all else moves the window
         var m:SwlPadMapWin = map; var self:SwlPadMapMouse = this; if (m.head.shut._visible && p.x >= m.head.shut._x) return {key:"shut", box:m.head.shut, left:function() { self.map.close(); }};
+        if (m.head.look._visible && p.x >= m.head.look._x && p.x < m.head.look._x + 22) return {key:"look", box:m.head.look, name:m.face.plain() ? "Painted map" : "The minimap's map", left:function() { self.map.face.flip(); }};
         if (m.focused) for (var i:Number = 0; i < 2; i++) { var b:Object = m.keys[i].getBounds(m.mc); if (p.x >= b.xMin && p.x <= b.xMax) return key(i ? "R1" : "L1", m.keys[i]); } if (m.focused && p.x > m.filterName._x && p.x < m.keys[1]._x) return key("R1", m.keys[1]);
         var g:Object = {x:p.x, y:p.y}; m.mc.localToGlobal(g); return holds("move", g.x, g.y);
     }

@@ -9,9 +9,25 @@ class SwlPadMapSigns {
     static var kinds:Object;
     static function kindOf(type:Number):Array { if (kinds == undefined) { var T:Object = _global.Enums.WaypointType; kinds = {}; for (var i:Number = 0; i < KINDS.length; i++) if (T["e_RMWP" + KINDS[i][0]] != undefined) kinds["t" + T["e_RMWP" + KINDS[i][0]]] = KINDS[i]; } return kinds["t" + type]; }
     static function name(d:Array, label:String):String { return label == undefined || label == "" ? d[2] : label == d[2] ? label : label + " (" + d[2] + ")"; }
-    static function tint(w:Object):Number { return w.m_Color > 0 && w.m_Color < 0xFFFFFF ? w.m_Color : 0xFFB347; }
-    static function area(c:MovieClip, r:Number, strong:Boolean):Void { // where to look, as wide as the game says. Its red (gfx/WorldmapGUI/quest_region.tga is FF9292, half to be seen through), with an edge that shows on the painted maps too
-        c.clear(); if (r <= 0) return; SwlPadArt.circle(c, r, 0x101010, 0, 4, strong ? 45 : 25); SwlPadArt.circle(c, r, 0xFF5252, strong ? 34 : 18, 2, strong ? 100 : 65);
+    // The game's own colours for the kinds of missions on its map (TextColors.xml, "mission_..."; docs/map.md). It has none for a dungeon, which gets that of a group here. Turn: where on the edge of an area the picture of its kind sits, so that those of two kinds do not cover each other.
+    static var HUES:Object = {Quest_Story:0x00E7FF, Quest_Investigation:0x61DB0D, Quest_Sabotage:0xFFF400, Quest_Action:0xF91611, Quest_Raid:0x9D87FF, Quest_Group:0xFF40FE, Quest_Dungeon:0xFF40FE, Quest_PvP:0xFF9F00, Quest_Lair:0x569DFF, Quest_Item:0x00B692, Quest_Massacre:0xE4660F, Quest_Scenario:0xE4732D};
+    static var TURN:Object = {Quest_Action:0, Quest_Sabotage:45, Quest_Investigation:90, Quest_Item:135, Quest_Story:180, Quest_Massacre:225, Quest_Group:270, Quest_Dungeon:270, Quest_Lair:270, Quest_Raid:315, Quest_PvP:315, Quest_Scenario:315};
+    static function coloured():Boolean { return SwlPadCfg.num("Map.Colours") != 0; }
+    static function hue(d:Array):Number { return HUES[d[0]]; }
+    static function picture(d:Array):String { return hue(d) == undefined ? "" : d[0] == "Quest_Lair" ? "Icon_Mission_Dungeon" : "Icon_Mission_" + d[0].substr(6); }
+    static function ofType(type:Number):Number { // the colour of a quest without a marker here. What has no colour of its own is an action mission for the game's map
+        var t:Object = _global.Enums.MainQuestType; if (type == undefined) return undefined; if (type == t.e_StoryRepeat) return HUES.Quest_Story; if (type == t.e_InvestigationSide) return HUES.Quest_Investigation; for (var n:String in HUES) if (t["e_" + n.substr(6)] === type) return HUES[n]; return HUES.Quest_Action;
+    }
+    static function letters(c:Number):Number { var o:Number = 0; for (var s:Number = 16; s >= 0; s -= 8) o |= Math.round((c >> s & 255) * .7 + 76) << s; return o; } // the same colour, light enough for small letters on a dark ground
+    static function tint(w:Object, d:Array):Number { var h:Number = coloured() ? hue(d) : undefined; return h != undefined ? h : w.m_Color > 0 && w.m_Color < 0xFFFFFF ? w.m_Color : 0xFFB347; }
+    static function area(c:MovieClip, r:Number, m:Object):Void { // where to look, as wide as the game says. m.tone: the colour of its kind, or undefined for the one red of the game's map (gfx/WorldmapGUI/quest_region.tga is FF9292, half to be seen through). The dark edge makes it show on the painted maps too
+        var g:MovieClip = c.g == undefined ? c.createEmptyMovieClip("g", 1) : c.g; g.clear(); if (r <= 0) { c.b._visible = false; return; } var on_:Boolean = m.active; if (m.tone == undefined) { SwlPadArt.circle(g, r, 0x101010, 0, 4, on_ ? 45 : 25); SwlPadArt.circle(g, r, 0xFF5252, on_ ? 34 : 18, 2, on_ ? 100 : 65); c.b._visible = false; return; }
+        SwlPadArt.circle(g, r, 0x101010, 0, 4, on_ ? 75 : 45); SwlPadArt.circle(g, r, m.tone, m.mine ? 36 : on_ ? 22 : 12, 2, on_ ? 100 : 75); if (m.mine && r > 12) SwlPadArt.circle(g, r - 3, SwlPadArt.TEXT, 0, 1.5, 90); // the tracked quest has a white line inside
+        var p:String = picture(m.kind); if (c.b.what != p) { c.b.removeMovieClip(); var b:MovieClip = c.createEmptyMovieClip("b", 2); b.what = p; badge(b, p); } c.b._visible = r >= 18; var a:Number = TURN[m.kind[0]] * Math.PI / 180; c.b._x = Math.sin(a) * r; c.b._y = -Math.cos(a) * r; // for those who cannot tell the colours apart
+    }
+    static function badge(b:MovieClip, what:String):Void { var i:Number = SwlPadIcon.put(b, "i", what, 0, -7, 14); if (i > 0) { b.i._x = -i / 2; SwlPadArt.box(b, -10, -10, 20, 20, 10, SwlPadArt.GROUND, 80); } } // the small picture of a kind
+    static function corner(m:Object, on_:Boolean):Void { // the same at the sign of a goal without an area, on the large map
+        var p:String = on_ ? picture(m.kind) : ""; if (m.corner === p || (m.corner == undefined && p == "")) return; m.corner = p; m.mc.corner.removeMovieClip(); if (p == "") return; var b:MovieClip = m.mc.createEmptyMovieClip("corner", 5); b._x = 14; b._y = -13; b._xscale = b._yscale = 80; badge(b, p);
     }
     static function pennant(c:MovieClip):Void { for (var o:Number = 0; o < 2; o++) { c.lineStyle(o ? 2 : 5, o ? SwlPadArt.TEXT : SwlPadArt.GROUND, o ? 100 : 70); c.moveTo(0, 0); c.lineTo(0, -20); if (o) c.lineStyle(); c.beginFill(0xE5383B, 100); c.moveTo(1, -20); c.lineTo(13, -15); c.lineTo(1, -10); c.lineTo(1, -20); c.endFill(); } c.lineStyle(); }
     static function halo(m:Object, v:Number):Void { // a goal on the large map: 1 stands on a dark disc, so that it shows on any ground; 2 is of the tracked quest and has a ring
