@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released
+## 0.1.0-pre.13, 2027-01-01
 
 **New**
 
@@ -24,7 +24,7 @@
 
 **Missing files**
 
-- **A loading screen no longer waits two minutes for files that do not come.** When the game's download server does not send a small file, the game gives up on it after two seconds, but the next loading screen still waits for it until two minutes are over. Now it goes on without them (Perf, "No wait for files that do not come"); everything that is really loading is waited for as before. The log says how many files and how many seconds it was. In our own test world two journeys took 7 and 10 seconds with it, and 103 and 130 without. Not tried with Funcom's servers yet.
+- **A loading screen no longer waits two minutes for files that do not come.** When the game's download server does not send a small file, the game gives up on it after two seconds, but the next loading screen still waits for it until two minutes are over. Now it goes on without them (Perf, "No wait for files that do not come"); everything that is really loading is waited for as before. The log says how many files and how many seconds it was. In our own tests two journeys took 7 and 10 seconds with it, and 103 and 130 without. Not tried with Funcom's servers yet.
 - **On trial, and off: clothes, weapons and figures that are still missing can also come on the list of characters.** "Full client" leaves them out, and then the game stops for a moment when somebody wears one. The launcher fetches them, and with this switch the game goes on with that before you enter the world. If some are missing when you press play, a small window shows how far it is, how long it still takes, and that your press waits there; you choose: wait, or play now. By itself it lets you in only when all is there. If the connection is lost it says so, waits with you and goes on when it is back. When you quit, nothing more is fetched. In the world nothing is fetched. It is off because it has been tried on one computer only, and we do not know yet how long the game's own list of files is locked meanwhile. Whoever wants to try it: "Fetch before you enter the world (on trial)" in the settings, under "For testing" (with mouse and keyboard under "On trial"), or `FetchInGame=1`. What to look at takes five minutes: [docs/trials.md](docs/trials.md#missing-clothes-and-weapons-before-the-world).
 
 **Smoother fights**

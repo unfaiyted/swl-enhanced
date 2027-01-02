@@ -431,7 +431,7 @@ Built on 2027-01-01 (`src/ahead.h`), on trial and off (`FetchInGame=0`), as it h
 
 **The open risk** is the lock of the index. The client's thread for downloads holds it while it writes a finished file, and whoever looks something up then waits. Our thread measures how long it stood there itself, and `swlpad.log` says it at the end: "The index was locked for 3.1 ms at most when we looked".
 
-`test/findahead.sh` runs the client's own function for the index with an index of ours, and takes the orders itself: three at a time, each once, out at once in every case above. **To be tried in the test world with the real client**, each with `swlpad.log` and a look at the list of characters:
+`test/findahead.sh` runs the client's own function for the index with an index of ours, and takes the orders itself: three at a time, each once, out at once in every case above. **To be tried in our own tests with the real client**, each with `swlpad.log` and a look at the list of characters:
 
 1. Does a download work before the world at all? (On the Deck it does, 2027-01-01: 1,696 files in 12 minutes.) The line "files ahead: they are fetched", and a minute later numbers that go up. If none comes, "nothing comes any more" after half a minute, and the window says "Connection lost".
 2. Does the client take an order from a thread of ours? If not, it ends at the first one. The order's own time stands in the last line.
@@ -512,7 +512,7 @@ Two at once: 9 to 20 and 3 to 14 minutes. Unpacking and converting come on top, 
 
 ### A file that was given up (2027-01-01)
 
-Loading screens of 100 s and more. Found with the client alone in a closed room with a stand-in for the server: 28 small files were never answered, and the next journey took 100.2 s, the one after it 98.4 s. With a download server that answers every request with 404 it was 100.1 s. So the reason of the failure does not matter. Not seen with Funcom's server yet.
+Loading screens of 100 s and more. Found with the client alone in our own tests with a stand-in for the server: 28 small files were never answered, and the next journey took 100.2 s, the one after it 98.4 s. With a download server that answers every request with 404 it was 100.1 s. So the reason of the failure does not matter. Not seen with Funcom's server yet.
 
 **What these files are.** PROVEN. Kind 1010043 is one picture of soft shadow for one thing in a zone, one byte for each point and 12 bytes in front ("FAO" in the client's own names). Each zone has a list of its own (1010039, the id is the number of the zone; read in `0xD94EC0`: version 6, four counts, then for each picture 24 bytes with the width and height used, the whole width and height, and the id). `0xD94CE0` asks for a picture as soon as its thing is drawn for the first time, and is the only place that does. The index has 87,097 of this kind, but the lists that are on the disk name only 48,492. All 25,633 that one computer had gathered are among those, so the rest is LIKELY never asked for. 15 of 64 lists are missing themselves, in all those zones nobody had been to. "Full client" leaves out 42,348 that are named: 181 MB to download, 2.0 GB on the disk, as they pack 11 times smaller.
 
@@ -523,7 +523,7 @@ Loading screens of 100 s and more. Found with the client alone in a closed room 
 3. If the download fails, it is tried once more, and then `0x959D20` marks the task as failed and calls what was given with it, `0x94F890`. That looks whether the task failed, and if so **does nothing** (`0x94F8A5`). A file with a wrong checksum is marked as refused (0x40), and then its request ends as failed; this one is not.
 4. So 0x80 stays for the rest of the session. Each time the request is asked again the answer is "being downloaded", and nobody downloads it. It ends by nothing but the 120 s.
 
-**Built: `givenup`** (`addons/perf/t_givenup.h`), on. Tried in the real client in the closed room, never with Funcom's server:
+**Built: `givenup`** (`addons/perf/t_givenup.h`), on. Tried in the real client in our own tests, never with Funcom's server:
 
 | Journey (seconds) | without | with, first version | with, and a server that answers 404 |
 |---|---|---|---|
@@ -546,7 +546,7 @@ The way back to Agartha still hung, on a file that is here and needs a missing o
 
 ## Closing the game
 
-At its very end (`0x420960`, the last thing its program object does) the client asks the same question as at the end of a loading screen, "is anything still being loaded?" (`0x94C6E0`), and goes round and waits until the answer is no (`0x420A41`, `0x420A60`). The window is gone by then. PROVEN by reading; so closing the game with requests open that nobody will ever answer ([a file that was given up](#a-file-that-was-given-up-2027-01-01)) takes until the youngest is 120 s old, with our mod and without. Measured in the closed room without a download server (2027-01-01, one run, with our mod): the window went 0.3 s after "Exit now", the client asked 10 s later with 178 files given up, and waited 89.5 s. After that the process was still there 75 s later; why is not known yet.
+At its very end (`0x420960`, the last thing its program object does) the client asks the same question as at the end of a loading screen, "is anything still being loaded?" (`0x94C6E0`), and goes round and waits until the answer is no (`0x420A41`, `0x420A60`). The window is gone by then. PROVEN by reading; so closing the game with requests open that nobody will ever answer ([a file that was given up](#a-file-that-was-given-up-2027-01-01)) takes until the youngest is 120 s old, with our mod and without. Measured in our own tests without a download server (2027-01-01, one run, with our mod): the window went 0.3 s after "Exit now", the client asked 10 s later with 178 files given up, and waited 89.5 s. After that the process was still there 75 s later; why is not known yet.
 
 - Seen on the Deck on 2027-01-01, and our fault: 16 s of black. After leaving the world for good the login state is 1, as at the beginning, and `ahead.h` ordered three new files again and again while the client waited for them. Since then it orders only in login state 6 and while the game has its window.
 - `src/parting.h` leads both calls through us, changes nothing, and writes to `swlpad.log`: "quit: the client waits for 3 downloads before it ends: 1010043:70, 9 s old; ..." and "quit, window gone for 14.3 s, of these the client waited 4.2 s for 3 downloads". Before the game ends nothing of it runs but a look at the window, 20 times a second, on our own thread.
