@@ -1,11 +1,5 @@
 # Changelog
 
-## Not released
-
-**Repaired**
-
-- **Back from making a character to the list, the controller works there as before.** The line with the buttons and the signs on the game's buttons were missing, and the first Cross only moved the pointer onto "Play now".
-
 ## 0.1.0-pre.14, 2027-01-02
 
 **New**
@@ -23,6 +17,7 @@
 - **Making a character: Circle really leaves the field for the name.** The field still looked active and the line of help still said "Type with the keyboard".
 - **The game closes sooner when files were missing.** After "Exit now" it waited up to two minutes for files that the download server had already refused, with no window to be seen. Now it does not wait for those any more, and the game no longer stays in memory afterwards because of such files. Part of "givenup" in the Performance addon, which is on by default.
 - **Our commands write nothing into the chat any more.** After `/pad`, `/perf` and the others the game added two lines of its own, "Changed variable <SwlPadArgs> ..." and "Changed variable <SwlPadCommand> ...".
+- **Back from making a character to the list, the controller works there as before.** The line with the buttons and the signs on the game's buttons were missing, and the first Cross only moved the pointer onto "Play now".
 
 ## 0.1.0-pre.13, 2027-01-01
 
