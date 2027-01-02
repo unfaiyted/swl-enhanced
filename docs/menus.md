@@ -17,6 +17,18 @@
 
 The currencies of the game's own wallet (`GUI.Wallet.WalletWindow`) in its order, then the keys for dungeons, scenarios and lairs, and chests. Limits: `GetTokenCapTweakName(id)` gives the name of a tweak, `GetGameTweak` its value; for the keys as in the group finder (`SwlPadGroupData.keys`). The game's wallet has the line with the limit in its source, but not in use, so whether the client still fills it has to be seen in the game; without one the window only says how much you have. Weekly limits are left out for the same reason. It listens (`SignalTokenAmountChanged`) only while it is open. R3: `wallet_window`.
 
+## Your buttons (`ui/SwlPadDiagram.as`, screen 37)
+
+The picture of the controller with what each button does. `SwlPadDiagramFacts` reads it from `SwlPadCfg.values` by the rules of `src/mapper.h` (what stands in `[TabTarget]` comes before `[Buttons]`, `.hold`, the pages of the hotbar, Create alone as the touchpad); only the page for our own menus is a fixed list. `SwlPadDiagramArt` draws the three shapes from short paths of our own; each button has a bright copy, so marking one draws only the lines.
+
+- **Which shape:** `ButtonPictures`, else the kind of buttons shown, and the Deck if `System.deck` says so
+- **What is held** comes as `t` of `state.xml`; while this screen is open the DLL also tells Create (3) and the touchpad (4) there (`Menu::layer`)
+- **Lines:** `WAYS` has the points a line goes round by. The scene looks for lines that cross each other or another button, in every shape
+- **To the other windows and back:** `SwlPadDiagram.lead`. 1: Circle on the first page of the hotbar, settings or addons comes back here; 2: the list of actions was opened at once, and its end does. Closing everything forgets it. Opened in any other way those windows close as before
+- **Cost:** made when it opens, gone half a minute after it closes (`SwlPadIdle`), nothing by frame but a look at what is held
+
+**After the controller was chosen** (`ui/SwlPadWelcome.as`, screen 38): the question about rumble, then the picture. `PadWelcome` in `[Settings]` says what is still due: 1 and 2 both, 3 the picture only (somebody who has played before and now picked up a controller), 0 nothing. `SwlPadPopup` looks twice a second while none of its windows is up, and it waits for three quiet seconds: nothing open, no fight, no cast. "Try it" is the line `shake`, which the core plays with the addon off as well.
+
 ## Hotbar (`ui/SwlPadHotbar.as`, screen 34)
 
 On the first page of the main menu. Everything about the cross hotbar is here and nowhere else; Settings and Controller only have an entry that leads to it.
@@ -65,6 +77,8 @@ What was in the bags, among the mission items and worn is counted when a charact
 ## Scenes
 
 `entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting (of the window that is open; from Settings it goes over to Controller by itself, and back) or an action (in the open groups) by name, with real presses. Use them instead of counting.
+
+`diagram` and `diagram2` look at "Your buttons": changed buttons, lines that cross, every way in, out and back, all sizes of screen and text, the question about rumble, and that nothing stays.
 
 **Circle.** The main menu has no steps inside, so Circle closes it. In the settings it first leaves the question "Triangle again", then leaves the list of actions. In the Hotbar window it also puts down a slot that is being moved.
 

@@ -281,6 +281,13 @@ A portal that asks whether you want to go somewhere: on which answer does the ve
 
 Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?
 
+## Your buttons, and the question about rumble
+
+1. Main menu, System, "Your buttons". Is it the right controller? Does what stands at each button happen in play? Hold L2, then R2: is that side of your hotbar there, with its pictures, and does it go when you let go?
+2. Hold Create, then the touchpad: do their pages come, and does nothing of the game open when you let go?
+3. Cross on a button, choose something else, and back with Circle the second time. Then put it back.
+4. `/padsetup` in the chat, close the chat and wait a few seconds: "Should the controller rumble?" Does "Try it" shake it, by cable and by Bluetooth, and on the Deck? Then the picture of the controller comes, once.
+
 ## The launcher on real Windows
 
 Five things no test of ours can show, as Funcom's launcher is not ours to run there. Somebody with Windows needs about ten minutes. "The log" is `swlpad_launcher.log` in the folder of the game.

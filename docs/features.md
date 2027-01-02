@@ -32,6 +32,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 
 ## Built and tested outside the game, not yet confirmed in it
 
+- "Your buttons", the picture of the controller with what every button does, and the question about rumble after choosing the controller ([controls.md](controls.md#your-buttons))
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Enemies that fall when your blow lands, not before (addon Looks, off at first; [addons.md](addons.md#looks))
 - Sprint by itself (addon, off at first; [pets.md](pets.md#sprint-by-itself))

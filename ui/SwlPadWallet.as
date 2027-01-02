@@ -7,7 +7,7 @@ class SwlPadWallet {
     static var KEYS:Array = ["Dungeon", "Scenario", "Lair"]; static var BOXES:Array = ["Lockbox_Key", "Epic_Lockbox_Key"]; static var TIMES:Array = ["Apocalypse_Token", "GoldenWeek_Token"]; // the last ones belong to events: only if you have some
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var list:SwlPadList; var help:SwlPadHint; var says:SwlPadHint; var heard:Object; var due:Boolean;
     function SwlPadWallet(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = due = false; mc._visible = false; }
-    static function add(b:SwlPadBar):Void { b.screens[ME] = new SwlPadWallet(b.root.createEmptyMovieClip("wallet", 50), b); }
+    static function add(b:SwlPadBar):Void { SwlPadDiagram.add(b); SwlPadWelcome.add(b); b.screens[ME] = new SwlPadWallet(b.root.createEmptyMovieClip("wallet", 50), b); }
     var made:Boolean; function make():Void {
         made = true; SwlPadArt.panel(mc, W, H, "Currencies"); list = new SwlPadList(mc, "list", host, 20, 50, W - 48, ROWS, 30, 170, 15); SwlPadArt.rule(mc, 20, H - 76, W - 40, 1, 55);
         says = new SwlPadHint(mc, "says", 14, H - 66, W - 28, 14, "center", false, SwlPadArt.SOFT); help = new SwlPadHint(mc, "help", 14, H - 33, W - 28, 13, "center", false, SwlPadArt.SOFT);
@@ -36,6 +36,6 @@ class SwlPadWallet {
     function show(v:Boolean):Void { if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; hear(v); due = false; if (v) { SwlPadArt.place(mc, W, H); list.sel = list.top = 0; look(); } }
     function look():Void { list.set(rows(host.character)); redraw(); }
     function press(b:Number):Void { if (b == 7) { SwlPadDailyGame.theirs("wallet_window"); host.showScreen(0); SwlPadCfg.tap("NONE"); return; } if (list.move(b)) redraw(); }
-    function redraw():Void { var e:Object = list.current(); says.text = e == undefined ? "" : e.full ? "Full. The game gives you no more of it: spend some." : e.near ? "Nearly full: spend some soon." : e.cap > 0 ? "You can keep " + SwlPadQuestData.number(e.cap) + "." : "The game tells no limit for it."; help.text = host.help(["R3: the game's window"]); }
+    function fit():Void { if (open) SwlPadArt.fit(mc, W, H); } function redraw():Void { if (!made) return; var e:Object = list.current(); says.text = e == undefined ? "" : e.full ? "Full. The game gives you no more of it: spend some." : e.near ? "Nearly full: spend some soon." : e.cap > 0 ? "You can keep " + SwlPadQuestData.number(e.cap) + "." : "The game tells no limit for it."; help.text = host.help(["R3: the game's window"]); }
     function frame():Void { if (due) { due = false; look(); } }
 }
