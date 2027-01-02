@@ -1,5 +1,5 @@
 // Our own commands in the slots of the cross hotbar, and the addon "sprint" in the large UI: its clock, and switching it. SwlPadSmall and SwlPadDesk do the same with mouse and keyboard.
-// The DLL decides whether a press counts (Pause in src/mapper.h) and says what it was: 9 follow my target, 40 to 42 marks and measurements, 43 and 44 sprint by itself is on or off now, 45 follow somebody, 46 following has ended.
+// The DLL decides whether a press counts (Pause in src/mapper.h) and says what it was: 9 follow my target, 40 to 42 marks and measurements, 43 and 44 sprint by itself is on or off now, 45 follow somebody, 46 following has ended, 47 you have pressed the sprint key of the game.
 class SwlPadOwn {
     static var sprint:SwlPadSprint; static var host:SwlPadBar;
     // While the addon is on and there is no fight, the clock comes in every step and not four times a second: the time is set in tenths of a second. look() itself lets most of them pass
@@ -15,7 +15,7 @@ class SwlPadOwn {
         if (!on_()) { if (sprint != undefined) stop(); return; } if (sprint == undefined) sprint = new SwlPadSprint(); var after:Number = SwlPadCfg.num("Addon.sprint.After"); sprint.look(after > 0 ? after : 2, host.shown > 0 && host.opening > 0, host.trail.going);
     }
     static function use(b:SwlPadBar, id:Number):Void {
-        if (id == 42) { var measuring:Boolean = SwlPadMeter.P != undefined; SwlPadMeter.start(b, SwlPadAction.PAUSE.CMDCOST); if (measuring) return; /* it says so */ }
+        if (id == 47) { sprint.key(); return; } if (id == 42) { var measuring:Boolean = SwlPadMeter.P != undefined; SwlPadMeter.start(b, SwlPadAction.PAUSE.CMDCOST); if (measuring) return; /* it says so */ }
         if (id == 9) { b.trail.start(); id = 45; } else if (id == 45) b.trail.near(); else if (id == 43 || id == 44) { if (SwlPadCfg.values["Addons.sprint"] == undefined) { SwlPadTarget.message("The addon Sprint is not installed"); return; } SwlPadCfg.values["Addons.sprint"] = id == 43 ? "1" : "0"; SwlPadCfg.nums = {}; switched(); } // the DLL writes it down
         b.acts.command(id); b.wake();
     }
