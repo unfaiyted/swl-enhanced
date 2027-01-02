@@ -9,7 +9,7 @@ export default async ({ st, conf, logs, press, run, shot, check, saw, fire, js, 
   // the setting, in an open window
   st.m = 35; await run(600); check('pictures: names in the rows', await has('What L2 and R2 do: the hotbar')); st.pad = 2; await run(400); check('pictures: they change while the window is open', await has('What LT and RT do: the hotbar')); st.pad = 1; await run(400); const n0 = said().length;
   check('pictures: the setting is there', await setting('Settings.ButtonPictures') && await has('By the controller')); await shot('1003-setting');
-  await press('left'); await run(600); check('pictures: Xbox chosen', conf.get('Settings.ButtonPictures') === '2' && await has('LB', 'RB')); await shot('1004-setting-xbox');
+  await press('left', 'left'); await run(600); check('pictures: Xbox chosen', conf.get('Settings.ButtonPictures') === '2' && await has('LB', 'RB')); await shot('1004-setting-xbox');
   st.pad = 2; await run(400); st.pad = 1; await run(400); check('pictures: chosen, so the controller does not matter', said().length === n0 + 1 && await has('LT'));
   await press('left'); await run(600); check('pictures: PlayStation chosen', conf.get('Settings.ButtonPictures') === '1' && await has('L1', 'R1')); st.pad = 2; await run(400); check('pictures: also with an Xbox controller', said().length === n0 + 2 && await has('L2'));
   await press('left'); await run(600); check('pictures: by the controller again', conf.get('Settings.ButtonPictures') === '0' && said().pop() === 'buttons: Xbox' && await has('LT')); st.m = 0; await run(400);
