@@ -36,7 +36,7 @@ static bool others(Done& d) { // is there one that still loads? If not, d says w
 static void ended() { if (g_since && g_lasted && !g_hasLast) InterlockedExchange(&g_hasLast, 1); g_since = 0; } // the loading screen goes on
 __attribute__((force_align_arg_pointer)) static bool __cdecl onAsk() { // the main thread, every fifth turn at the end of a loading screen
     InterlockedIncrement(&g_work); bool r = ((Loading)g_ask.was)(); g_asked++; if (r && g_count) { Done d; const LONGLONG a = now(); r = others(d); const double t = ms(now() - a); if (t > g_most) g_most = t; if (r) g_held++; else if (d.n) { g_passed++; g_requests += d.n; g_saved += d.saved; if (!g_has) { g_done = d; InterlockedExchange(&g_has, 1); } }
-        const DWORD at = GetTickCount(); if (r) { if (!g_since || at - g_at > SLOW) g_since = at | 1; g_at = at; if (at - g_since >= SLOW && !g_hasLast) g_last = d, g_lasted = at - g_since; } else ended(); } else if (!r) ended(); InterlockedDecrement(&g_work); return r; }
+        const DWORD at = GetTickCount(); if (r) { if (!g_since || at - g_at > SLOW) g_since = at | 1; g_at = at; if ((int)(at - g_since) >= SLOW && !g_hasLast) g_last = d, g_lasted = at - g_since; } else ended(); } else if (!r) ended(); InterlockedDecrement(&g_work); return r; }
 static bool find() {
     using namespace patch; static bool looked, found; if (looked) return found; looked = true; HMODULE m = client(); if (!m) return false;
     U8* a = only(m, "E8 ?? ?? ?? ?? 84 C0 74 3C 80 3D ?? ?? ?? ?? 00 0F 84 E9 00 00 00 83 3D ?? ?? ?? ?? 00 74 1C 68"); U8* f = a ? target(a) : 0; // 0x427DF2, the state in which it waits to be let in
