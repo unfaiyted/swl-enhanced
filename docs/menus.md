@@ -25,7 +25,7 @@ The picture of the controller with what each button does. `SwlPadDiagramFacts` r
 - **What is held** comes as `t` of `state.xml`; while this screen is open the DLL also tells Create (3) and the touchpad (4) there (`Menu::layer`)
 - **Lines:** `WAYS` has the points a line goes round by. The scene looks for lines that cross each other or another button, in every shape
 - **To the other windows and back:** `SwlPadDiagram.lead`. 1: Circle on the first page of the hotbar, settings or addons comes back here; 2: the list of actions was opened at once, and its end does. Closing everything forgets it. Opened in any other way those windows close as before
-- **Cost:** made when it opens, gone half a minute after it closes (`SwlPadIdle`), nothing by frame but a look at what is held
+- **Cost:** made when it opens, piece by piece over a good dozen frames (`next()`: the frame and its title, the tabs, the drawing, the words, the rest), as all at once was a hitch of 48 ms. No new piece is begun after 3 ms. Presses count from the first frame on. Every page keeps what was made for it, L2 and R2 are made ahead while the window is open. Gone half a minute after it closes (`SwlPadIdle`). After that nothing by frame but a look at what is held. The scene `diagramcost` has the limit for one step
 
 **After the controller was chosen** (`ui/SwlPadWelcome.as`, screen 38): the question about rumble, then the picture. `PadWelcome` in `[Settings]` says what is still due: 1 and 2 both, 3 the picture only (somebody who has played before and now picked up a controller), 0 nothing. `SwlPadPopup` looks twice a second while none of its windows is up, and it waits for three quiet seconds: nothing open, no fight, no cast. "Try it" is the line `shake`, which the core plays with the addon off as well.
 
@@ -78,7 +78,7 @@ What was in the bags, among the mission items and worn is counted when a charact
 
 `entry("Crafting")`, `setting("Quests.Scale")` and `choose("ITEM")` in `test/ui/drive.mjs` go to an entry, a setting (of the window that is open; from Settings it goes over to Controller by itself, and back) or an action (in the open groups) by name, with real presses. Use them instead of counting.
 
-`diagram` and `diagram2` look at "Your buttons": changed buttons, lines that cross, every way in, out and back, all sizes of screen and text, the question about rumble, and that nothing stays.
+`diagram` and `diagram2` look at "Your buttons": changed buttons, lines that cross, every way in, out and back, all sizes of screen and text, the question about rumble, and that nothing stays. `diagramcost` counts what is made in the longest step.
 
 **Circle.** The main menu has no steps inside, so Circle closes it. In the settings it first leaves the question "Triangle again", then leaves the list of actions. In the Hotbar window it also puts down a slot that is being moved.
 
