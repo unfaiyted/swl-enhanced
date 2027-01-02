@@ -102,11 +102,11 @@ Plays well with the built-in controls in everything we have tested on our Deck, 
 
 | One Deck, 1280x800, "High" | Frames a second |
 |---|---|
-| Agartha, 2 minutes, at most 7 players near, no fight, this version | 59 on average, slowest 1%: 27 |
+| Agartha, 2 minutes, at most 7 players near, no fight, 0.1.0-pre.13 | 59 on average, slowest 1%: 27 |
 | Kingsmouth, several short runs | 57 to 60 |
 | Fights with up to six enemies, 0.1.0-pre.11, on battery | about 50 |
 
-One Deck and short times; nothing was measured in fights with this version.
+One Deck and short times; nothing was measured in fights since 0.1.0-pre.11.
 
 **About 20 fps everywhere after sleep?** Seen once: the graphics chip was stuck at 200 MHz. Restart the Deck. Not tried yet: raids, a game on a memory card, updating in the gaming mode.
 
@@ -142,6 +142,10 @@ Start the game and enter the world. After some seconds it asks how you want to p
 | **Cross**, **Circle** | use and confirm, back |
 
 The layout closely follows Final Fantasy XIV on the PlayStation 5: if you know that one, your hands know most of this one. The line at the bottom of each window names its buttons. Everything is in [docs/controls.md](docs/controls.md).
+
+**What every button does** is in the game too: after you choose the controller, "Your buttons" opens once. It reads your own settings and your hotbar, for a PlayStation controller, an Xbox controller or a Steam Deck. Hold L2 or R2 and it shows that half of your hotbar; press Cross on a button to change it. Later: main menu > System > Your buttons.
+
+![A large picture of the controller, with a line from each button to what it does](docs/pictures/your-buttons.webp)
 
 ## Ways to play
 
