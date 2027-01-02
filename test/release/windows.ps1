@@ -192,7 +192,8 @@ try {
     }
     Write-Host "     stopped at $($k - 1) places, $($steps.Count) in the function"
     Ok 'stopped before any step of changing a file: each one is the old or the new one' ($wrong -join ', ') ''
-    Ok 'and that were all files' ($whole_ -and $k -gt 8 -and $mixed -gt 0) $true
+    # PowerShell 5.1 stops at one place for each file that changes, the later ones at every step
+    Ok 'and that were all files' ($whole_ -and $k -gt $(if ($PSVersionTable.PSVersion.Major -lt 6) { 5 } else { 8 }) -and $mixed -gt 0) $true
     Set-Old
     Ok 'the next run makes it whole' (Run 'install.ps1' $at) 0
     $now = Get-Sums; Ok 'all is new' (@($ours | Where-Object { $now[$_] -ne $news[$_] }) -join ', ') ''
@@ -200,8 +201,8 @@ try {
     Set-Old
     $i = New-Object System.Diagnostics.ProcessStartInfo; $i.FileName = $shell; $i.Arguments = "-NoProfile -File `"$(Join-Path $Package 'install.ps1')`" -Quiet -Game `"$game`""; $i.UseShellExecute = $false; $i.RedirectStandardOutput = $true
     $p = [System.Diagnostics.Process]::Start($i); $null = $p.StandardOutput.ReadToEndAsync(); $paths = @($ours | ForEach-Object { Join-Path $game $_ }); $gone = @{}
-    while (-not $p.HasExited) { foreach ($f in $paths) { if (-not [IO.File]::Exists($f)) { $gone[$f] = 1 } } }
-    $now = Get-Sums; Ok 'while it works no file is missing for a moment' "$($p.ExitCode) $($gone.Count) $(@($ours | Where-Object { $now[$_] -ne $news[$_] }).Count)" '0 0 0'
+    while (-not $p.HasExited) { foreach ($f in $paths) { if (-not [IO.File]::Exists($f) -and -not [IO.File]::Exists("$f.new") -and -not [IO.File]::Exists($f)) { $gone[$f] = 1 } } } # Windows itself takes the old one away a moment before the new one has its name: then the new one lies there as .new
+    $now = Get-Sums; Ok 'while it works each file is there for every moment, the old one or the new one' "$($p.ExitCode) $($gone.Count) $(@($ours | Where-Object { $now[$_] -ne $news[$_] }).Count)" '0 0 0'
     # a virus scanner still holds something in the folder for temporary files when all is done; and the note that the panel stays out of the launcher goes with a new installation
     Set-Old; $note = Join-Path $game 'swlpad/logs/launcher-0.box'; [void][IO.Directory]::CreateDirectory((Split-Path -Parent $note)); [IO.File]::WriteAllText($note, 'x')
     $hold = '$null = Set-PSBreakpoint -Script ''' + $script_.Replace("'", "''") + ''' -Command Remove-Work -Action { $d = @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter swlpad-* | Sort-Object LastWriteTime)[-1].FullName; ' + $(if ($windows) { '$global:held = [IO.File]::Open((Join-Path $d held), ''Create'', ''Write'', ''None'')' } else { '& chmod a-w (Join-Path $d ui)' }) + ' }'
@@ -213,13 +214,14 @@ try {
     Ok 'and the panel in the launcher gets its chance again' ([IO.File]::Exists($note)) $false
     [IO.Directory]::Delete((Split-Path -Parent $note), $true)
     # stands in for the installer's own function: an alias is found first. How many were moved is counted
-    $mine = 'function global:Move-Test([string]$to) { $global:n++; if (STOP) { HOW }; if ([IO.File]::Exists($to)) { [IO.File]::Replace("$to.new", $to, [NullString]::Value) } else { [IO.File]::Move("$to.new", $to) } }; $global:n = 0; Set-Alias -Scope Global Switch-File Move-Test'
+    # no double quotes in it: PowerShell 5.1 loses them on the way to another program
+    $mine = 'function global:Move-Test([string]$to) { $global:n++; if (STOP) { HOW }; if ([IO.File]::Exists($to)) { [IO.File]::Replace(($to + ''.new''), $to, [NullString]::Value) } else { [IO.File]::Move(($to + ''.new''), $to) } }; $global:n = 0; Set-Alias -Scope Global Switch-File Move-Test'
     # it goes wrong in the middle: all is put back. And if that goes wrong as well, the player's files are not thrown away
     Set-Old
-    $code = Run-After ($mine.Replace('STOP', '$global:n -eq 3').Replace('HOW', 'throw "no"')) "-Game '$game'"
+    $code = Run-After ($mine.Replace('STOP', '$global:n -eq 3').Replace('HOW', 'throw ''no''')) "-Game '$game'"
     $now = Get-Sums; Ok 'an error at the third file: everything is as it was' "$code $(@($ours | Where-Object { $now[$_] -ne $olds1[$_] }) -join ', ')" '1 '
     Ok 'and it says so' ([bool]("$($script:out)" -match 'everything was put back as it was')) $true
-    $code = Run-After ($mine.Replace('STOP', '$global:n -ge 3').Replace('HOW', 'throw "no"')) "-Game '$game'"
+    $code = Run-After ($mine.Replace('STOP', '$global:n -ge 3').Replace('HOW', 'throw ''no''')) "-Game '$game'"
     $m = [regex]::Match(($script:out -join ''), 'could not be put back.+the folders they belong in: (.+?old files)')
     Ok 'nothing can be put back either: it says where the old files are' "$code $($m.Success)" '1 True'
     $kept = $(if ($m.Success) { $m.Groups[1].Value } else { $top })
