@@ -113,6 +113,7 @@ Decided by the user on 2026-12-30, after the rest of this plan. Where the two di
   - **All of them:** which of the two ways, lock, names of the keys, hide the game's bar, and the end of the trial
   - **Mouse, on trial** (see piece 7), only instead of the game's bar
   - Closed for a minute it is taken apart, as the windows of the small UI are
+- **Without a place of its own** each hotbar takes the lowest free room, clear of the others and of the game's displays, see [hud.md](hud.md#the-usual-places)
 - **Your dodge** stands right above the hotbars, see [hud.md](hud.md)
 - What a slot is, beside the pointer, never covers a hotbar: it moves up past them, or stands at the side of a column
 - What the game has a key for is a list of ours (`src/gamekeys.h` and `SwlPadDeskGame.LIST`, compared by the core tests). The keys themselves come from the game, also changed ones: [The game's own keys](#the-games-own-keys)
