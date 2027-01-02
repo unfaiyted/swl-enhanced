@@ -21,6 +21,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 - The game's menu line at the top can hide while you play and come with our main menu or the pointer; the compass has a switch of its own ([hud.md](hud.md#the-top-menu-and-the-compass))
 - The controller in the game's launcher
 - Rumble in the menus (addon, off at first; [rumble.md](rumble.md))
+- Following a member of your group (addon, off at first; [follow.md](follow.md))
 
 ## With mouse and keyboard, on trial
 
@@ -33,7 +34,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 
 - Character creation, crafting, agents, lore, dressing room, trading, group finder and scenarios, auction house and mail, keypads and computers
 - Enemies that fall when your blow lands, not before (addon Looks, off at first; [addons.md](addons.md#looks))
-- Following a member of your group (addon, off at first; [follow.md](follow.md)), and sprint by itself (addon, off at first; [pets.md](pets.md#sprint-by-itself))
+- Sprint by itself (addon, off at first; [pets.md](pets.md#sprint-by-itself))
 - Reminder: an effect that ends, agents who are back, a full currency, the end of the day (addon, off at first; [addons.md](addons.md#reminder))
 - Rumble in fights: hits, dodging, low health and finds, and if you want your own blows and the shakes of the picture
 - Buying bag and bank slots, abilities placed on the ground with Cross, the camera that turns freely around you (off at first), and one that turns more evenly with the right stick (off at first)

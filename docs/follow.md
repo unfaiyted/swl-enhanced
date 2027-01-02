@@ -48,11 +48,10 @@ Read from the client, `SecretWorldLegendsDX11.exe` (addresses for a base of 0x40
 
 **Where others stand** is known exactly and every frame, as long as the client has them loaded; it is the place they are drawn at. For following 25 m is the limit anyway.
 
-## Not yet seen in the real game
+## Tried in the real game
 
-All of this was read from the program and tried in stand-ins (`test/follow.sh`, `test/ui.sh follow`). Open:
+Following a friend works there (reported 2027-01-02). Not looked at one by one yet:
 
-- whether `/follow` does what the program says, and how the walking looks, at 3 m and with the stop and go of a group
 - whether the line gets through while the game's chat window is hidden
 - how fast a fight ends it: the UI tells about fights about seven times a second
 - whether the game shows its pointer for a moment while walking, which would end it with "a window opened"

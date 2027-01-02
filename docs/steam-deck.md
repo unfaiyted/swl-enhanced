@@ -15,7 +15,7 @@ The mod works on the Deck, with its built-in controls and on the real servers. T
    ```
 
    It needs no password and changes nothing of SteamOS. At the end it lists what was set. If it does not find the game: `... | SWL_DIR="/run/media/.../steamapps/common/Secret World Legends" bash -s -- pre`. If it says that something is missing, tell us; do not unlock the system for it.
-4. **Return to Gaming Mode.** On the game's page: the controller symbol > Templates > a layout whose name begins with "Gamepad". Steam Input stays on.
+4. **Return to Gaming Mode.** On the game's page: the controller symbol > Templates > **Gamepad with Joystick Trackpad**. The one with the trackpad as a mouse works well too. Steam Input stays on.
 5. Start the game. In the world, answer "How do you want to play?" with the controller.
 
 **Proton:** we have no advice of our own for the Deck. On our desktop computer we use Proton Experimental; which version the Deck had was not written down.
@@ -77,7 +77,7 @@ In those 107 seconds there were 126 stops, nearly all of 25 to 50 ms, the longes
 
 For a DualSense on a computer we say "turn Steam Input off", because the mod reads that controller itself. **For the Deck's own controls it is the other way round:** they reach a game as an Xbox-style controller through Steam Input, and the mod reads that.
 
-- Leave Steam Input **on**, and choose a **Gamepad** layout for the game: Controller settings > the current layout > Templates > one whose name begins with "Gamepad". Steam may otherwise choose keyboard and mouse for this game, as it does not name controller support itself. Then the mod sees no controller at all.
+- Leave Steam Input **on**, and choose a **Gamepad** layout for the game: Controller settings > the current layout > Templates > "Gamepad with Joystick Trackpad", or the one with the trackpad as a mouse; both are in use and work well. Steam may otherwise choose keyboard and mouse for this game, as it does not name controller support itself. Then the mod sees no controller at all.
 - The back buttons do nothing in the mod by themselves. In Steam's layout they can stand for another button.
 - **A DualSense connected to the Deck** is the other case: by USB, with Steam Input off for that controller, the mod reads it directly.
 - **Buttons in our pictures** should fit by themselves (A, B, X, Y); not seen yet. To choose: Controller > Buttons > "Pictures of the buttons", or `ButtonPictures=2` (Xbox) in `swlpad.ini`.

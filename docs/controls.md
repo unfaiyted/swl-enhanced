@@ -1,5 +1,7 @@
 # Controls
 
+The layout closely follows Final Fantasy XIV on the PlayStation 5.
+
 Default layout, DualSense names. On an Xbox-style pad Cross is A, Circle B, Square X, Triangle Y, L1 / R1 are LB / RB, L2 / R2 are LT / RT, Options is Menu and Create is View; the game shows those, see [The pictures of the buttons](#the-pictures-of-the-buttons). Everything can be changed in `swlpad.ini`; the hotbar and main buttons also in the menus Hotbar and Controller.
 
 ## Before the world

@@ -7,14 +7,15 @@ An unofficial mod for **Secret World Legends**. It makes the game run faster and
 - **Faster and smoother:** 46% more frames per second where we measured it, fewer hitches, more free memory. The graphics are not turned down. [Numbers](#faster-and-smoother)
 - **Addons:** each one a switch in the game, with a card that explains it. [Which there are](#addons)
 - **Your way to play:** you can have the speed and the addons and leave everything else as the game has it. [The ways](#ways-to-play)
-- **On the Steam Deck too:** larger letters and windows, and the controls of the Deck. [How](#steam-deck)
+- **On the Steam Deck too:** plays well in what we have tested, with larger letters and windows and the controls of the Deck. [How](#steam-deck)
 
 ![A fight in the game with our hotbars for mouse and keyboard at the bottom of the screen](docs/pictures/hotbars-fight-clip.webp)
 
 No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
 > **Before you start**
-> - Tried on a few computers: most of it on **Linux, Steam with Proton Experimental, a DualSense by cable or Bluetooth**, the game in English; also on one Steam Deck, and little so far on Windows, without a measurement.
+> - **Tested quite a bit:** the game's own controls and the controller, aiming with the reticle, on Linux, Windows and a Steam Deck. Most of it on Linux with Steam, Proton Experimental and a DualSense, the game in English.
+> - **Tested only a little so far:** [the mouse as in The Secret World](#ways-to-play). What else waits for a trial: [docs/features.md](docs/features.md).
 > - It loads a DLL of its own into an online game. We know of no problem with that, but nobody at Funcom has approved it either. Use it at your own risk.
 > - Not made or supported by Funcom.
 
@@ -45,7 +46,7 @@ They work in every way to play. With mouse and keyboard, hold Alt and click the 
 | **Looks** | for what looks wrong: enemies fall when your blow lands, not before; names and fight numbers never fill the screen. Both off at first. The first was tried in the game and looks better; for the second nobody can say yet, as what it repairs is rare |
 | **Status** | a small display with the clock, frames per second, latency, zone and target |
 | **Notes** | a small list on the screen for your own notes: `/note` |
-| **Follow** | walks behind a friend of your group: `/padfollow`. Not yet confirmed in the game |
+| **Follow** | walks behind a friend of your group: `/padfollow` |
 | **Sprint** | starts to sprint by itself when you walk on outside of a fight |
 | **Reminder** | one quiet line when a long effect ends, an agent is back, a currency is nearly full or the day is nearly over. Off at first |
 | **Rumble** | the controller shakes when something happens to you |
@@ -73,6 +74,8 @@ Install the game in Steam and start it once. Then close it and its launcher.
 curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
 ```
 
+> **These lines run a script from the internet.** With any project, read such a script before you run it, and do not run it if you do not trust it. Here they are: [install.ps1](install.ps1) for Windows, [get.sh](get.sh) for Linux and the Steam Deck. [How to download it, read it and then run it](docs/install.md#what-the-line-does-and-how-to-read-it-first), or unpack the zip of a release and [install by hand](docs/install.md#by-hand), where you can look at everything first. It comes without any warranty ([licence](LICENSE)).
+
 What this line does, how to read it first, test versions, installing by hand or building it yourself: [docs/install.md](docs/install.md). On Linux and the Steam Deck the line also adds three DirectX files of Microsoft, without which menus stay white; they come from Steam's own package on your disk or from Microsoft. The game's question about old graphics drivers is left out there.
 
 **Update:** the same line again, or "Update now" in our panel in the game's launcher. Your settings are kept.
@@ -86,14 +89,14 @@ What this line does, how to read it first, test versions, installing by hand or 
 
 ## Steam Deck
 
-Works with the built-in controls, tried on one Deck on 2027-01-01. The whole story: [docs/steam-deck.md](docs/steam-deck.md).
+Plays well with the built-in controls in everything we have tested on our Deck, a dungeon among it, and runs at about 50 to 60 frames a second. There is room for more: if you want it steadier or the battery to last longer, lower the graphics in the game's options. The whole story: [docs/steam-deck.md](docs/steam-deck.md).
 
 1. Install the game, start it once and close it. Then hold the power button > **Switch to Desktop** and open **Konsole** (keyboard: Steam button and X).
 2. Paste this line. It needs no password, and ends with a list of what was set:
    ```bash
    curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
    ```
-3. Back in the gaming mode: on the game's page the controller symbol > Templates > a **Gamepad** layout. Leave Steam Input **on**.
+3. Back in the gaming mode: on the game's page the controller symbol > Templates > **Gamepad with Joystick Trackpad**, which works well for us; the one with the trackpad as a mouse does too. Leave Steam Input **on**.
 
 **What we do for it:** Microsoft's three DirectX files (without them menus are white and the game stops for seconds), no question about an "old" driver, shaders made in advance, larger letters and windows, and with "Full client" ticked in the launcher the missing clothes and weapons before you play. If nobody has played on that Deck yet, the graphics are set as well: everything "High", no smoothing of edges, blur or tessellation. If you have played, yours stay, and our settings have a line for it.
 
@@ -105,7 +108,7 @@ Works with the built-in controls, tried on one Deck on 2027-01-01. The whole sto
 
 One Deck and short times; nothing was measured in fights with this version.
 
-**About 20 fps everywhere after sleep?** Seen once: the graphics chip was stuck at 200 MHz. Restart the Deck. Not tried yet: dungeons and raids, a game on a memory card, updating in the gaming mode.
+**About 20 fps everywhere after sleep?** Seen once: the graphics chip was stuck at 200 MHz. Restart the Deck. Not tried yet: raids, a game on a memory card, updating in the gaming mode.
 
 At the size of the Deck's screen:
 
@@ -128,7 +131,7 @@ Start the game and enter the world. After some seconds it asks how you want to p
 | `/padsetup` | asks again how you want to play |
 | `/perf` | how fast the game runs |
 
-| With a controller | In Steam, turn **Steam Input off** for the game first (Properties > Controller). On a Steam Deck leave it on and choose a "Gamepad" layout. Graphics and larger letters are set there by themselves if nobody has played on it yet ([what else](docs/steam-deck.md#what-a-new-installation-sets-by-itself)) |
+| With a controller | In Steam, turn **Steam Input off** for the game first (Properties > Controller). On a Steam Deck leave it on and choose the layout "Gamepad with Joystick Trackpad". Graphics and larger letters are set there by themselves if nobody has played on it yet ([what else](docs/steam-deck.md#what-a-new-installation-sets-by-itself)) |
 |---|---|
 | Hold **L2** or **R2** + a shape or the D-pad | the hotbar |
 | **R1** + a shape | its pages; two taps of R1 dodge |
@@ -138,7 +141,7 @@ Start the game and enter the world. After some seconds it asks how you want to p
 | **Create + D-pad right** | bags |
 | **Cross**, **Circle** | use and confirm, back |
 
-The line at the bottom of each window names its buttons. Everything is in [docs/controls.md](docs/controls.md).
+The layout closely follows Final Fantasy XIV on the PlayStation 5: if you know that one, your hands know most of this one. The line at the bottom of each window names its buttons. Everything is in [docs/controls.md](docs/controls.md).
 
 ## Ways to play
 
@@ -149,7 +152,7 @@ The game asks once, "How do you want to play?". Change it whenever you like: in 
 | **The game's own controls** | `/padmode game` | The game's own screen, keys and mouse. New are only the small button at the top and the addons you want. [More](docs/native.md) |
 | **Extra hotbars beside the game's bar** | `/padmode extra` | The same, with one to five more hotbars for mounts, pets, items and emotes. On trial |
 | **Our hotbars, with mouse and keyboard** | `/padmode hotbar` | In place of the game's bar: your own number, shape, place and keys, also keys of the mouse. Tab chooses the next enemy. On trial. [More](docs/styles.md) |
-| **The mouse as in The Secret World** | `/padmode mouse`, with our hotbars | The pointer is always there; left button turns the camera, right button turns you, both run. **A trial, and not finished:** clicking people and things in the world does not work yet, and Tab finds only enemies. [More](docs/classic.md) |
+| **The mouse as in The Secret World** | `/padmode mouse`, with our hotbars | The pointer is always there; left button turns the camera, right button turns you, both run. **On trial, tested only a little so far:** above all clicking people and things in the world, and Tab for people. [More](docs/classic.md) |
 | **A controller** | `/padmode controller` | A cross hotbar as in Final Fantasy XIV, and bags, map, quests, abilities and the other windows made for a controller, in the look of the game. [More](docs/controls.md) |
 
 The same place, four times:

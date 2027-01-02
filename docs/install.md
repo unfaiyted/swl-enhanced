@@ -19,6 +19,16 @@ irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1 -O
 notepad install.ps1
 ```
 
+On Linux and the Steam Deck, and then run the copy you have read:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh -o get.sh
+less get.sh
+bash get.sh pre
+```
+
+If you do not trust it, do not run it. You can also unpack the zip of a release and look at everything in it first: [by hand](#by-hand).
+
 The script finds the game (Steam, or Funcom's own installer; it asks only if it finds none or several), asks GitHub for the newest version, downloads its zip into a temporary folder, compares it with the published checksum, adds the fonts, icons and maps from your own copy of the game, copies the result into the game's folder, and clears up. If the game or its launcher runs, it waits until you have closed them.
 
 It needs no administrator, changes no setting of Windows, and sends nothing about you, the computer or the game. It does not switch off or go around Defender, SmartScreen, Smart App Control or the rule for scripts: if one of them stops it, it says so and ends. The files are not signed, so that can happen; [README.txt of the download](../release/README.txt) says what the messages mean. The checksum comes from the same place as the zip: it finds a damaged download, not a forged one.
