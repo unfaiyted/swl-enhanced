@@ -13,6 +13,7 @@
 - **News of a quest is spread over two or three steps** instead of one large one: what the game says about your quests is asked for in one, and the lines are written in the next.
 - **On trial, off: "Let hidden displays rest"** (`RestHidden` under `[HUD]`). While our displays of health and target are shown, the game's own ones go on counting down every effect behind them. With this they stop, and have everything back as soon as ours are switched off. Not measured in the game yet.
 - `ready` knows 5 more shaders, from first fights on a Steam Deck.
+- `reads` of Perf named the kind of a file where its number belongs, and the other way round. What it said of times and how many files was right.
 - The report of `/perf record` said too little for each part of our interface: the parts are added up once a minute but were divided by the whole time. Now it says for which time they stand.
 
 **Small screens and sizes**
