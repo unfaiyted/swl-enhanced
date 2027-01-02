@@ -50,7 +50,7 @@ class SwlPadDesk {
         var w:Number = wayOf(v); if (w == 0) { if (!chosen && tick < 90) again = tick + 15; /* just started: the file may still say what was before */ else leave(); return; } chosen = true; way = w; if (ready) apply(); page.redraw();
     }
     var sized:String; function sizes():Void { // of our window here: "Size of all menus" and "Text size in menus", as the small UI has them
-        var m:Number = SwlPadDeskRow.clamp(number("HUD.MenuSize"), 70, 170); var t:Number = SwlPadDeskRow.clamp(number("HUD.TextSize"), 90, 125); var s:String = m + " " + t; if (s == sized) return; sized = s; SwlPadArt.menus = m; if (SwlPadArt.grow(root, t / 100)) SwlPadArt.work(true); if (page.open) SwlPadArt.fit(page.mc, SwlPadDeskPage.W, SwlPadDeskPage.H);
+        var m:Number = SwlPadDeskRow.clamp(number("HUD.MenuSize"), 70, 170); var t:Number = SwlPadDeskRow.clamp(number("HUD.TextSize"), 90, 125); var s:String = m + " " + t; if (s == sized) return; sized = s; SwlPadArt.menus = m; if (SwlPadArt.grow(root, t / 100)) SwlPadArt.work(true); if (page.open) window_();
     }
     function number(k:String):Number { var n:Number = Number(values[k]); return values[k] == undefined || isNaN(n) ? 100 : n; }
     static function wayOf(v:Object):Number { var m:Number = Number(v["Settings.Mode"]); if (Number(v["Settings.HotbarTrial"]) != 1) return 0; if (m == 1) return 1; return m == 2 && Number(v["Style1.Extra"]) == 1 ? 2 : 0; } // as Config::hotbars in src/mapper.h, and hotbarWay in SwlPadSmall
@@ -90,7 +90,14 @@ class SwlPadDesk {
         for (var i:Number = 0; i < all.length; i++) { var a:Object = all[i]; if (px - w / 2 < a.r && px + w / 2 > a.l && low_ - h < a.b && low_ > a.t) { low_ = a.t - 4; i = -1; } } return low_;
     }
     function settle():Void { // where they stand: their own place, or one above the other and clear of the game's displays; beside the others where the screen ends above
-        var v:Object = Stage["visibleRect"]; seenX = v.width; seenY = v.height; if (page.open) SwlPadArt.fit(page.mc, SwlPadDeskPage.W, SwlPadDeskPage.H); /* the window too, on a screen of another size */ var from:Number = low(); var up:Number = from; var i:Number; var all:Array; for (i = 0; i < BARS; i++) if (rows[i] != undefined) { rows[i].scale(); if (num("PosX", i) >= 0) rows[i].put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); else all = theirs(); }
+        var v:Object = Stage["visibleRect"]; var other:Boolean = page.open && (seenX != v.width || seenY != v.height); seenX = v.width; seenY = v.height; stack(v); if (other) window_(); /* the window too, on a screen of another size */
+    }
+    function window_():Void { // above the hotbars that have no place of their own, a little smaller if need be, so that their slots can be clicked beside it. Also when another page of it is chosen; not while they change, as it would slip away under the mouse
+        var v:Object = Stage["visibleRect"]; var m:MovieClip = page.mc; SwlPadArt.fit(m, SwlPadDeskPage.W, SwlPadDeskPage.H); var end:Number = v.y + v.height; for (var i:Number = 0; i < BARS; i++) if (rows[i] != undefined && !(num("PosX", i) >= 0)) end = Math.min(end, rows[i].y - rows[i].tall() / 2 - 6);
+        var k:Number = m._yscale / 100; var h:Number = SwlPadDeskPage.H * k; var z:Number = Math.min(1, (end - v.y - 62 * SwlPadArt.plain()) / h); if (m._y + h <= end || z < .7) return; m._xscale = m._yscale = 100 * k * z; m._x = v.x + (v.width - SwlPadDeskPage.W * k * z) / 2; m._y = end - h * z; // 62: below the game's menu line and our small button
+    }
+    function stack(v:Object):Void {
+        var from:Number = low(); var up:Number = from; var i:Number; var all:Array; for (i = 0; i < BARS; i++) if (rows[i] != undefined) { rows[i].scale(); if (num("PosX", i) >= 0) rows[i].put(v.x + v.width * num("PosX", i) / 1000, v.y + v.height * num("PosY", i) / 1000); else all = theirs(); }
         if (all == undefined) return; for (i = 0; i < BARS; i++) if (rows[i] != undefined && num("PosX", i) >= 0) all.push(rows[i].room()); var mid:Number = v.x + v.width / 2;
         for (i = 0; i < BARS; i++) if (rows[i] != undefined && !(num("PosX", i) >= 0)) { var r:SwlPadDeskRow = rows[i]; var w:Number = r.width_() * r.k; var h:Number = r.tall(); var x_:Number = mid; var y_:Number = lift(all, mid, up, w, h);
             for (var n:Number = 1; y_ - h < v.y + 36 && Math.ceil(n / 2) * (w + 4) + w / 2 < v.width / 2; n++) { x_ = mid + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (w + 4); y_ = lift(all, x_, from, w, h); } if (y_ - h < v.y + 36) { x_ = mid; y_ = up; } /* 36: below the compass. No room at all: as far up as it goes */

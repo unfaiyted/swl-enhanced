@@ -7,7 +7,7 @@
 - **The window that waits on the list of characters shows all of its text.** "Preparing shaders" left out its last line with the letters of the game. It is now as high as what it has to say, also while clothes and weapons are fetched.
 - **The settings no longer cover the cast bar while you set its size.** On a screen like the Steam Deck's there is no room for both, so the window gets a little smaller, only as far as it must and only while that setting is chosen. Its title never goes behind the game's menu line at the top.
 - **"Size of everything" no longer pushes things onto each other.** From 75 to 150 % the game's displays of your two weapons now get the same size as the hotbar, so they keep clear of hotbar, dodge, health and target with every weapon. On small screens our usual places are lower, and chat and loot make room for a full group. What you have moved yourself stays exactly where it is.
-- **Our hotbars for mouse and keyboard keep clear of the game's displays.** One to five of them, as rows, blocks or columns, no longer cover weapons, energy, health, target or cast bars, and tall columns stand side by side. So some of them stand higher than before. A hotbar you have moved stays.
+- **Our hotbars for mouse and keyboard keep clear of the game's displays.** One to five of them, as rows, blocks or columns, no longer cover weapons, energy, health, target or cast bars, and tall columns stand side by side. So some of them stand higher than before, and their window stands above them, a little smaller if it must. A hotbar you have moved stays.
 - **Making a character: Circle really leaves the field for the name.** The field still looked active and the line of help still said "Type with the keyboard".
 
 ## 0.1.0-pre.13, 2027-01-01

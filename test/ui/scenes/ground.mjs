@@ -13,5 +13,5 @@ export default async t => {
   await fire('cast:77:Healing burst:0', 100); await fire('progress:0.5', 100); await see('cast', 10); await fire('cast:77:end', 200);
   await open(15); await see('chat-open', 10); await open(0); await open(5, 700); await press('down'); await see('quests-selected', 10); await open(0);
   conf.set('Quests.TestEvent', '1 progress'); st.c++; await run(800); conf.set('Quests.TestEvent', '2 done'); st.c++; await run(3500); await see('quest-news', 10);
-  await fire('map', 300); await open(18, 900); await see('map', 5); await open(0, 700); await see('map-behind', 5);
+  await fire('map', 300); conf.set('Chat.Height', '130'); st.c++; await open(18, 900); await see('map', 5); conf.delete('Chat.Height'); st.c++; /* else the map's edge cuts through one of its lines */ await open(0, 700); await see('map-behind', 5);
 };
