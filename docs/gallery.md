@@ -47,13 +47,14 @@ All pictures and clips, by subject. The [README](../README.md) shows the most im
 | <a href="pictures/menu.webp"><img loading="lazy" src="pictures/menu.webp" alt="The main menu"></a><br>The main menu | <a href="pictures/menu-system.webp"><img loading="lazy" src="pictures/menu-system.webp" alt="The main menu, page System, in an earlier version"></a><br>The main menu, page System, in an earlier version |
 | <a href="pictures/menus-clip.webp"><img loading="lazy" src="pictures/menus-clip.webp" alt="Main menu, bags and character"></a><br>Main menu, bags and character | <a href="pictures/bags.webp"><img loading="lazy" src="pictures/bags.webp" alt="Bags"></a><br>Bags |
 | <a href="pictures/character.webp"><img loading="lazy" src="pictures/character.webp" alt="Character"></a><br>Character | <a href="pictures/abilities.webp"><img loading="lazy" src="pictures/abilities.webp" alt="Abilities"></a><br>Abilities |
+| <a href="pictures/your-buttons.webp"><img loading="lazy" src="pictures/your-buttons.webp" alt="A large picture of the controller, with a line from each button to what it does"></a><br>"Your buttons": what each button does, by your own settings | <a href="pictures/your-buttons-r2.webp"><img loading="lazy" src="pictures/your-buttons-r2.webp" alt="The same with R2 held: the abilities on that half of the hotbar"></a><br>With R2 held: that half of your hotbar |
 
 ## On a small screen, at the Steam Deck's size
 
 | | |
 |:---:|:---:|
 | <a href="pictures/deck-hotbars.webp"><img loading="lazy" src="pictures/deck-hotbars.webp" alt="Playing, with the larger letters"></a><br>Playing, with the larger letters | <a href="pictures/deck-menu.webp"><img loading="lazy" src="pictures/deck-menu.webp" alt="The main menu"></a><br>The main menu |
-| <a href="pictures/deck-sizes.webp"><img loading="lazy" src="pictures/deck-sizes.webp" alt="Asked once, if it is not set already: larger letters and windows?"></a><br>Asked once, if it is not set already: larger letters and windows? |  |
+| <a href="pictures/deck-sizes.webp"><img loading="lazy" src="pictures/deck-sizes.webp" alt="Asked once, if it is not set already: larger letters and windows?"></a><br>Asked once, if it is not set already: larger letters and windows? | <a href="pictures/deck-buttons.webp"><img loading="lazy" src="pictures/deck-buttons.webp" alt="A large picture of the Steam Deck, with a line from each button to what it does"></a><br>"Your buttons" with the picture of a Steam Deck |
 
 ## With a controller: hotbar and places
 
