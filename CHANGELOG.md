@@ -5,7 +5,12 @@
 **New**
 
 - **The launcher fetches clothes, weapons and figures in advance.** Even the full client leaves some of them out, and the game stands still for a moment when somebody near you wears one you have not seen yet. With "Full client" ticked in the launcher's options they are fetched once as well, by the launcher's own download: about 0.9 GB to download and 2.4 GB on the disk. Start waits for it, or you press "Play now anyway". The setting "Fetch clothes, weapons and figures in the launcher" switches it off. Not tried in the real launcher yet.
+- **"Mark this moment" keeps what just happened, also without a recording.** Until now it wrote down only the time and the place. Now Perf always holds the last seconds in memory, and a mark writes the 20 seconds before it and the 10 after into a small folder (`swlpad\addons\perf\marks`): every long frame, how long before the mark it was, and what it came from. The chat says what was kept. So when the game stops for a moment, mark it afterwards: with `/perf mark`, or with "Mark this moment" on a slot. The last 20 stay. In the settings of Perf: "Keep the last seconds for a mark". While `/perf record` runs, a mark is written into the recording, and its report shows what was around it.
 - **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
+
+**Missing files**
+
+- **Clothes, weapons and figures that are still missing come before you play, also if you did not wait in the launcher.** "Full client" leaves them out, and then the game stops for a moment when somebody wears one. The launcher fetches them, and now the game goes on with that at the login screen and on the list of characters. If some are missing when you press play, a small window shows how far it is, and you choose: wait, or go on without. In the world nothing is fetched. If Funcom's server does not answer, or the disk is nearly full, you are let in at once. It goes with the switch "Fetch clothes, weapons and figures before you play". **Not tried with the real server yet.**
 
 **Smoother fights**
 
@@ -15,6 +20,7 @@
 - **News of a quest is spread over two or three steps** instead of one large one: what the game says about your quests is asked for in one, and the lines are written in the next.
 - **On trial, off: "Let hidden displays rest"** (`RestHidden` under `[HUD]`). While our displays of health and target are shown, the game's own ones go on counting down every effect behind them. With this they stop, and have everything back as soon as ours are switched off. Not measured in the game yet.
 - `ready` knows 5 more shaders, from first fights on a Steam Deck.
+- `reads` of Perf named the kind of a file where its number belongs, and the other way round. What it said of times and how many files was right.
 - The report of `/perf record` said too little for each part of our interface: the parts are added up once a minute but were divided by the whole time. Now it says for which time they stand.
 
 **Sprint by itself**

@@ -39,5 +39,12 @@ ck "tools/recording: two side by side, and it says how busy others were" 'tools/
 : > "$T/ClientLog.txt"; rm -f "$L" "$T/end.txt"; q=30; put RecordSeconds=6
 game FAKE_DO=perf; till "chat command /perf"; till "only you tilt"; say "front 2 0" "data 15 zoneid=7720"; till "the recording ended because the game was closed"; till "The report: swlpad"; first=$([ -s "$kill_/report.txt" ] && echo 1); word "record"; till "Perf: recording, for up to two hours"; till "ended because its time was up"; till "The report: swlpad" 2; done_
 ck "the next game brings it to its end and says so" '[ "$first" = 1 ]'; ck "it ends by itself when its time is up" '[ -s "$(R)/report.txt" ] && [ "$(R)" != "$kill_" ]'
+# a mark without a recording: the seconds before it are there
+: > "$T/ClientLog.txt"; rm -f "$L" "$T/end.txt"; q=50; game FAKE_DO=perf; till "chat command /perf"; till "only you tilt"; say "front 3 0" "data 25 zoneid=7720" "data 26 zone=Steps to Niflheim" "data 27 name=Somebody" "data 28 uistart=2000" "data 29 combat=0" "data 30 world=1"; till "the last seconds are kept for a mark"; sleep 6; word "mark here"; till "Perf: marked as here"; sleep 2; word "mark"; till "is noted beside here"; till "Perf: kept here"; M=$(command ls -d "$P"/marks/*_here | tail -1)
+word "record"; till "Perf: recording, for up to two hours"; word "mark inside"; till "marked as inside in the recording"; sleep 2; word "record stop"; till "The report: swlpad"; done_; grep "Perf: kept\|the last seconds are kept" $L | sed 's/^/     /'; grep "^Keeping" "$M/about.txt" | sed 's/^/     /'
+ck "a mark without a recording: a folder that reads like one" '[ -s "$M/report.txt" ] && grep -q ",mark,here" "$M/events.csv" && grep -q "a moment that was marked" "$M/report.txt" && tools/recording "$M" | grep -q "^Hitches: "'
+ck "the seconds before the mark are in it" 'awk "/^ *0:[0-9]*  here/ { split(\$1, a, \":\"); ok = a[2] >= 4 } END { exit !ok }" "$M/report.txt"'
+ck "a mark in a recording is in its report" 'grep -q "  inside" "$(R)/report.txt" && grep -q ",mark,inside" "$(R)/events.csv"'
+ck "no names of people in it" '! grep -rqi Somebody "$P/marks"'; ck "all was put back" '! grep -q "still busy\|not everything was put back" $L'
 [ $bad = 0 ] || grep "perf" $L | tail -30
 rm -rf "$T/swlpad" "$T/Data" "$T/ClientLog.txt" "$T/Scripts"; cp test/test.ini "$T/swlpad.ini"; [ $bad = 0 ] && echo "PASS record" || { tail -20 $L; exit 1; }

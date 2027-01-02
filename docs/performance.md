@@ -521,6 +521,20 @@ There are no names of people in them, no chat text, nothing of the account.
 
 **What it costs.** The recording says so itself, in the last line of its report. In the stand-in game, on a computer with 18 of 24 processors busy with other things: about 2.6 ms of each second on a thread of its own, at most 8 ms at a time. The game does not wait for that thread. The game's own threads only note the time of each frame and, for the scripts, two more looks at the clock for each frame and a counter for each step. For downloads they look at the clock when a wait begins and ends and when a figure is made. Files are written outside the frame, once a second, into buffers of a fixed size. The meter of our interface costs about 0.07 ms a step (measured in the game with `/pad cost 60`, 2026-12-31), 4 ms of each second, and is itself inside what the report calls ours. Room on the disk: about 1 MB an hour for the frames, 2 to 4 for the scripts, and at most 40 for the paths of the threads. What it costs in the game is not measured yet.
 
+### A marked moment
+
+`/perf mark`, or "Mark this moment" on a slot, without a recording (`addons/perf/moment.h`). Perf holds the last seconds in memory, a mark writes 20 s before it and 10 s after into `marks\<time>_<word>`, in the files of a recording: `report.txt` to read, and `tools/recording <folder>` reads it too. Each long frame stands there with the seconds before or after the mark and its cause. A second mark within the ten seconds is noted in the same folder. The last 20 folders stay; of the older ones only files we wrote are deleted. While `/perf record` runs, a mark is a line of the recording, and its report lists the long frames around it. `Marks=0` in `addon.ini`, or the switch "Keep the last seconds for a mark", leaves all of it out.
+
+| what is held | how much | where it comes from |
+|---|---|---|
+| each frame: when, how long, the wait for the graphics card | 256 KB, there before | the drawing thread, as with `/perf` |
+| 128 hitches with the client's own times, 64 waits for downloads, slow steps, when a fight began | 65 KB | Perf's own thread, four times a second |
+| turns of the scripts, figures made | 40 KB, there before | two calls and eleven more, as for a recording |
+
+**What it costs** (`test/moment.sh`, 2027-01-01, on the PC): 0.19 us a frame on the drawing thread, 0.41 us on the main thread, each without the few ns of the way through us; under 0.05 ms of each second on Perf's own thread, and 0.4 while the ten seconds after a mark are written down. No file, no lock. A mark is written in about 10 ms on Perf's own thread, never while a zone loads. Our interface measures its whole step and nine parts that do much at once (the recorder: some forty), makes no object and says nothing until there is a mark.
+
+**What the 20 seconds before do not know:** the smaller parts of our interface, its signals, who is near, files opened for the interface, and how busy other programs were. Those need the recorder. Before the world and while a zone loads nothing is noted. While something is compared (`/perf ab`, `try`) it rests, so that it changes no result.
+
 ## The hitches that are left (2026-12-31, evening)
 
 From three hours of play with `watch` on (13:41 to 16:47), by what the main thread was seen doing in its long frames. PROVEN: read in the samples and the machine code. LIKELY: reasoned. OPEN: not known.

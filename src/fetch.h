@@ -17,11 +17,11 @@ struct Hands { virtual ~Hands() {} virtual bool enter() = 0; virtual void leave(
 struct Now { uint32_t at = 0; bool idle = false /* the launcher is done, and nothing of its own begins */, known = true /* and is still the one we know */; };
 
 class Job {
-    struct Out { U i; uint32_t at; }; std::vector<Want> want; std::vector<Out> out; U next = 0; uint32_t since = 0, moved = 0, begun = 0, rated = 0; U errors = 0; U64 bytes = 0, ratedGot = 0; double rate = 0; int row = 0; bool begins = false, anyway = false;
+    struct Out { U i; uint32_t at; }; std::vector<Want> want; std::vector<Out> out; U next = 0; uint32_t since = 0, moved = 0, begun = 0, rated = 0; U errors = 0; U64 bytes = 0, ratedGot = 0; double rate = 0; int row = 0; bool begins = false, anyway = false; size_t once;
     void stop(Why w) { is = STOPPED; why = w; out.clear(); }
 public:
     State is = OFF; Why why = NO_REASON; U files = 0, have = 0; U64 all = 0, got = 0, disk = 0; std::vector<Want> failed; // in bytes over the network; failed: for the list that is kept (Fails)
-    void look(uint32_t now) { *this = Job(anyway); is = LOOKS; since = moved = now; } explicit Job(bool a = false) : anyway(a) {} // the launcher is done: another thread finds out what is missing
+    void look(uint32_t now) { *this = Job(anyway, once); is = LOOKS; since = moved = now; } explicit Job(bool a = false, size_t o = ONCE) : anyway(a), once(o) {} // the launcher is done: another thread finds out what is missing
     void sign(uint32_t now) { moved = now; }                                                  // it goes on with that
     void found(std::vector<Want> w, uint32_t now) { if (is != LOOKS) return; want = std::move(w); files = (U)want.size(); for (auto& x : want) { all += x.size; disk += x.disk(); } is = want.empty() ? ALL : GETS; begins = true; begun = moved = rated = now; }
     void give(Why w) { if (is == LOOKS || is == GETS) stop(w); }                              // no room, or not sure
@@ -36,7 +36,7 @@ public:
         for (size_t k = 0; k < out.size();) { const Want& w = want[out[k].i]; const Is s = h.look(w); const bool late = s == UNDERWAY && due::age(n.at, out[k].at) >= LOST; if (s == UNDERWAY && !late) { k++; continue; }
             if (s == THERE) { have++; got += w.size; row = 0; moved = n.at; } else { failed.push_back(w); if (s != UNDERWAY) row++; } out.erase(out.begin() + k); }
         if (row >= FAILS) return stop(FAILED);
-        for (int k = 0; k < STEP && out.size() < ONCE && next < want.size();) { const Want& w = want[next]; const Is s = h.look(w); if (s == THERE) { have++; got += w.size; next++; moved = n.at; continue; } if (s == GONE || s == REFUSED) { next++; continue; } if (s == MISSING && !h.order(w)) { failed.push_back(w); next++; if (++row >= FAILS) return stop(FAILED); k++; continue; } out.push_back({next++, n.at}); k++; }
+        for (int k = 0; k < STEP && out.size() < once && next < want.size();) { const Want& w = want[next]; const Is s = h.look(w); if (s == THERE) { have++; got += w.size; next++; moved = n.at; continue; } if (s == GONE || s == REFUSED) { next++; continue; } if (s == MISSING && !h.order(w)) { failed.push_back(w); next++; if (++row >= FAILS) return stop(FAILED); k++; continue; } out.push_back({next++, n.at}); k++; }
         if (out.empty() && next >= want.size()) { is = ALL; return; }
         if (due::age(n.at, rated) >= 2000) { const double s = due::age(n.at, rated) / 1000., r = (got - ratedGot) / s; rate = rate ? rate * .8 + r * .2 : r; rated = n.at; ratedGot = got; } }
     bool holds(uint32_t now, uint32_t beat) const { return (is == LOOKS || is == GETS) && !anyway && due::age(now, moved) < STILL && due::age(now, beat) < BEAT; } // may Start be held at this moment? beat: when our other thread was last seen

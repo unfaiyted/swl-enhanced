@@ -410,9 +410,38 @@ A recording on a Steam Deck, zone 5060, "Full client" installed: eight stops of 
 - Which figure a garment belongs to is found by a pointer into the figure among the first four words its callers were given. That `ClothingSlot` has one there is LIKELY. If not, the age says -1, and the rest is still right.
 - Not counted: the second way to wait, `0x94B3F6`, rounds of 50 ms for a file that another thread has ordered already. Nothing there tells a download from a slow disk.
 
+### Before the world
+
+Built on 2027-01-01 (`src/ahead.h`), **not run with the real client yet.** What the launcher has not fetched ([launcher.md](launcher.md#clothes-weapons-and-figures)) comes at the login screen and on the list of characters, in the login states 1 to 6. The list is the launcher's (`extras.h`, with its file `swlpad/extras.bin`, and the files that failed in `extras.txt`), and so are the rules (`fetch.h`). Only the numbers differ:
+
+| | |
+|---|---|
+| at a time | three, in the client's second list (0x100), behind everything it wants itself |
+| begins | 3 s after the first login screen, on a thread of ours with low priority |
+| nothing more is ordered | from the moment the login state leaves 1 to 6. What is under way ends by itself. Back on the list it goes on |
+| it ends | four files in a row that fail; 30 s without one; less than 1 GB free on the disk (at the start: what is missing and 3 GB); another index; the switch `FetchExtras` |
+| the window on the list of characters | only while files come: ten seconds without one end it, and the player is in |
+| it waits | while the client's own scheduler does (manager +0x238) |
+| no full client, or fewer than five files | nothing, and no window |
+
+**Three places of the client**, all found by their bytes, all compared with each other: the order `0x94E9D0`, the scheduler `0x960070`, and `0x95FB20`, which says where the index is. If one differs nothing is done. We look into the index under its own lock, for some comparisons; the order is given without a lock, as the scheduler does.
+
+**The open risk** is the lock of the index. The client's thread for downloads holds it while it writes a finished file, and whoever looks something up then waits. Our thread measures how long it stood there itself, and `swlpad.log` says it at the end: "The index was locked for 3.1 ms at most when we looked".
+
+`test/findahead.sh` runs the client's own function for the index with an index of ours, and takes the orders itself: three at a time, each once, out at once in every case above. **To be tried in the test world with the real client**, each with `swlpad.log` and a look at the list of characters:
+
+1. Does a download work before the login at all? The line "files ahead: they are fetched", and a minute later numbers that go up. If none comes, "nothing has moved for 30 seconds" after half a minute, and the player was never held.
+2. Does the client take an order from a thread of ours? If not, it ends at the first one. The order's own time stands in the last line.
+3. How long is the index locked? The last line, on an SSD, on the Deck's memory card and on a hard disk. Above 20 ms on the list of characters: two at a time, or only while the window is open.
+4. A new `rdbdata` (1 GB) is begun on the way: the longest lock of that run, and the free disk before and after.
+5. Enter the world in the middle of it, with "go on": is there an order after the login state 7, and does the loading take longer than without?
+6. Server gone in the middle (unplug, or a server of ours that is silent): the window goes after ten seconds.
+7. The game killed in the middle, then started again: it goes on where it was, and the launcher finds nothing wrong with the index.
+8. Afterwards a place with many people: `/perf record`, and "Downloads: the main thread never stood for one".
+
 ### Fetching all clothes, weapons and figures once, in advance (design, 2027-01-01)
 
-**Built for the launcher instead** ([launcher.md](launcher.md#clothes-weapons-and-figures)), where nobody plays meanwhile. What follows is the way inside the game, for whoever does not have the full client or plays before all is there; not built. The player starts it once; then the client gets everything in this group that it lacks, and the stops for it are over. PROVEN: read in the client's code or counted in two copies of `le.idx`. Nothing of it was run.
+**Built for the launcher** ([launcher.md](launcher.md#clothes-weapons-and-figures)) **and before the world** (above). What follows is the study for both; the part about fetching in the world was not built, as the player decided. The player starts it once; then the client gets everything in this group that it lacks, and the stops for it are over. PROVEN: read in the client's code or counted in two copies of `le.idx`. Nothing of it was run.
 
 **How much** (the Deck, without languages):
 
