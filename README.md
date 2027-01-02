@@ -99,11 +99,13 @@ Works with the built-in controls, tried on one Deck on 2027-01-01. The whole sto
 
 **What we do for it:** Microsoft's three DirectX files (without them menus are white and the game stops for seconds), no question about an "old" driver, shaders made in advance, larger letters and windows, and with "Full client" ticked in the launcher the missing clothes and weapons before you play. If nobody has played on that Deck yet, the graphics are set as well: everything "High", no smoothing of edges, blur or tessellation. If you have played, yours stay, and our settings have a line for it.
 
-| Measured on one Deck, 1280x800 | fps |
+| One Deck, 1280x800, "High" | Frames a second |
 |---|---|
-| Kingsmouth, "High", several runs | 57 to 60 |
-| Agartha, "High" | 54 |
+| Agartha, 2 minutes, at most 7 players near, no fight, this version | 59 on average, slowest 1%: 27 |
+| Kingsmouth, several short runs | 57 to 60 |
 | Fights with up to six enemies, 0.1.0-pre.11, on battery | about 50 |
+
+One Deck and short times; nothing was measured in fights with this version.
 
 **About 20 fps everywhere after sleep?** Seen once: the graphics chip was stuck at 200 MHz. Restart the Deck. Not tried yet: dungeons and raids, a game on a memory card, updating in the gaming mode.
 
