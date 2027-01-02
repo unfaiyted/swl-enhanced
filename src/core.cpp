@@ -183,7 +183,7 @@ static void mapped(int vk, bool down) { // Mapper output
     else if (vk == pad::PLAYERPREV || vk == pad::PLAYERNEXT) { use(10 + vk - pad::PLAYERPREV); } // SwlPadTarget.step, players only
     else if (vk == pad::FOLLOW || vk == pad::CMDFOLLOW) followSlot(vk == pad::FOLLOW ? 9 : 45); else if (vk == pad::CMDSPRINT) sprintSlot();
     else if (vk >= pad::CMDMARK && vk <= pad::CMDCOST) { // 40 to 42 (12 and on are clicks, SwlPadDeskTarget): SwlPadAction.command shows the pause, SwlPadBar begins to measure at 42
-        if (!g_pause.may(vk - pad::CMDMARK, GetTickCount())) return; if (vk != pad::CMDCOST && !addons::typed("perf", vk == pad::CMDMARK ? "mark" : "")) { if (vk == pad::CMDMARK) addons::marked("perf", "mark"); addons::addLine(vk == pad::CMDMARK ? "Perf is off, so there is no table to mark. Main menu > Addons switches it on." : "Perf is off, so this does nothing. Main menu > Addons switches it on.", 0); return; } use(40 + vk - pad::CMDMARK); }
+        if (!g_pause.may(vk - pad::CMDMARK, GetTickCount())) return; if (vk != pad::CMDCOST && !addons::typed("perf", vk == pad::CMDMARK ? "mark" : "")) { if (vk == pad::CMDMARK) addons::marked("perf", "mark"); addons::addLine(vk == pad::CMDMARK ? "Perf is off, so nothing is kept of this moment. Main menu > Addons switches it on." : "Perf is off, so this does nothing. Main menu > Addons switches it on.", 0); return; } use(40 + vk - pad::CMDMARK); }
     else if (vk >= pad::TAG && vk < pad::ITEM) { use((unsigned)(vk - pad::TAG) + 0x40000000u); } // above every bag item, see SwlPadPets.TAGS
     else if (vk >= pad::ITEM) { use((unsigned)(vk - pad::ITEM)); }
 }

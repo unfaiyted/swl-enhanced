@@ -4,6 +4,7 @@
 
 **New**
 
+- **"Mark this moment" keeps what just happened, also without a recording.** Until now it wrote down only the time and the place. Now Perf always holds the last seconds in memory, and a mark writes the 20 seconds before it and the 10 after into a small folder (`swlpad\addons\perf\marks`): every long frame, how long before the mark it was, and what it came from. The chat says what was kept. So when the game stops for a moment, mark it afterwards: with `/perf mark`, or with "Mark this moment" on a slot. The last 20 stay. In the settings of Perf: "Keep the last seconds for a mark". While `/perf record` runs, a mark is written into the recording, and its report shows what was around it.
 - **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
 
 **Smoother fights**

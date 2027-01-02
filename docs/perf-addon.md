@@ -39,7 +39,7 @@ Later: `/perf ab each` (one after the other, 2 min 24 s a switch), `/perf try lo
 | `/perf shaders clear`, `clear all`, `restore` | makes our shaders anew at the next start of the game, or takes that back. See [below](#making-the-shaders-anew) |
 | `/perf shaders` | which shaders the game had to make itself while you played with `shipped` or `ready` on, and how many are written down for us. Also without `Record`. See [below](#shaders-nobody-knew-of-missedtxt) |
 | `/perf record`, `/perf record stop` | writes down everything about how the game runs, for up to two hours, through loading screens and a reload of the interface. For a whole dungeon: one word before, one after. See [performance.md](performance.md#a-whole-run-perf-record) |
-| `/perf mark <word>` | puts a word into the next line of the table, for example before a fight |
+| `/perf mark <word>` | keeps the 20 seconds before it and the 10 after in a folder of `marks` ([performance.md](performance.md#a-marked-moment)). While a recording runs it is noted in that instead. With `Record` on, the word also goes into the next line of the table, for example before a fight |
 | `/perf ab <switch>` | compares with and without that switch, everything else as it is |
 | `/perf ab all` | everything that makes the game faster and looks the same, together, against nothing |
 | `/perf ab each` | one after the other. `/perf ab each cores query` only those |

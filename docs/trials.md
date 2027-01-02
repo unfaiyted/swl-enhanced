@@ -9,7 +9,7 @@ One word before, one after, nothing in between. The same with the controller, wi
 1. The addon Perf has to be on. `Record` and `Watch` may stay off; the recording brings what it needs. If you can, close what works in the background first (builds, videos): the report says how busy other programs were, but it cannot take that out again.
 2. Before you go in, type `/perf record`. The chat says "Perf: recording ...", and a small red dot stands at the top left.
 3. Play. Loading screens, cutscenes, death, `/reloadui`: it goes on. Even if the game crashes, all but the last second is there. Typing it twice does no harm. `/perf ab`, `try` and `shaders` have to wait until it is over.
-4. If something catches your eye and you have a hand free: `/perf mark <word>`. It is not needed.
+4. If the game stops for a moment: `/perf mark <word>` or "Mark this moment" on a slot, within 20 seconds. Outside a recording it keeps those seconds by itself.
 5. At the end type `/perf record stop`. Five lines come in the chat, and the last one says where the report lies. If you forget it, it ends after two hours, or a few seconds after you have left for the character list.
 6. For us: the folder `swlpad/addons/perf/recordings/<date and time>`. `tools/recording <that folder> --exe <the game's exe>` makes the long report of it, `tools/recording <one> <other>` compares two.
 
