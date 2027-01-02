@@ -107,6 +107,12 @@ One Deck and short times; nothing was measured in fights with this version.
 
 **About 20 fps everywhere after sleep?** Seen once: the graphics chip was stuck at 200 MHz. Restart the Deck. Not tried yet: dungeons and raids, a game on a memory card, updating in the gaming mode.
 
+At the size of the Deck's screen:
+
+|  |  |  |
+|:---:|:---:|:---:|
+| ![The game at 1280x800, with our hotbar for the controller](docs/pictures/deck-hotbars.webp)<br>Playing, with larger letters | ![Our main menu, filling most of the small screen](docs/pictures/deck-menu.webp)<br>Main menu | ![A question: larger letters and windows for this small screen?](docs/pictures/deck-sizes.webp)<br>Asked once, if it is not set already |
+
 ## First steps
 
 Start the game and enter the world. After some seconds it asks how you want to play, and whether the game shall run better. Our panel is already in the launcher: version, updates and settings. With a controller you also choose your character and press "Play".
@@ -163,6 +169,7 @@ With a controller bags, map, quests, abilities and the rest are windows of ours,
 |:---:|:---:|
 | ![Our main menu with its groups, a line at the bottom names the buttons](docs/pictures/menu.webp)<br>The main menu | ![The settings in a smaller window for the mouse](docs/pictures/settings-mouse.webp)<br>The settings |
 | ![Frames around the parts of the screen, one of them chosen](docs/pictures/hud-layout.webp)<br>Moving the parts of the screen | ![The health display is dragged to another place with the mouse, made larger with the wheel, and stands there in play](docs/pictures/move-hand-clip.webp)<br>Moving the parts of the screen |
+| ![A window in which abilities, mounts and items are put on the slots of the cross hotbar](docs/pictures/hotbar-assign.webp)<br>What goes on the hotbar | ![The window of our hotbars: the slots, the keys, and below what can go on them](docs/pictures/hotbars-slots.webp)<br>What goes on our hotbars |
 | ![Going from the main menu to the bags and the character](docs/pictures/menus-clip.webp)<br>Through the menus | ![A small button at the top opens a list, then the settings, the addons, the switches of one of them and the hotbars](docs/pictures/menus-mouse-clip.webp)<br>Through the menus |
 
 Everything on the screen can be moved and resized, with the controller and with the mouse: `/padhud`. With the mouse one button puts it all back, "Everything back"; with the controller Square puts back the part you have chosen.
@@ -173,7 +180,7 @@ More with a controller:
 |:---:|:---:|
 | ![The bags, with the description of the chosen item below](docs/pictures/bags.webp)<br>Bags | ![The character sheet with what is worn](docs/pictures/character.webp)<br>Character |
 | ![Abilities of two weapons, with a description](docs/pictures/abilities.webp)<br>Abilities | ![From the small map to the large one, along the goals of the quests, and back](docs/pictures/map-hand-clip.webp)<br>Small map and large map |
-| ![A fight with the cross hotbar](docs/pictures/fight-clip.webp)<br>A fight | ![A window in which abilities, mounts and items are put on the slots of the cross hotbar](docs/pictures/hotbar-assign.webp)<br>What goes on the hotbar |
+| ![A fight with the cross hotbar](docs/pictures/fight-clip.webp)<br>A fight | ![The large map with the goals of the quests](docs/pictures/map-large.webp)<br>The large map |
 
 More pictures: [docs/gallery.md](docs/gallery.md)
 

@@ -23,6 +23,7 @@ All pictures and clips, by subject. The [README](../README.md) shows the most im
 | <a href="pictures/hotbars-fight-clip.webp"><img loading="lazy" src="pictures/hotbars-fight-clip.webp" alt="A fight with our hotbars"></a><br>A fight with our hotbars | <a href="pictures/settings-mouse.webp"><img loading="lazy" src="pictures/settings-mouse.webp" alt="The settings"></a><br>The settings |
 | <a href="pictures/move-parts.webp"><img loading="lazy" src="pictures/move-parts.webp" alt="Every display can be moved and resized: here the ability bar is chosen"></a><br>Every display can be moved and resized: here the ability bar is chosen | <a href="pictures/move-quests.webp"><img loading="lazy" src="pictures/move-quests.webp" alt="Here the mission tracker"></a><br>Here the mission tracker |
 | <a href="pictures/move-hand-clip.webp"><img loading="lazy" src="pictures/move-hand-clip.webp" alt="Dragged, made larger with the wheel, done"></a><br>Dragged, made larger with the wheel, done | <a href="pictures/menus-mouse-clip.webp"><img loading="lazy" src="pictures/menus-mouse-clip.webp" alt="Settings, addons and hotbars with the mouse"></a><br>Settings, addons and hotbars with the mouse |
+| <a href="pictures/hotbars-slots.webp"><img loading="lazy" src="pictures/hotbars-slots.webp" alt="What goes on our hotbars, and with which key"></a><br>What goes on our hotbars, and with which key |  |
 
 ## Addons
 
@@ -46,6 +47,13 @@ All pictures and clips, by subject. The [README](../README.md) shows the most im
 | <a href="pictures/menu.webp"><img loading="lazy" src="pictures/menu.webp" alt="The main menu"></a><br>The main menu | <a href="pictures/menu-system.webp"><img loading="lazy" src="pictures/menu-system.webp" alt="The main menu, page System, in an earlier version"></a><br>The main menu, page System, in an earlier version |
 | <a href="pictures/menus-clip.webp"><img loading="lazy" src="pictures/menus-clip.webp" alt="Main menu, bags and character"></a><br>Main menu, bags and character | <a href="pictures/bags.webp"><img loading="lazy" src="pictures/bags.webp" alt="Bags"></a><br>Bags |
 | <a href="pictures/character.webp"><img loading="lazy" src="pictures/character.webp" alt="Character"></a><br>Character | <a href="pictures/abilities.webp"><img loading="lazy" src="pictures/abilities.webp" alt="Abilities"></a><br>Abilities |
+
+## On a small screen, at the Steam Deck's size
+
+| | |
+|:---:|:---:|
+| <a href="pictures/deck-hotbars.webp"><img loading="lazy" src="pictures/deck-hotbars.webp" alt="Playing, with the larger letters"></a><br>Playing, with the larger letters | <a href="pictures/deck-menu.webp"><img loading="lazy" src="pictures/deck-menu.webp" alt="The main menu"></a><br>The main menu |
+| <a href="pictures/deck-sizes.webp"><img loading="lazy" src="pictures/deck-sizes.webp" alt="Asked once, if it is not set already: larger letters and windows?"></a><br>Asked once, if it is not set already: larger letters and windows? |  |
 
 ## With a controller: hotbar and places
 
