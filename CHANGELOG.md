@@ -8,6 +8,13 @@
 - **"Mark this moment" keeps what just happened, also without a recording.** Until now it wrote down only the time and the place. Now Perf always holds the last seconds in memory, and a mark writes the 20 seconds before it and the 10 after into a small folder (`swlpad\addons\perf\marks`): every long frame, how long before the mark it was, and what it came from. The chat says what was kept. So when the game stops for a moment, mark it afterwards: with `/perf mark`, or with "Mark this moment" on a slot. The last 20 stay. In the settings of Perf: "Keep the last seconds for a mark". While `/perf record` runs, a mark is written into the recording, and its report shows what was around it.
 - **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
 
+**Steam Deck**
+
+- **A new installation is ready to play.** If nobody has played on that Deck yet, the game's graphics are set to what we recommend there, near 60 fps, and letters and windows are larger without a question. The line for installing ends with a list of what was set, and what is left for you.
+- **If you have played already, nothing of yours is changed.** The settings have a line, "Graphics as recommended for the Steam Deck", which asks first and also puts everything back.
+**Repaired**
+- **With mouse and keyboard, picking up a controller is noticed again.** Our small interface took a part of the game that is always loaded for an open window, and so never offered to change over. By the code this was so from 0.1.0-pre.7 to pre.12.
+
 **Missing files**
 
 - **On trial, and off: clothes, weapons and figures that are still missing can also come at the login screen and on the list of characters.** "Full client" leaves them out, and then the game stops for a moment when somebody wears one. The launcher fetches them, and with this switch the game goes on with that before you enter the world. If some are missing when you press play, a small window shows how far it is, and you choose: wait, or go on without. In the world nothing is fetched. If Funcom's server does not answer, or the disk is nearly full, you are let in at once. It is off because it has never fetched a file from Funcom's real server, and we do not know yet how long the game's own list of files is locked meanwhile. Whoever wants to try it: "Go on fetching at the login screen (on trial)" in the settings, under "For testing" (with mouse and keyboard under "On trial"), or `FetchInGame=1`. What to look at takes five minutes: [docs/trials.md](docs/trials.md#missing-clothes-and-weapons-before-the-world).
@@ -30,6 +37,8 @@
 
 **Small screens and sizes**
 
+- **The dark edge of the numbers fits them again.** With another text size in menus, so also with the sizes for a small screen, the numbers on your health, the target, the cast bars, the title of the group and the time of your dodge became larger than their dark edge after every teleport or `/reloadui`. They now keep their own size, which makes them a little smaller than they were there.
+- **With the sizes for a small screen nothing lies on anything else:** health and target no longer touch, the cast bars stand above the effects, and the quest list makes room for the target beside it. What you have moved yourself stays where it is.
 - **The small button is placed anew after every change of the resolution.** Now and then it kept to what fitted the old one.
 - **"When you put the controller away" is now in the settings under "Controller".** "General" had become longer than two screens.
 - **The game's menu line at the top can hide while you play.** "Top menu" in the settings (Game's displays, and with mouse and keyboard the first page of `/pad`): always, only in menus, or never. "Only in menus" shows it while our main menu is open or the game shows its pointer, for example with Alt, and not while you talk to somebody. That is the usual choice together with the sizes for a small screen; everywhere else nothing changes until you choose it. What you have set yourself stays.

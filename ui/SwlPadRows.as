@@ -48,6 +48,7 @@ class SwlPadRows {
         else if (n == -7) { SwlPadChat.report(false, host); said = "Your report is being made. The chat says where it is."; SwlPadSound.play("done"); }
         else if (n == -8) SwlPadChat.report(true, host);
         else if (n == -9) usual();
+        else if (n == -11) { if (leaving > 0 && getTimer() - leaving > 350) { leaving = 0; said = SwlPadGraphics.turn(SwlPadCfg.values, SwlPadCfg.change) + "."; SwlPadCfg.flush(); SwlPadSound.play("done"); } else { leaving = getTimer(); said = "Cross again: " + (SwlPadGraphics.on_(SwlPadCfg.values) ? "the graphics go back to what they were." : "the game's graphics settings are changed."); SwlPadSound.play("ask"); } }
         else if (n == -10) { SwlPadChat.print(SwlPadChat.WHERE); said = "The address is in the chat."; SwlPadSound.play("done"); }
         else { said = SwlPadData.mark(host); SwlPadSound.play(SwlPadData.works() ? "done" : "refuse"); }
     }
@@ -103,6 +104,6 @@ class SwlPadRows {
     }
     function helps():Array { // for the line of help: what the buttons do with this row
         var c:Object = L[row]; if (c == undefined) return []; var k:String = kind(c);
-        return [c.link == SwlPadMode.HERE ? "" : SwlPadMode.picks(c.link) ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link == -7 ? "Cross: make it" : c.link == -8 ? "Cross: write" : c.link == -9 ? "Cross: put back" : c.link == -10 ? "Cross: into the chat" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
+        return [c.link == SwlPadMode.HERE ? "" : SwlPadMode.picks(c.link) ? "Cross: switch" : c.link == -2 ? "Cross: show them again" : c.link == -7 ? "Cross: make it" : c.link == -8 ? "Cross: write" : c.link == -9 || (c.link == -11 && SwlPadGraphics.on_(SwlPadCfg.values)) ? "Cross: put back" : c.link == -11 ? "Cross: set them" : c.link == -10 ? "Cross: into the chat" : c.link < 0 ? "Cross: leave a mark" : k == "@" ? "Cross: open" : k == "k" ? "Cross: choose" : "Left / Right: change", k == "@" ? "" : "Triangle: default", long_() ? "L2 / R2: further" : ""];
     }
 }

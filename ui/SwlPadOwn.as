@@ -11,6 +11,7 @@ class SwlPadOwn {
     static function remind():Void { if (host.shown == 0) SwlPadRemind.look(wish("Effects", 1) != 0 ? wish("Minutes", 2) : 0, wish("Agents", 1) != 0, wish("Money", 1) != 0, wish("Day", 1) != 0); }
     static function tick():Void {
         if (sprint != undefined && getTimer() - sprint.at < SwlPadSprint.EVERY && on_()) return; // it would let this one pass anyway
+        if (SwlPadGraphics.waits(SwlPadCfg.values)) { var g:String = SwlPadGraphics.step(SwlPadCfg.values, SwlPadCfg.change); SwlPadCfg.flush(); if (g != "") SwlPadTarget.message(g); }
         if (SwlPadCfg.values["Addons.remind"] > 0) remind(); // off: not one call
         if (!on_()) { if (sprint != undefined) stop(); return; } if (sprint == undefined) sprint = new SwlPadSprint(); var after:Number = SwlPadCfg.num("Addon.sprint.After"); sprint.look(after > 0 ? after : 2, host.shown > 0 && host.opening > 0, host.trail.going);
     }

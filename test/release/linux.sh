@@ -25,6 +25,13 @@ Mode=2
 Setup=0"; ok "removes" "$(run remove)" 0; ok "nothing is left" "$(state "$G")" "$before"
 export SWL_MODE=controller; ok "installs for the controller" "$(run)" 0; unset SWL_MODE; ok "as the file says, too" "$(grep -E '^(Mode|Setup)=' "$G/swlpad.ini")" "Mode=0
 Setup=0"; ok "removes" "$(run remove)" 0
+# a made-up Steam Deck: in a library of its own, with a folder of settings beside it or without
+L="$T/deck/steamapps"; mkdir -p "$L/common"; was="$G"; cp -r "$G" "$L/common/Secret World Legends"; G="$L/common/Secret World Legends"; deck() { grep -E '^(DeckGraphics|SmallScreen)=' "$G/swlpad.ini" | sort | tr '\n' ' '; }; C="$L/compatdata/1/pfx/drive_c/users/steamuser/AppData/Local/Funcom/SWL/Prefs"
+for d in Jupiter Galileo; do export SWL_PRODUCT=$d; ok "a new Deck, $d" "$(run; deck)" "0
+DeckGraphics=2 SmallScreen=1 "; ok "removes" "$(run remove)" 0; done; mkdir -p "$C"; printf '<Root>\n</Root>\n' > "$C/Prefs_3.xml"; files=$(cat "$C/Prefs_3.xml"); ok "the launcher has run, but nobody has played" "$(run; deck)" "0
+DeckGraphics=2 SmallScreen=1 "; sed -i 's/^DeckGraphics=2/DeckGraphics=0/' "$G/swlpad.ini"; ok "an update changes none of it" "$(run; deck)" "0
+DeckGraphics=0 SmallScreen=1 "; ok "removes" "$(run remove)" 0; mkdir "$C/somebody"; ok "somebody has played: nothing is set" "$(run; deck)" "0"; ok "and no name is said" "$(grep -c somebody "$T/out.txt")" 0; ok "removes" "$(run remove)" 0; rm -r "$C/somebody"
+export SWL_PRODUCT="Another computer"; ok "not a Deck" "$(run; deck)" "0"; ok "removes" "$(run remove)" 0; ok "the game's settings are untouched" "$(cat "$C/Prefs_3.xml")" "$files"; unset SWL_PRODUCT; G="$was"
 printf '[Settings]\nMode=0\n' > "$G/swlpad.ini"; cp "$G/swlpad.ini" "$T/chosen"; ok "installs over settings from before the question" "$(run native)" 0; ok "which stay to the letter, so nobody is asked" "$(cmp "$T/chosen" "$G/swlpad.ini" 2>&1)" ""; ok "removes" "$(run remove)" 0; ok "nothing is left" "$(state "$G")" "$before"
 
 echo "<Root/>" > "$G/Data/Gui/Custom/Hotkeys.xml"; with=$(state "$G"); ok "installs beside a Hotkeys.xml of somebody else" "$(run)" 0; ok "removes" "$(run remove)" 0; ok "which is untouched" "$(state "$G")" "$with"
