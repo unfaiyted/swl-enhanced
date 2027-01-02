@@ -1,5 +1,11 @@
 # Changelog
 
+## Not released
+
+**Repaired**
+
+- **Back from making a character to the list, the controller works there as before.** The line with the buttons and the signs on the game's buttons were missing, and the first Cross only moved the pointer onto "Play now".
+
 ## 0.1.0-pre.14, 2027-01-02
 
 **New**
