@@ -127,7 +127,8 @@ The switch "Sizes for a small screen" in the settings (Sizes and addons; with mo
 | `Chat.X`, `Chat.Y`, `Chat.Height` | 40, -60, 230 | 12, -20, 300: in the corner, higher instead of wide. Above the cast bars it would be wider, but lie on the list of a full group |
 | `Loot.X` | 40 | 330: beside the group, not under it |
 | `Health.X`, `Target.X` | -155, 155 | -163, 163: both are wider, at the usual places they lay on each other by some points |
-| `Cast.Y`, `CastTarget.Y` | -290 | -300: above the effects of health and target |
+| `Health.Y`, `Target.Y`, `Dodge.Y`, `Cast.Y`, `CastTarget.Y` | -250, -250, -218, -340, -340 | -216, -216, -181, -312, -312: the game's displays of the weapons are smaller here (0.80 instead of 0.94), so ours come down to them |
+| `Bar.Y` | -84 | -64: below those displays |
 | `HUD.TopMenu`, and with mouse and keyboard `Style1.TopMenu` | 1, always | 0, only in menus: the game's menu line at the top hides while you play ([hud.md](hud.md#the-top-menu-and-the-compass)) |
 
 Where the target or its cast bar reaches beside the quest list, the lines of the list are shorter from there on, as they are beside the hotbar (`SwlPadTrack.side`, on any screen). Scene `edges`: with a full group, all effects and both casts nothing of ours lies on anything else.
