@@ -31,3 +31,4 @@ Rules:
 - Only if it is clearly better side by side. Otherwise the published one stays, also when it differs in small things from today's windows. `tools/review` shows a take that lost small below the published one, if it lies in `build/takes`
 - The model are `menu`, `bags`, `character` and `abilities` of 2026-12-28: the lower part of Agartha in its warm light, a well equipped character with money and full bags, the small map visible
 - All pictures with a controller show PlayStation signs, as those four do
+- Approved on 2027-01-01 and not taken again: `launcher`, `characters`, `spot-own`, `spot-extra`, `spot-hotbars`, `settings-mouse`. `launcher` and `characters` may only change their signs to PlayStation. `spot-controller` is taken at the same spot as the other three
