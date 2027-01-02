@@ -9,6 +9,7 @@
 
 **Repaired**
 
+- **"Preparing shaders ... You can play meanwhile" no longer lies on the game's titles.** On the list of characters and while you make one, both could not be read. The line is slimmer now and at the very top of the screen, above the titles.
 - **The window that waits on the list of characters shows all of its text.** "Preparing shaders" left out its last line with the letters of the game. It is now as high as what it has to say, also while clothes and weapons are fetched.
 - **The settings no longer cover the cast bar while you set its size.** On a screen like the Steam Deck's there is no room for both, so the window gets a little smaller, only as far as it must and only while that setting is chosen. Its title never goes behind the game's menu line at the top.
 - **"Size of everything" no longer pushes things onto each other.** From 75 to 150 % the game's displays of your two weapons now get the same size as the hotbar, so they keep clear of hotbar, dodge, health and target with every weapon. On small screens our usual places are lower, and chat and loot make room for a full group. What you have moved yourself stays exactly where it is.
