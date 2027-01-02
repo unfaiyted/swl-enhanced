@@ -6,6 +6,8 @@ The mod works on the Deck, with its built-in controls and on the real servers. T
 
 ## Installing
 
+**Tip: use 5 GHz Wi-Fi for the download, if your router has it.** On our one Deck the connection broke off again and again for 3 to 7 seconds on 2.4 GHz while the download was fast, and not once on 5 GHz. We have not tried other Decks or routers.
+
 1. In the gaming mode: install the game, start it once, let the launcher finish, and close both.
 2. Hold the power button > **Switch to Desktop**. Open **Konsole**. For the keyboard on the screen press the Steam button and X.
 3. Paste this line and press Enter. It takes the newest test version:
