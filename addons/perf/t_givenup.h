@@ -4,6 +4,7 @@
 //  - A file that is here can need one that is not: a figure's physics (1010516) needs its mesh (1010001). Its request has its own part behind it (state 4) and waits for its children only (0x974CF0). If all of them were given up, or wait for such ones themselves, it is held up by nothing else either, and does not count.
 //  - From there on the client does what it does after 120 s. The request stays open, as then; nothing is closed, freed or marked, nothing is asked of any server, and the piece is missing as it would be.
 //  - What the client answers itself is taken first: nothing is looked at if it says "no" or if nothing was given up. Only the loading screen asks through us. The places at the end of the game (0x420A41, 0xC70F00, 0x94AE4E) belong to the core, which asks atEnd() there (src/parting.h).
+//  - And at the end the client works off its list of waiting jobs until it is empty (0x466BB0, 0x466260), on the main thread. A job that hears "later" puts its request back into that very list (0x976849), and one for a file that was given up hears nothing else: round and round for good, and the process stays without a window. The client means to stop that, it makes no new job once its job system is marked as off (0x2561497), but marks it only afterwards (0x420EC8). So from its first question at the end on, and only on the main thread, such a request is not put back (t_downloads.h leads the place). The list gets empty and the client goes on with its own end in its own order, and then writes its index of the files too (le.idx, 0x9685B0). What still loads is put back as ever.
 //  - Switched on later, it knows only what was given up since: the rest is waited for, as ever.
 #pragma once
 namespace tweak { namespace givenup {
@@ -37,8 +38,12 @@ static void ended() { if (g_since && g_lasted && !g_hasLast) InterlockedExchange
 __attribute__((force_align_arg_pointer)) static bool __cdecl onAsk() { // the main thread, every fifth turn at the end of a loading screen
     InterlockedIncrement(&g_work); bool r = ((Loading)g_ask.was)(); g_asked++; if (r && g_count) { Done d; const LONGLONG a = now(); r = others(d); const double t = ms(now() - a); if (t > g_most) g_most = t; if (r) g_held++; else if (d.n) { g_passed++; g_requests += d.n; g_saved += d.saved; if (!g_has) { g_done = d; InterlockedExchange(&g_has, 1); } }
         const DWORD at = GetTickCount(); if (r) { if (!g_since || at - g_at > SLOW) g_since = due::stamp(at); g_at = at; if ((int)(at - g_since) >= SLOW && !g_hasLast) g_last = d, g_lasted = at - g_since; } else ended(); } else if (!r) ended(); InterlockedDecrement(&g_work); return r; }
-// For the core at the end of the game: does anything still load that was not given up? given: how many were
-__attribute__((force_align_arg_pointer)) static int __cdecl atEnd(int* given) { InterlockedIncrement(&g_work); bool r = true; if (g_count) { Done d; r = others(d); *given = d.n; } InterlockedDecrement(&g_work); return r; }
+static volatile DWORD g_ends; static volatile LONG g_dropped; static bool g_told; // the main thread, once the game has begun to end; jobs that were not put back
+static bool drop(void* a) { // is this request, about to be put back, one that will never be answered?
+    if (!g_ends || GetCurrentThreadId() != g_ends) return false; const U8* p = of<U8*>(a, A_PLACE); if (!p || p[0] != GONE || !(p[1] & UNDER) || !gone(of<unsigned>(a, A_KIND), of<unsigned>(a, A_ID))) return false; InterlockedIncrement(&g_dropped); return true; }
+static bool ending(char* o, int size) { if (!g_dropped || g_told) return false; g_told = true; snprintf(o, size, "the end of the game: jobs for files whose download was given up are not put back any more, %ld so far", g_dropped); return true; } // on Perf's thread, if the process is still there by then
+// For the core at the end of the game, asked at least once: does anything still load that was not given up? given: how many were
+__attribute__((force_align_arg_pointer)) static int __cdecl atEnd(int* given) { InterlockedIncrement(&g_work); if (!g_ends) { g_ends = GetCurrentThreadId(); if (swlpad_dlFree) downloads::hook(downloads::DROPS); } bool r = true; if (g_count) { Done d; r = others(d); *given = d.n; } InterlockedDecrement(&g_work); return r; }
 static void offer(bool on) { char b[32]; snprintf(b, sizeof b, "%lu %lx", GetCurrentProcessId(), (unsigned long)(size_t)atEnd); SetEnvironmentVariableA("SWLPAD_GIVENUP", on ? b : 0); }
 static bool find() {
     using namespace patch; static bool looked, found; if (looked) return found; looked = true; HMODULE m = client(); if (!m) return false;
@@ -50,7 +55,7 @@ static bool find() {
     U8** man = *(U8***)(f + 0x10); if (!inside(man)) return false; g_ask = {a, (void*)onAsk, f}; g_fail = {b + 11, (void*)onFail, g}; g_tells = c; g_manager = man; return found = true;
 }
 static bool can(char* why, int size) { bool ok = find(); snprintf(why, size, "%s", ok ? "all five places were found" : NOT_FOUND); return ok; }
-static bool set(bool on) { using namespace patch; if (on) { if (lead(g_fail) && lead(g_ask)) { offer(true); return true; } } offer(false); bool ok = undo(g_ask); ok = undo(g_fail) && ok; return quiet(g_work) && ok && !on; }
+static bool set(bool on) { using namespace patch; if (on) { if (lead(g_fail) && lead(g_ask)) { downloads::g_drop = drop; downloads::found(); offer(true); return true; } } offer(false); bool ok = downloads::unhook(downloads::DROPS); g_ends = 0; ok = undo(g_ask) && ok; ok = undo(g_fail) && ok; return quiet(g_work) && ok && !on; }
 static bool waited(char* o, int size) { // the same for one that waited long, and what for. Only if something was given up: else nothing is looked at
     if (!g_hasLast) return false; const Done d = g_last; const DWORD t = g_lasted; g_lasted = 0; InterlockedExchange(&g_hasLast, 0); snprintf(o, size, "the loading screen waited %.0f s for files that were still loading, at the end for %u:%u, state %u, with %u others that it needs", t / 1000., d.openKind, d.openId, d.openState, d.openChildren); return true; }
 static bool line(char* o, int size) { // one for a loading screen that was let out, on Perf's thread. false: none
