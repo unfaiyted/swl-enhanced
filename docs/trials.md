@@ -275,6 +275,8 @@ With our hotbars for mouse and keyboard, two and three rows, nothing moved: do t
 
 When a character is made, on the page of names: after Circle no field may look active, and the line of help no longer says "Type with the keyboard". The same after leaving the fields with the D-pad.
 
+A portal that asks whether you want to go somewhere: on which answer does the very first question after starting the game open? By our code always on "No", also the first one.
+
 ## Currencies and group search in the main menu
 
 Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?
