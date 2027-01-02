@@ -521,7 +521,7 @@ Loading screens of 100 s and more. Found with the client alone in a closed room 
 3. If the download fails, it is tried once more, and then `0x959D20` marks the task as failed and calls what was given with it, `0x94F890`. That looks whether the task failed, and if so **does nothing** (`0x94F8A5`). A file with a wrong checksum is marked as refused (0x40), and then its request ends as failed; this one is not.
 4. So 0x80 stays for the rest of the session. Each time the request is asked again the answer is "being downloaded", and nobody downloads it. It ends by nothing but the 120 s.
 
-**Built: `givenup`** (`addons/perf/t_givenup.h`), off by default. Tried in the real client in the closed room, never with Funcom's server:
+**Built: `givenup`** (`addons/perf/t_givenup.h`), on. Tried in the real client in the closed room, never with Funcom's server:
 
 | Journey (seconds) | without | with, first version | with, and a server that answers 404 |
 |---|---|---|---|
