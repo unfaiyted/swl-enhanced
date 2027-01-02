@@ -14,7 +14,7 @@ inline int uiSection(const char* s) { // 0 = not editable from the menu, 1 = pla
     for (auto n : {"Buttons", "HoldLT", "HoldRT", "TabTarget", "HoldLT2", "HoldRT2", "HoldLT3", "HoldRT3", "HoldLT4", "HoldRT4"}) if (ieq(s, n)) return 2;
     return 0;
 }
-inline bool uiLayer(const char* s) { for (auto n : {"HoldBack", "HoldStart", "HoldTouch"}) if (ieq(s, n)) return true; return false; } // told to the UI, which names these buttons in the game's hints, but not to be changed there
+inline bool uiLayer(const char* s) { for (auto n : {"HoldBack", "HoldStart", "HoldTouch", "Cursor"}) if (ieq(s, n)) return true; return false; } // told to the UI, which names these buttons in the game's hints and in the picture of the controller, but not to be changed there
 // Splits a copy of one ini line. Returns 1 for "[section]", 2 for "key=value", 0 for anything else.
 inline int iniLine(const char* p, const char* end, char* a, char* b, int cap) {
     char l[256]; int n = (int)(end - p); if (n >= (int)sizeof l) return 0; memcpy(l, p, n); l[n] = 0; char* s = trim(l);
@@ -85,7 +85,7 @@ inline bool parsePress(const char* s, Bind* b) {
 // "act <n> <key>": a click on the hotbar or its pages: once what a button with that key would do. The same keys as in swlpad.ini.
 inline bool parseAct(const char* s, Bind* b) { char v[40]; if (!(s = uiCommand(s, "act"))) return false; snprintf(v, sizeof v, "%s", s); return parseBind(trim(v), b) && b->vk && b->vk != NONE && !b->alt; }
 // "screen <n> <number>": the game opened something we have a screen for, so the UI asks for the pad. "<number>+": only for a few buttons, see Menu.light; LIGHT is added to the result. "<number>++": L1 and R1 too, to turn pages; PAGES is added as well.
-enum { LIGHT = 0x100, PAGES = 0x200, SCREENS = 36, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
+enum { LIGHT = 0x100, PAGES = 0x200, SCREENS = 38, SMALL = 33 }; // SCREENS: the highest number there is. SMALL, among them: the windows of the small UI, only with the game's own controls
 inline int parseScreen(const char* s) {
     if (!(s = uiCommand(s, "screen"))) return 0; int n = 0; for (; *s >= '0' && *s <= '9' && n < 100; s++) n = n * 10 + *s - '0';
     int light = *s == '+' ? s++, LIGHT : 0; if (light && *s == '+') s++, light |= PAGES; return (*s == 0 || *s == '\r') && n >= 1 && n <= SCREENS && !(n == SMALL && light) ? n + light : 0;
@@ -159,7 +159,7 @@ inline bool parseCommand(const char* s, Change* c) { // "set <n> Section.Key=Val
 
 // Menu mode: the pad drives the settings menu instead of the game.
 struct Menu {
-    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window, 21 windows that open by themselves, 22 mounts, pets and emotes, 23 daily, 34 the hotbar, 35 the controller (same order as SwlPadBar.screens)
+    // open: 1 settings, 2 bags, 3 main menu, 4 quests, 5 quest list on the HUD, 6 teleport, 7 gear, 8 abilities, 9 shop, 10 dialogue, 11 minimap, 12 target menu, 13 HUD layout, 14 writing, 15 chat, 16 bank, 17 the game's menu for a player, 18 map window, 21 windows that open by themselves, 22 mounts, pets and emotes, 23 daily, 34 the hotbar, 35 the controller, 36 currencies, 37 the picture of the controller, 38 the question about rumble (same order as SwlPadBar.screens)
     int open = 0; bool waitRelease = false; uint32_t prev = 0, at = 0, rep = 0; unsigned count = 0; unsigned char last[8] = {};
     enum { MAP = 18 }; char z[10] = "101010100"; uint32_t zAt = 0; bool l1Used = false; uint32_t l1At = 0; bool walked = false, fresh = false; uint32_t openedAt = 0; // the sticks, for the map and for a screen that asks for them (want), for others only the right one: left x and y, right x and y from 00 to 20 (10 is the middle), then 1 while L1 is held, 2 after the player has walked off: the map stays, without the pad
     void rest() { strcpy(z, walked ? "101010102" : "101010100"); }
@@ -180,6 +180,8 @@ struct Menu {
         open = to; rep = 0; still = true; newsAt = seen; pages = false; if (v & LIGHT) { forget(); light = true; owned = prev; }
     }
     bool still = false; uint32_t newsAt = 0; // still: the left stick was held when the screen came and chooses nothing until it is let go. newsAt: the last press that may have opened a step
+    // The picture of the controller shows what the buttons do while another one is held: 1 L2, 2 R2, 3 Create, 4 the touchpad, as t in state.xml, which otherwise says which half of the hotbar is held in play.
+    enum { PICTURE = 37, RUMBLES = 38 }; int layer() const { if (open != PICTURE || light) return 0; int n = 0; for (int b : {LT, RT, BACK, TOUCH}) if (n++, prev >> b & 1) return n; return 0; }
     static bool asks(int n) { return n == 10 || n == 21 || n == 24 || n == 28; } // screens over a window of the game that Enter could answer: chat lines wait for those, see waits() in SwlPadLog.as
     void takeMap() { opens(); open = MAP; light = false; l1Used = fresh = true; walked = false; rest(); } // from another screen
     void sticks(float lx, float ly, float rx, float ry, bool l1, uint32_t now) { // call before update; about 30 times a second is enough for the UI
@@ -246,7 +248,7 @@ struct Menu {
 inline int barSlot(uint32_t hit, int side) { static const int order[8] = {0, 3, 1, 2, 15, 13, 12, 14}; if (side) for (int i = 0; i < 8; i++) if (hit >> order[i] & 1) return i + (side - 1) * 8; return -1; }
 // Fixed length, so it can be overwritten in place and a reader never sees a half-truncated file.
 inline int writeState(char* o, int cap, int side, const Menu& m, unsigned cfg, unsigned uses = 0, unsigned useId = 0, unsigned line = 0, unsigned chat = 0, int typing = 0, unsigned typed = 0, unsigned hit = 0, int front = 0, unsigned direct = 0, int page = 0, bool placing = false, const char* mouse = "", int stage = 0, const char* shaders = "", int pictures = SHAPES, int there = 0, unsigned marks = 0, unsigned enter = 0) { // marks: the number of marks.xml. enter: see entered(); there: the controller, see PickUp::told. pictures: the buttons to draw, SHAPES or LETTERS; shaders: only on the character list, "done all seconds", see src/early.h
-    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" d=\"%05u\" a=\"%d\" f=\"%s\" e=\"%d\" b=\"%d\" r=\"%02d\" mk=\"%05u\" en=\"%06u\"%s%s%s k=\"", side, m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, m.nearby(), placing, mouse, stage, pictures, there, marks, enter, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
+    int n = snprintf(o, cap, "<S t=\"%d\" m=\"%02d\" c=\"%010u\" n=\"%010u\" u=\"%010u\" i=\"%010u\" o=\"%010u\" h=\"%010u\" w=\"%d\" y=\"%010u\" p=\"%010u\" g=\"%05u\" z=\"%s\" q=\"%06u\" l=\"%d\" j=\"%d\" d=\"%05u\" a=\"%d\" f=\"%s\" e=\"%d\" b=\"%d\" r=\"%02d\" mk=\"%05u\" en=\"%06u\"%s%s%s k=\"", side ? side : m.layer(), m.open, cfg, m.count, uses, useId, line, chat, typing, typed, hit, m.opening(), m.z, direct, front, page, m.nearby(), placing, mouse, stage, pictures, there, marks, enter, *shaders ? " x=\"" : "", shaders, *shaders ? "\"" : "");
     for (int i = 0; i < 8; i++) n += snprintf(o + n, cap - n, "%02d", m.last[i]);
     return n + snprintf(o + n, cap - n, "\"/>\n");
 }
