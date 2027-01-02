@@ -11,6 +11,7 @@ export default async ({ st, logs, run, check, press, fire, shot }) => {
   st.enter = 'silent'; n = words(); const s = sent(); await send('are you there', 1200); check('no word yet: it is not forgotten', words() === n); await run(2600); check('none at all: it is not sent twice, and the player is told', / done$/.test(last('chatline ')) && sent() === s + 1 && all('CHAT Your last line may not').length === 1); st.enter = undefined;
   await send('and now'); check('the next one goes', sent() === s + 2);
   { const en = st.en, k = sent(), w = words(); st.en = null; await send('old'); check('a DLL that says nothing about its Enter is believed, as before', sent() === k + 1 && words() === w + 1 && / done$/.test(last('chatline '))); st.en = en; await run(300); }
+  { const k = all('CHATINPUT ').length, e = all('enter ').length; await send('(none)'); check('a DLL of another version, whose lines have no words for us: nothing is sent, above all not "undefined"', all('CHATINPUT ').length === k && all('enter ').length === e && !logs.some(l => /^CHATINPUT.*undefined/.test(l)) && all('chat: a line without words was not sent').length === 1); await send('and after it'); check('the next whole line goes as always', all('CHATINPUT /').slice(-1)[0].includes('and after it')); }
 
   // the keyboard on the screen: the DLL does not know these lines, so they have 10 s from the press
   const write = async () => { st.m = 14; await run(400); await key(6); await key(17); }; n = sent(); await write(); await run(900); check('screen: sent', sent() === n + 1 && st.m === 0);

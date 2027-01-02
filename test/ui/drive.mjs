@@ -21,7 +21,7 @@ let serial = 5000, written = ''; const numbered = s => { if (s !== written) { wr
 const bar = { ids: 500, s: 0, v: 0, out: [], h: '-' }; const bartext = () => { const t = st.ty, v = +t.v, s = +t.s || 0;
   if (v && !bar.v) { if (bar.d && !/[rt]/.test(t.o || '')) { bar.i = bar.d; bar.d = 0; } else bar.i = ++bar.ids; bar.h = t.o || '-'; }
   if (s > bar.s && t.l) { if (!v && !bar.v) { bar.i = ++bar.ids; bar.h = t.o || '-'; } bar.out.push({ n: s, i: bar.i, h: bar.h, e: t.at ?? t.c ?? 0, l: t.l || '' }); } else if (!v && bar.v && t.left) bar.d = bar.i; bar.s = s; bar.v = v;
-  return `<T n="${st.y}" v="${t.v}" c="${t.c || 0}" s="${s}" a="${t.a || ''}" b="${t.b || ''}" i="${bar.i || 0}"${bar.d ? ` d="${bar.d}"` : ''}${t.k ? ` m="${t.m}" k="${t.k}"` : ''} o="${t.o || '-'}" r="${t.r || 0}">\n` + bar.out.map(x => `<S n="${x.n}" i="${x.i}" h="${x.h}" e="${x.e}" l="${x.l}"/>\n`).join('') + '</T>\n'; };
+  return `<T n="${st.y}" v="${t.v}" c="${t.c || 0}" s="${s}" a="${t.a || ''}" b="${t.b || ''}" i="${bar.i || 0}"${bar.d ? ` d="${bar.d}"` : ''}${t.k ? ` m="${t.m}" k="${t.k}"` : ''} o="${t.o || '-'}" r="${t.r || 0}">\n` + bar.out.map(x => `<S n="${x.n}" i="${x.i}" h="${x.h}" e="${x.e}"${x.l === "(none)" ? "" : ` l="${x.l}"`}/>\n`).join('') + '</T>\n'; };
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname; let body, type = 'text/xml';
   if (/maps\/[\w.]+$/.test(u) && !(st.nomap && st.nomap.test(u)) && fs.existsSync(path.join(dir, 'maps', path.basename(u)))) { body = fs.readFileSync(path.join(dir, 'maps', path.basename(u))); type = types[path.extname(u)] || type; }
