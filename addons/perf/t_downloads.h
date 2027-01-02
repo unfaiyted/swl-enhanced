@@ -2,12 +2,13 @@
 //  - The client takes all requests that wait, gives them to its helpers, and begins the next round only when all of them are done (0x466001). So it is enough that one of them waits: with the switch the first that hears "later" sleeps 1 ms. Whoever comes meanwhile goes straight on.
 //  - No request is ever kept by us. The thread that has it passes it on, exactly once, to the client's own function. Who orders from the publisher, how often, and what happens after an error stays the client's: only the answer "later" comes here, not "once more" after an error, and never the main thread.
 //  - What waits with it: one helper, and the next round of files that are there already, by about 1 ms, and only while something is being downloaded.
+//  - At the end of the game the same place serves `givenup` (see t_givenup.h): a request it says will never be answered is not put back. We let go of it with the client's own function, as 0x96BDC0 itself does with one it does not take.
 // The count is there without the switch too, as soon as Record is on: how often requests were put back, for how many files, by how many threads, and the processor time of the helpers.
 // All of it hangs on one entry in the table of functions of the client's source of files (LocalRDBSource_c), which changes in one go. The two calls themselves are seven bytes across a border of eight, and a dozen threads run through them at that very moment. We know both by where they come back to.
 #pragma once
-extern "C" { void* swlpad_dlWas; volatile unsigned swlpad_dlBack[2]; volatile LONG swlpad_dlIn; }
+extern "C" { void *swlpad_dlWas, *swlpad_dlFree; volatile unsigned swlpad_dlBack[2]; volatile LONG swlpad_dlIn; }
 namespace tweak { namespace downloads {
-using patch::U8; enum { SEATS = 128, FILES = 4096, RECENT = 300 }; static void** g_slot; static volatile LONG g_on, g_sleeper, g_slept; static LONG g_users; // g_sleeper: somebody sleeps
+using patch::U8; enum { SEATS = 128, FILES = 4096, RECENT = 300 }; static void** g_slot; static volatile LONG g_on, g_sleeper, g_slept; static volatile LONG g_users; static SRWLOCK g_change = SRWLOCK_INIT; static bool (*volatile g_drop)(void*); enum { COUNTS = 1, SLEEPS = 2, DROPS = 4 }; // g_sleeper: somebody sleeps. g_change: who changes the entry; DROPS comes from the main thread, at the end of the game
 // ---------- counting, on the client's threads ----------
 struct alignas(64) Seat { volatile LONG thread; volatile LONG turns; volatile DWORD last; }; static Seat g_seat[SEATS]; // a line of the cache for each thread, so that they do not hold each other up
 struct File { volatile LONG key; volatile DWORD last; }; static File g_file[FILES]; static volatile LONG g_files;
@@ -17,24 +18,26 @@ static void count(void* request) {
     File* row = g_file + key % (FILES / 8) * 8; for (int again = 0; again < 3; again++) { File* old = 0; for (int i = 0; i < 8; i++) { File& f = row[i]; if ((DWORD)f.key == key) { if (f.last != now) f.last = now; return; } if (!old && (!f.key || now - f.last > 2000)) old = &f; } if (!old) return; LONG was = old->key; if (InterlockedCompareExchange(&old->key, (LONG)key, was) == was) { old->last = now; InterlockedIncrement(&g_files); return; } } // eight places for each; a file nobody asked for in 2 s makes room
 }
 // ---------- the breath ----------
-extern "C" __attribute__((used, force_align_arg_pointer)) void swlpad_dlTurn(void* request) {
-    if (request) count(request); if (!g_on || InterlockedCompareExchange(&g_sleeper, 1, 0)) return; InterlockedIncrement(&g_slept); Sleep(1); InterlockedExchange(&g_sleeper, 0);
+extern "C" __attribute__((used, force_align_arg_pointer)) int swlpad_dlTurn(void* request) { // 1: it is not put back
+    if (request && g_users & DROPS && swlpad_dlFree && g_drop(request)) return 1; if (request && g_users & (COUNTS | SLEEPS)) count(request); if (!g_on || InterlockedCompareExchange(&g_sleeper, 1, 0)) return 0; InterlockedIncrement(&g_slept); Sleep(1); InterlockedExchange(&g_sleeper, 0); return 0;
 }
 // Stands in the table for "take this request" (source in ecx, request on the stack). New requests go straight on. Those that were answered "later" are known by where the call comes from
 __attribute__((naked)) static void onAdd() { __asm__("movl (%esp),%eax; cmpl _swlpad_dlBack,%eax; je 1f; cmpl _swlpad_dlBack+4,%eax; je 1f; jmp *_swlpad_dlWas; "
-    "1: lock; incl _swlpad_dlIn; pushl %ecx; pushl 8(%esp); call _swlpad_dlTurn; addl $4,%esp; popl %ecx; lock; decl _swlpad_dlIn; jmp *_swlpad_dlWas"); }
+    "1: lock; incl _swlpad_dlIn; pushl %ecx; pushl 8(%esp); call _swlpad_dlTurn; addl $4,%esp; popl %ecx; testl %eax,%eax; jne 2f; lock; decl _swlpad_dlIn; jmp *_swlpad_dlWas; "
+    "2: pushl %edi; movl 8(%esp),%edi; call *_swlpad_dlFree; popl %edi; xorl %eax,%eax; lock; decl _swlpad_dlIn; ret $4"); } // the client's function wants the request in edi
 // ---------- on and off ----------
 static bool find() {
     using namespace patch; HMODULE m = client(); U8* p = only(m, "C7 47 68 00 00 00 00 51 8B 4D 0C 8B C4 C7 00 00 00 00 00 85 C9 74 2B 89 08 8B 51 08 8D 41 08 81 FA 40 0C AA 3B 74 14 B9 01 00 00 00 F0 0F C1 08 8B 13 8B 42 2C 8B CB FF D0 EB A8 8B 11 8B 42 0C FF D0 8B 13 8B 42 2C 8B CB FF D0 EB 96"); // "later": waiting again, and back into the queue
     void** t = vtable(m, ".?AVLocalRDBSource_c@@"); if (!p || !t) return false; U8* add = (U8*)t[11];
     if (!code(add, 0x60) || !same(add, "55 8B EC 83 E4 F8 83 EC 0C 53 56 8B F1 33 DB 57 39 9E D0 00 00 00 75 1A 8B 7D 08 3B FB 74 08 89 5D 08 E8 ?? ?? ?? ?? 32 C0 5F 5E 5B 8B E5 5D C2 04 00")) return false;
-    g_slot = t + 11; swlpad_dlWas = add; swlpad_dlBack[0] = (DWORD)p + 0x39; swlpad_dlBack[1] = (DWORD)p + 0x4B; return true;
+    g_slot = t + 11; swlpad_dlWas = add; swlpad_dlBack[0] = (DWORD)p + 0x39; swlpad_dlBack[1] = (DWORD)p + 0x4B;
+    U8* let = target(add + 0x22); swlpad_dlFree = same(let, "55 8B EC 83 E4 F8 51 8B 47 08 56 3D 40 0C AA 3B 74 2D 8D 4F 08 83 CA FF F0 0F C1 11 4A 85 D2 7F 27 57 E8") ? let : 0; return true; // 0x402C60: one holder less
 }
 static bool found() { static bool looked, ok; if (!looked) { looked = true; ok = find(); } return ok; }
 static bool slot(void* v) { DWORD o; if (!VirtualProtect(g_slot, 4, PAGE_READWRITE, &o)) return false; InterlockedExchangePointer(g_slot, v); VirtualProtect(g_slot, 4, o, &o); return true; }
-enum { COUNTS = 1, SLEEPS = 2 };
-static bool hook(int who) { if (!found()) return false; if (!g_users && !slot((void*)onAdd)) return false; g_users |= who; return true; }
-static bool unhook(int who) { if (!(g_users & who)) return true; g_users &= ~who; if (g_users) return true; return *g_slot == (void*)onAdd && slot(swlpad_dlWas) && settled([] { return swlpad_dlIn; }, [](int ms) { Sleep(ms); }); }
+struct Change { Change() { AcquireSRWLockExclusive(&g_change); } ~Change() { ReleaseSRWLockExclusive(&g_change); } };
+static bool hook(int who) { Change c; if (!found()) return false; if (!g_users && !slot((void*)onAdd)) return false; g_users |= who; return true; }
+static bool unhook(int who) { Change c; if (!(g_users & who)) return true; g_users &= ~who; if (g_users) return !(who & DROPS) || settled([] { return swlpad_dlIn; }, [](int ms) { Sleep(ms); }); return *g_slot == (void*)onAdd && slot(swlpad_dlWas) && settled([] { return swlpad_dlIn; }, [](int ms) { Sleep(ms); }); }
 static bool can(char* why, int size) { bool ok = found(); snprintf(why, size, ok ? "the place was found" : "this client is not as expected"); return ok; }
 static bool set(bool on) { if (on) { if (!hook(SLEEPS)) return false; InterlockedExchange(&g_slept, 0); InterlockedExchange(&g_on, 1); return true; } InterlockedExchange(&g_on, 0); return unhook(SLEEPS); } // off while the count stays: at most one thread sleeps to the end of its millisecond, in code that stays too
 // ---------- what it says, on our own thread ----------

@@ -24,7 +24,7 @@ static Given given() { char b[32]; const DWORD n = GetEnvironmentVariableA("SWLP
 static bool still() { // the client says that something still loads. 20 times a second is enough to ask, it goes round without a pause
     const DWORD now = GetTickCount(); if (g_looked && now - g_looked < 50) return g_held; g_looked = due::stamp(now); g_held = true; if (const Given f = given()) { int n = 0; if (!f(&n)) g_held = false, g_given = n; } return g_held; }
 static HWND (*g_window)();
-__attribute__((force_align_arg_pointer)) static bool __cdecl onFirst() { patch::In in; const bool r = ((Loading)g_first.was)(); const DWORD now = GetTickCount(); window(g_window(), now); g_from = now; if (r) { char o[200]; g_open = open(o, sizeof o); g_log("quit: %d downloads are still open: %s", g_open, o); } g_asked = true; if (r && still()) return true; over(GetTickCount()); return false; }
+__attribute__((force_align_arg_pointer)) static bool __cdecl onFirst() { patch::In in; const bool r = ((Loading)g_first.was)(); const DWORD now = GetTickCount(); window(g_window(), now); g_from = now; if (r) { char o[200]; g_open = open(o, sizeof o); g_log("quit: %d downloads are still open: %s", g_open, o); } g_asked = true; if (!r) if (const Given f = given()) { int n = 0; f(&n); } /* Perf hears in any case that the game ends */ if (r && still()) return true; over(GetTickCount()); return false; }
 __attribute__((force_align_arg_pointer)) static bool __cdecl onAgain() { patch::In in; if (((Loading)g_again.was)() && still()) return true; over(GetTickCount()); return false; }
 __attribute__((force_align_arg_pointer)) static bool __cdecl onLate() { patch::In in; return ((Loading)g_first.was)() && (!g_asked || still()); } // only once the game has begun to end
 static bool find(HMODULE m) {
