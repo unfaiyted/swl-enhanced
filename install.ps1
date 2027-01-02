@@ -632,6 +632,7 @@ $open = @( # made by tools/forms.py lists
 )
 $openUi = @(
     'map: no quest for a marker: ',
+    'sprint: the game says: ',
     'loot: '
 )
 $say = @(
@@ -1079,6 +1080,19 @@ $sayUi = @(
     'small: started, fonts: ',
     'small: the large UI takes over',
     'small: the question about sizes waits, ',
+    'sprint: a fight begins ',
+    'sprint: asked the game, after ',
+    'sprint: ended at once ',
+    'sprint: ended by you, so it rests until ',
+    'sprint: ended, not by you: it starts aga',
+    'sprint: no answer, quick try ',
+    'sprint: not now: ',
+    'sprint: on, answered in ',
+    'sprint: on, not by us',
+    'sprint: refused ',
+    'sprint: the fight has ended it',
+    'sprint: the fight is over',
+    'sprint: the game says: ',
     'started, potion icon ',
     'talk: the game''s window was not found, l',
     'talk: you walked away \(',

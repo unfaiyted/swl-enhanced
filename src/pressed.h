@@ -20,6 +20,9 @@ struct Book {
     }
 };
 static Book g_book; static volatile uint32_t g_fight; // fight: when the UI has last said whether you are in one
+// The game's own key for the sprint. The addon Sprint leaves a sprint alone that you have ended yourself, and only here is it known whether you have. key: 0 for none. at: when it was last pressed, by you or by a button or slot that stands for it
+struct Toggle { volatile int key = 'X'; volatile uint32_t at = 0; uint32_t seen = 0; void down(int vk, uint32_t when) { if (vk && vk == key) at = due::stamp(when); } bool news() { const uint32_t a = at; if (a == seen) return false; seen = a; return true; } }; // news: once for each, also if one message was seen twice. Asked by one thread only
+static Toggle g_sprint;
 static void buttons(uint32_t now, uint32_t held) { static uint32_t was; if (held == was) return; for (int i = 0; i < 32; i++) if ((held ^ was) >> i & 1) { if (held >> i & 1) g_book.down(PAD + i, now, now); else g_book.up(PAD + i, now); } was = held; }
 static bool allowed(Kind k, uint32_t now, bool sees, void (*log)(const char*, ...)) { // sees: our hook sits in the client's queue. Without it nobody knows of presses, and everything goes on as before
     if (!sees || g_book.take(k, now)) return true; static int lines; static const char* const WHAT[KINDS] = {"a click on a slot", "a journey", "an Enter", "an Enter to try the way"}; if (lines++ < 20) log("asked for %s, but nothing was pressed: left out", WHAT[k]); return false; }

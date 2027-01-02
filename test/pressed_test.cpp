@@ -16,6 +16,7 @@ int main() {
     }
     for (uint32_t t : {5000u, 0xFFFFFF00u}) { Book b; b.down(13, t, t); ok("to try the way uses up no press of the line behind it, and only once", b.take(PROBE, t + 500) && !b.take(PROBE, t + 600) && b.take(ENTER, t + 1700) && !b.take(ENTER, t + 1800)); }
     buttons(100, 1); buttons(110, 1); buttons(120, 0); ok("a button of the controller is a press", allowed(ACT, 130, true, log_) && !allowed(ACT, 131, true, log_) && told == 1); ok("without our hook nobody knows: as before", allowed(ACT, 9000, false, log_) && told == 1);
+    for (uint32_t t : {5000u, 0u, 0xFFFFFFF0u}) { Toggle s; s.down('W', t); ok("sprint: another key is not it", !s.news()); s.down('X', t); s.down('X', t); ok("sprint: its key, once though seen twice", s.news() && !s.news()); s.down('X', t + 90); ok("sprint: and the next press", s.news()); s.key = 5; s.down('X', t + 200); ok("sprint: another key in the game", !s.news()); s.down(5, t + 300); ok("sprint: a button of the mouse", s.news()); s.key = 0; s.down(0, t + 400); ok("sprint: no key at all", !s.news()); }
     fight("zone", 50); ok("how old the word about a fight is", !g_fight && due::since(60, g_fight) > 30000); fight("combat", 50); ok("and when it came", due::since(90, g_fight) == 40);
     ok("follow: nobody says whether you fight any more", follow::known(0, 29000) == 0 && follow::known(1, 100) == 1 && follow::known(0, 30000) == -1 && follow::known(-1, 0) == -1); return bad;
 }

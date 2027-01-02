@@ -16,6 +16,11 @@
 - `ready` knows 5 more shaders, from first fights on a Steam Deck.
 - The report of `/perf record` said too little for each part of our interface: the parts are added up once a minute but were divided by the whole time. Now it says for which time they stand.
 
+**Sprint by itself**
+
+- **It comes back as soon as a fight is over**, if you run. Before, it waited 5 seconds after every fight, and then for the time set in "Starts after running for" again. If the game still says no, it tries a few more times within seconds.
+- **It no longer gives up while you run on.** When a hit, a door or water ended the sprint, it took that for your own hand and did nothing until you stood still. Now only your sprint key or button counts as that.
+
 **Small screens and sizes**
 
 - **The small button is placed anew after every change of the resolution.** Now and then it kept to what fitted the old one.

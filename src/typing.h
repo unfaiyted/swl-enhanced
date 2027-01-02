@@ -102,7 +102,7 @@ static bool over(const MSG* m) { // is this click on our chat window? Without a 
 static void click(MSG* m, bool taken) { // left and right belong to the UI. The others are hotkeys to the client, which must not go off over our window
     UINT e = m->message; bool x = e == WM_XBUTTONDOWN || e == WM_XBUTTONUP || e == WM_XBUTTONDBLCLK, mid = e == WM_MBUTTONDOWN || e == WM_MBUTTONUP || e == WM_MBUTTONDBLCLK, up = e == WM_XBUTTONUP || e == WM_MBUTTONUP;
     if ((ULONG_PTR)GetMessageExtraInfo() == g_tag) return; if (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN || ((x || mid) && !up)) g_hand = true; if (!g_ours) return; int vk = mid ? VK_MBUTTON : HIWORD(m->wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2;
-    if (x || mid) { if (up ? g_eaten[vk] : over(m)) { if (taken) g_eaten[vk] = !up; m->message = WM_NULL; } return; }
+    if (x || mid) { if (up ? g_eaten[vk] : over(m)) { if (taken) g_eaten[vk] = !up; m->message = WM_NULL; } else if (taken && !up) realpress::g_sprint.down(vk, m->time); return; }
     if (taken && g_on && (e == WM_LBUTTONDOWN || e == WM_RBUTTONDOWN) && !over(m)) leave();
 }
 static bool same(MSG* m, bool down) { // a real key, while the hotbars have the keys. true: it belongs to a press that the game has not seen, though it comes with another name
@@ -125,6 +125,7 @@ static void sift(MSG* m, bool taken) { // may see the same message twice, once f
     if (down) g_hand = true; if (turn && taken && same(m, down)) { m->message = WM_NULL; return; }
     if (up) { if (taken && turn) turn(vk, false, false); if (g_eaten[vk]) { if (taken) g_eaten[vk] = false; m->message = WM_NULL; } return; }
     if (taken) g_when = m->time; if (taken && turn && !g_on && turn(vk, true, m->lParam >> 30 & 1)) { g_eaten[vk] = true; m->message = WM_NULL; return; }
+    if (taken && !g_on && !(m->lParam >> 30 & 1) && !writes()) realpress::g_sprint.down(vk, m->time); // the game gets it
     if (m->message == WM_SYSKEYDOWN && (!g_on || vk == VK_F4 || vk == VK_TAB)) return;
     if (!taken) { if (g_on) m->message = WM_NULL; return; } // only a look; it comes again
     if (key(vk, m->lParam)) { g_eaten[vk] = true; m->message = WM_NULL; } else g_eaten[vk] = false;

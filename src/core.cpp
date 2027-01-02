@@ -109,7 +109,7 @@ static void sendKey(int vk, bool down, int with = 0) { // with: for a key of a h
 static void wheel(int delta) { INPUT i = {}; i.type = INPUT_MOUSE; i.mi.dwFlags = MOUSEEVENTF_WHEEL; i.mi.mouseData = (DWORD)delta; inject(&i); }
 static volatile unsigned char g_held[256]; static unsigned char g_with[256]; // reference counted, so two buttons can share a key
 static void hold(int vk, bool down, int slot = -1) { // slot: a key of our hotbars for mouse and keyboard, with the modifiers that belong to it. Each press of those is a press, also while another slot holds the same key
-    if (!vk) return;
+    if (!vk) return; if (down) realpress::g_sprint.down(vk, GetTickCount());
     if (down) { if (g_held[vk]++ == 0 || slot >= 0) { if (g_held[vk] > 1) sendKey(vk, false, g_with[vk]); g_with[vk] = slot >= 0 ? typing::WORN | slot : 0; sendKey(vk, true, g_with[vk]); } }
     else if (g_held[vk] && --g_held[vk] == 0) sendKey(vk, false, g_with[vk]);
 }
@@ -139,7 +139,7 @@ static void dodge(bool down) { // R1, with a controller. Directly if we know how
     g_freed = freeShift(); bool to[4]; if (!typing::g_pointer && legacy::dodge(to)) go(to); held = b; press(b, true);
 }
 static bool give(int i, bool down) { // a command of the game without a key. false: a key has to do, also when the player wants it so (DirectCommands=0)
-    if (!down) return order::send(i, false, typing::g_mine); if (!order::can(i) || !typing::comes(g_wnd) || !inWorld() || !(pad::straight(i) || (g_cfg.hotbars() && i == pad::gameKey("Movement_Dodge")))) return false; /* with a controller the dodge has its own way, see dodge() */ if (typing::writes()) return true; /* somebody writes in a text field of the game: a key would only be a letter there */ return order::send(i, true, typing::g_mine); }
+    if (!down) return order::send(i, false, typing::g_mine); if (!order::can(i) || !typing::comes(g_wnd) || !inWorld() || !(pad::straight(i) || (g_cfg.hotbars() && i == pad::gameKey("Movement_Dodge")))) return false; /* with a controller the dodge has its own way, see dodge() */ if (typing::writes()) return true; /* somebody writes in a text field of the game: a key would only be a letter there */ if (!order::send(i, true, typing::g_mine)) return false; if (static const int sprint = pad::gameKey("Movement_SprintToggle"); i == sprint) realpress::g_sprint.at = due::stamp(GetTickCount()); return true; }
 static bool tap(int i) { if (!give(i, true)) return false; give(i, false); if (i == pad::gameKey("ActionModeTargeting_Use")) loot::g_usedAt = GetTickCount(); return true; }
 static struct { pad::Bind b; int n, way; } g_asked[128]; // what went out for each command of the game, which is what has to be let go of
 static void command(int as, bool down) { // a button that stands for a command of the game, see names.h
@@ -309,7 +309,7 @@ static void tailApply(pad::Menu& menu) {
         if (int id = skip ? 0 : pad::parseChat(line, dv, sizeof dv)) addons::command(id, dv);
         if (!skip && nc < MOST && pad::parseCommand(line, &c[nc])) { if (pad::ieq(c[nc].sec, "Addon")) addons::setOption(c[nc].key, c[nc].val); else { if (pad::ieq(c[nc].sec, "Addons") && atoi(c[nc].val)) addons::again(c[nc].key); nc++; } } n = 0; skip = false;
     }
-    if (keyNews) { auto code = [](const char* id, int usual) { const auto& g = bars::g_theirs; int i = pad::gameKey(id); if (g.how[i] != pad::GameKeys::TOLD) return usual; const pad::Bind& b = g.key[i]; return !b.vk || b.alt ? 0 : b.vk | (b.shift ? 0x100 : 0) | (b.ctrl ? 0x200 : 0); }; typing::g_reply = code("Chat_FastReply", 'R'); typing::g_tell = code("Chat_FastTell", 'T' | 0x200);
+    if (keyNews) { auto code = [](const char* id, int usual) { const auto& g = bars::g_theirs; int i = pad::gameKey(id); if (g.how[i] != pad::GameKeys::TOLD) return usual; const pad::Bind& b = g.key[i]; return !b.vk || b.alt ? 0 : b.vk | (b.shift ? 0x100 : 0) | (b.ctrl ? 0x200 : 0); }; typing::g_reply = code("Chat_FastReply", 'R'); typing::g_tell = code("Chat_FastTell", 'T' | 0x200); realpress::g_sprint.key = code("Movement_SprintToggle", 'X') & 0xFF;
         int odd = 0; for (auto h : bars::g_theirs.how) odd += h == pad::GameKeys::UNREAD; logf_("the keys of the game are known%s", odd ? "" : ", all of them"); if (odd) { std::string s; for (int i = 0; i < pad::GAMEMANY; i++) if (bars::g_theirs.how[i] == pad::GameKeys::UNREAD) s += std::string(" ") + pad::kGame[i].id; logf_("not understood, so the usual key counts:%s", s.c_str()); } loadConfig(false); }
     if (nc) store::want(c, nc);
 }
@@ -465,6 +465,7 @@ static DWORD WINAPI padThread(void*) {
         g_front.state(early::state()); g_front.look(tick - *g_host->lastRecentre < 250, tick); if (g_front.told > 0 && (typing::g_ours || typing::g_on)) { typing::close(false); typing::g_ours = false; } // the typing bar belongs to the world, and there are fields for names and passwords
         veil::update(typing::g_ours && inWorld(), tick); share::update(typing::g_ours && inWorld()); direct::update(g_cfg.directChat && typing::g_ours && inWorld(), typing::g_sent);
         { DWORD p = 0; GetWindowThreadProcessId(GetForegroundWindow(), &p); chat::g_hush = store::second(); chat::publish(tick, native); typing::g_screen = menu.open == 15; if (typing::g_leave) { typing::g_leave = false; if (menu.open == 15) menu.hide(); }
+            if (realpress::g_sprint.news() && store::number("Addons", "sprint", 0)) use(47); // the UI then knows that you have ended the sprint, or begun it
             if (typing::g_escape) { typing::g_escape = false; if (menu.closes()) { static int lines; if (lines++ < 40) logf_("Escape: closes ours (%d%s)", menu.open, menu.beside ? ", the map" : ""); menu.escape(); sendState(0, menu); } } typing::g_window = menu.open && !menu.light ? 2 : menu.closes(); typing::watch(g_wnd, logf_); // before the pad: typing must work without one
             if (!g_connected && (!hand::g_stage.owns() || native) && p == GetCurrentProcessId()) { tailOpen(); if (g_tail != INVALID_HANDLE_VALUE && due::at(tick, nextTail)) { nextTail = tick + 40; tailApply(menu); } }
             { static LONG shown; LONG v = typing::g_on; if (v != shown) { shown = v; if (v) logf_("typing: bar opened (%s)", typing::g_why); else logf_("typing: bar closed"); } } // never what was written
