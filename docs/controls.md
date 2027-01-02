@@ -210,7 +210,7 @@ Keyboard: R answers the last whisper, Ctrl+T whispers to your target, Page Up / 
 A large picture of your controller with what every button does now, read from your own settings and your hotbar: main menu > System > Your buttons, the first line of Controller > Buttons, or `/pad buttons`. It also opens once by itself after you chose the controller.
 
 - **L1 / R1** go through the pages: in play, while L2, R2, Create, Options or the touchpad is held, in our menus, and with a pointer
-- **Hold L2, R2, Create or the touchpad** and their page is there for as long. If you press something else meanwhile, it stays
+- **Hold L2, R2, Create or the touchpad** and their page is there for as long. If you press something else meanwhile, it stays. Options closes the window, as everywhere, so its page is only reached with L1 / R1
 - **Press a button** to mark it: a sentence says what it does. D-pad goes through them, and down to the row with the other settings
 - **Cross** changes the marked button or the place on the hotbar; after choosing, or with Circle, you are back at the same place. What you do while holding Create, Options or the touchpad can only be changed in `swlpad.ini`
 - **Triangle** with L2 or R2 on show: the next page of the hotbar
