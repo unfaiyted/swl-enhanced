@@ -376,6 +376,108 @@ Four more frames of that day (09:13:04, 09:40:21, 09:45:25, 11:32:29) have the t
 
 **Built too: a count of who still waits for this lock** (`addons/perf/t_netlock.h`), while `fetch` is on or Record runs: how often, how long and at which place, a line of `/perf`. `956644` is ordering a file, `958E65` waiting for one, `958EE3` looking whether it is ordered, `956E60` moving it up, `9589B4` beginning it at once. In `frames.csv` a row `net` with `15568a0` should not come again: it shows only who has the lock.
 
+### Who waits, and how a file could be ordered without waiting (2027-01-01)
+
+A recording on a Steam Deck, zone 5060, "Full client" installed: eight stops of 123 to 938 ms in which the main thread slept in `0x958E50` for a file being downloaded. Read in the client's code and in two copies of `le.idx`; nothing of this was run.
+
+**What "Full client" leaves out.** PROVEN (without languages): only meshes (1010001: 32,430 missing, 3.7 GB), textures (1010004: 16,582, 3.3 GB), 1010043 (80,953, 623 MB), and small numbers of 1010221, 1066606 and 1010039. All lists of models (1010030), skeletons, animations, particles and items are there. Part of what is missing is named by no list of models (16,858 meshes, 11,731 textures), so LIKELY never wanted.
+
+**What came last.** PROVEN: of the last 60 meshes the Deck took from the server, 38 are clothes, 14 weapons, 5 mounts. That they belong to the eight stops is LIKELY: the order is known, the time is not.
+
+**Who waits.** The recorded ways do not show it: `0x956610` and `0x968FF0` keep 1.2 and 1.5 KB of old stack, which fills all 32 places. The code gives one caller that fits:
+
+1. PROVEN: `ClothingSlot` (`0x928F90`), which puts a garment on a figure, calls `0x928130` at `0x929698` and `0x929782`. That asks for the list of a garment's meshes by name with bit 8, "at once" (`0x927ED0`, request at `0x927F50`), and if there is none for the mesh itself (`0x928010`, `0x92809F`), at once too.
+2. PROVEN: a request made while another file is being read takes over bit 8 from it (`0x9742B5` to `0x9742C3`). The list is on the disk, but its mesh is asked for by the list (`0xCA7DE0`) and so becomes "at once". Lists with one mesh ask for it immediately; 4,288 of 4,293 of clothes have one. 1,966 of them have a mesh the Deck lacks.
+3. PROVEN: with bit 8 the job runs on the thread that asks (`0x976220`), finds file 255 in the index, orders the download with 0x401 (`0x9693BA`) and waits.
+4. LIKELY, not proven: this is the caller in most of the eight. Others with bit 8 that can reach a missing file: pictures of items (`0x91D160`), effects (`0x93B297`), the "finish now" way of `RDBAsyncLoader` (`0x531102`, `0x5312E2`), grass (`0xD5D290`), 1066606 (`0xD58FA0`). Textures come without waiting as a rule (`0xD69B80`).
+
+**How the client orders without waiting.** PROVEN by reading:
+
+- `0x94AF80` without bit 8. Then `0x968FF0` orders with 0x400 (`0x9694B0`), answers "later" and asks again until the file is there. Checking and writing are the client's as ever. It also loads the file into memory.
+- `0x94E9D0` only downloads, and wants the entry of the index. The client's own `DownloadScheduler` uses it that way, see below.
+- An order that is under way is not made twice (bit 0x80 of the entry). Bit 0x40 refuses; LIKELY a file that failed.
+- Two downloads at once unless a start option says otherwise (+0xC8 of the manager, 1 to 16), 16 with those wanted at once. These begin immediately, and the others get a smaller speed meanwhile (`0x9588D0`).
+- Ordering takes the lock of all downloads (`0x956644`). Without `fetch` that can wait for the question for the address. So ordering early on the main thread needs `fetch`.
+- The index: a file that has come is written, with its one entry, under the lock of the local files by the thread for downloads (`0x94F890`, `0x96DA90`). The whole index is written only if bit 0x100 is set, at most once a minute (`0x96B7E0`). That a normal download does not set it is LIKELY (`0x96DE60` has both ways).
+
+**`fetch`.** The eight were not all without it. PROVEN: the line of the loading screen at 856 s names it as on, and five of the stops came after that (153, 938, 245, 480, 429 ms), three before (123, 568, 832). It takes away the question for the address and the rounding to 100 ms, not the download.
+
+**How much a figure needs** (PROVEN, missing on the Deck, mesh and textures of one list): clothes 0.16 MB in the middle, 0.92 for one in ten; weapons 0.09 and 0.37; mounts 1.3 and 6.
+
+**Counted from now on.** `/perf record` writes `downloads.csv` and a part of `report.txt`: every stop of the main thread in `0x958E50`, with kind and number of the file, ms, the callers (by the chain of ebp, which the client's functions keep, so old stack does not hide them), and how long before it the figure was made. `addons/perf/awaited.h` notes, `addons/perf/halts.h` reckons.
+
+- The call `0x956CB4` is led through us, and the ten calls of the two constructors of `VisualCATMesh_c` (`0x8EE530`, `0x8EEA10`). The client makes a figure while it takes the message with the description (PROVEN without `arrive`; with it, somewhat later). So the age of the figure is the time there would have been for ordering ahead, at most a little too short. The garment goes on when the wait ends.
+- Which figure a garment belongs to is found by a pointer into the figure among the first four words its callers were given. That `ClothingSlot` has one there is LIKELY. If not, the age says -1, and the rest is still right.
+- Not counted: the second way to wait, `0x94B3F6`, rounds of 50 ms for a file that another thread has ordered already. Nothing there tells a download from a slow disk.
+
+### Fetching all clothes, weapons and figures once, in advance (design, 2027-01-01)
+
+**Built for the launcher instead** ([launcher.md](launcher.md#clothes-weapons-and-figures)), where nobody plays meanwhile. What follows is the way inside the game, for whoever does not have the full client or plays before all is there; not built. The player starts it once; then the client gets everything in this group that it lacks, and the stops for it are over. PROVEN: read in the client's code or counted in two copies of `le.idx`. Nothing of it was run.
+
+**How much** (the Deck, without languages):
+
+| Group | Files | Over the network | On the disk |
+|---|---|---|---|
+| gfx/gear/clothing | 4,164 | 454 MB | 1.2 GB |
+| gfx/gear/weapon | 1,806 | 97 MB | 0.24 GB |
+| gfx/character | 1,386 | 362 MB | 0.94 GB |
+| together, each once | 7,317 | 910 MB | 2.3 GB |
+
+**Two sizes for one file.** PROVEN: while a file is missing, the index holds the size it has on the way, packed; once it is there, the size on the disk. All 46,653 meshes and textures missing on both computers have the same size in both indexes. Those that one of them has are larger there: meshes 1.9 times, textures 3.3 times. So the smaller number goes over the network (717,985), the larger onto the disk (1,111,540). For meshes the smaller one is what zlib makes of the stored file, to the byte or nearly. The network column is counted. The disk column is counted where the other computer has the file, and reckoned with these two factors where neither has.
+
+**Ordering without loading.** PROVEN: the client has its own way for this, `DownloadScheduler` (`0x960070`, `0x95FBD0`). It orders with `0x94E9D0(id, entry, 0x100, 0)`. That only downloads, checks (MD5), converts, and writes; no object is made and nobody waits. `0x94AF80` is the wrong way, with or without bit 8: it loads the file and makes the object.
+
+- Memory: what is under way, and one unpacked file at a time on the thread for downloads. The largest here is 4.7 MB packed, the middle one 55 KB.
+- 0x100 puts the order into a second list. The download thread serves it after the first, and while the first has something under way it pauses the second (`0x9588D0`). So the client's own files go first without our doing.
+- If the main thread wants a file that waits in the second list, it is found there and begun at once (`0x958ED0`, `0x9589A0`). If it is already on its way there, it is not ordered twice; whether it then gets the full speed is OPEN.
+- The search for an order goes through all that wait, under the lock of all downloads. So never more than three ordered at a time, as the client's scheduler does (`0x960070`). With thousands in the queue every order would be slow.
+- The client's own scheduler does not help us by itself. Its packages (the lists at the end of `le.idx`) hold none of these files: of everything that is missing, only 26,265 files of speech (1020003, they begin with "LIP") are in one, `default-resources`, and both computers lack the same ones: LIKELY other languages, which the scheduler passes over (`0x95F8E0`).
+
+**On which thread.** The client's scheduler orders on the main thread, once a frame (`0x9AB9A0`, signal `0x25C0EC8`). Its loaders order from their own threads (`0x968FF0`). PROVEN both. Ordering takes the lock of all downloads, which can be held for long while the network does not answer, so ours would order from a thread of our own, never from the main thread. That a thread the client does not know may do it is LIKELY: what the function keeps for a thread is made when it is first asked for (`0x8B1620`). To be tested in the stand-in.
+
+**The list.** Made in the player's client from its own lists of models (1010030): each names the file it was made from, its meshes and its textures.
+
+- To know which are clothes, all 23,294 must be looked at, 342 MB in about 3,500 places. In the order of the disk and with small gaps read along it is 850 MB: LIKELY 2 to 5 s on a fast disk, about 45 s on a hard disk. Read by a thread of low priority, one list at a time, as `foresee` reads; memory for one list, and for the result (about 60 KB).
+- What lacks is taken from `le.idx`, read in pieces (28 of its 60 MB). Just before ordering the client is asked again, as another may have brought the file.
+- Kept in a file of ours with the client's version and the date of `le.idx`'s lists; made anew after a game update. Then only what is new is fetched.
+- Ordered by use: clothes, then weapons, then figures, small files first within each, so the first minutes help most.
+
+**When.**
+
+| Where | | Why |
+|---|---|---|
+| login, list of characters | yes, three at a time | PROVEN: manager and scheduler are made at the start of the program (`0x41F120`), and the program's one main loop (`0x420F40`) drives the scheduler. LIKELY that this loop runs and the downloads work at the login too |
+| loading screens | nothing new | they need disk and network themselves, and the pause of the second list makes ours useless there |
+| in the world | yes, when there is no fight and the last second had no long frame | |
+| a fight | nothing new | what is under way, at most three, ends by itself |
+
+**How long.** Requests and line together, three at once, reckoned for 7,317 files; the larger number if every file needs a new connection (whether the client keeps them is OPEN):
+
+| | 16 Mbit/s | 80 Mbit/s |
+|---|---|---|
+| 30 ms a request | 9 to 10 min | 3 to 4 min |
+| 100 ms a request | 12 to 16 min | 6 to 10 min |
+
+Two at once: 9 to 20 and 3 to 14 minutes. Unpacking and converting come on top, one file at a time; not known, GUESS 20 to 60 ms for a file, which would be 2 to 7 minutes and run beside the download.
+
+**What a finished file costs the main thread.** PROVEN: no work; all is done on the thread for downloads. But that thread writes data and index entry under the lock of the local files, which every look into the index needs. So the main thread can meet it: GUESS under 1 ms on an SSD, up to some tens on a hard disk or memory card. This is the one place where the fetching could make a stop of its own. Measured first in the stand-in, then with `/perf record`: frames with and without.
+
+**le.idx and rdbdata.** PROVEN by reading: each file writes its one entry of 28 bytes, in place (`0x96DE60`); so 7,317 small writes, no growth. The whole 60 MB are written only when bit 0x100 is set, which the start of the program does, and `0x96DE60` itself only if a start flag (0x8000) is there. The data goes to the end of the newest `rdbdata`. No file grows beyond 1 GB; then the client begins another (`0x96C080`): two or three here. LIKELY it is made at its full size at once, or smaller if there is no room (`0x96A950`). Making one happens under the same lock: LIKELY short, on an old hard disk perhaps not.
+
+**Rules.**
+
+- Off until the player says yes. Before that we say: how many files, how much over the network, how much room, about how long.
+- A line of progress as for the shaders (`progress.h`): "Fetching clothes and weapons: 1,204 of 7,317, 140 of 910 MB. You can play meanwhile". Pause and stop in the settings.
+- Goes on after a restart by itself, as the index knows what is there. Nothing of ours needs to be kept but the list and "yes".
+- A file that fails is not ordered again in that session (the client refuses it too, bit 0x40 of the entry). In the next one once more; after three sessions never again until a game update.
+- Ten failures in a row, or nothing for 60 s: rest for 10 minutes, then one file as a trial. No message.
+- Free room on the disk first: what is still to come plus 3 GB, and it stops below 3 GB.
+- No limit for an hour or a day here, as the player asked for it, it happens once, and three at a time is what the client does itself. Requests carry "no-cache" (the client's own header), so LIKELY some go through to the publisher's own server.
+
+**What only the game can show:** whether the download works before the login; whether anybody feels it in the world; whether the stops are then gone. The last is what `downloads.csv` is for: a recording before and one after, in the same place.
+
+**Ordering a person's clothes ahead, or dressing him later?** Not now. After this, nothing of the kind is left to wait for, except in the first minutes and for what an update brings, which the list finds at the next start. Dressing later changes the order in which the client does things and could leave somebody in the wrong clothes. It is worth another thought only if recordings made after the fetching still show stops for clothes.
+
 ## The freeze at changing characters (2026-12-30)
 
 From the world back to the list of characters, the list was reached (state 6) and then no picture came any more. Never at the first login. Cause: our switch `symbols`, which is taken out.

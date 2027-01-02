@@ -15,7 +15,7 @@ enum Screen { NONE, MAIN, PANEL, LIST, TERMS, QUESTION };
 struct Box { float x0, y0, x1, y1; float cx() const { return (x0 + x1) / 2; } float cy() const { return (y0 + y1) / 2; } };
 // Under _root.patcher. Where it is on the stage, and the _x and _y it has in the version this was made for: another place means another launcher.
 struct Ctl { const char* name; Place place; Box at; float x, y; };
-enum { C_START, C_ACCOUNT, C_NOTES, C_OPTIONS, C_MIN, C_QUIT, C_REPAIR, C_LANG, C_AUDIO, C_RES, C_MODE, C_DX9, C_DX11, C_SOUND, C_MUSIC, C_FULL, C_SLIDER, C_RESET, C_APPLY, C_ACCEPT, C_DECLINE, CTLS, YES = 100, NO, OURS = 150, NEWS, WHATS, AUTO, OLDNEWS, STARTS, REPORT, ASKYES, ASKNOT, ASKNEVER, LASTOURS = ASKNEVER, ROW = 200 };
+enum { C_START, C_ACCOUNT, C_NOTES, C_OPTIONS, C_MIN, C_QUIT, C_REPAIR, C_LANG, C_AUDIO, C_RES, C_MODE, C_DX9, C_DX11, C_SOUND, C_MUSIC, C_FULL, C_SLIDER, C_RESET, C_APPLY, C_ACCEPT, C_DECLINE, CTLS, YES = 100, NO, OURS = 150, NEWS, WHATS, AUTO, OLDNEWS, STARTS, REPORT, ASKYES, ASKNOT, ASKNEVER, PAUSE, PLAYNOW, FETCH, DONT, LASTOURS = DONT, ROW = 200 };
 static const Ctl ctls[CTLS] = {
     {"m_StartButton", ALWAYS, {272,458,519,490}, 272, 458.15f}, {"m_AccountButton", ALWAYS, {327,516,464,537}, 326.95f, 516}, {"m_NotesButton", ALWAYS, {469,516,606,537}, 468.95f, 516},
     {"m_OptionsButton", ALWAYS, {610,516,747,537}, 610.15f, 516}, {"i_MinimizePatcherButton", ALWAYS, {730,26,746,42}, 730, 25.85f}, {"i_ExitPatcherButton", ALWAYS, {750,26,766,42}, 750, 25.8f},
@@ -38,11 +38,13 @@ static const char* const asks[4] = {"m_QuitPrompt", "m_Options.m_ResetPrefsPromp
 static const Box askYes = {221,401,396,446}, askNo = {396,401,571,446}, notesText = {66,102,732,420};
 // Our own panel, over the dead advertising field below: from the lower edge of the launcher's box to the end of its Flash. Under the button for the controls lie two smaller ones, only while there is a newer version: to update, and what is new. At the right end of the line with the hints: "Update automatically", before it "Show news", and before that "Start by itself". Beside the name: "Report a problem". After a game that did not close properly its question takes the place of the newer version, until it is answered.
 static const Box ourPanel = {16, 549, 775, 675}, ourButton = {469, 587, 747, 610}, newsButton = {469, 614, 605, 635}, whatsButton = {611, 614, 747, 635}, autoButton = {585, 645, 747, 665}, pageButton = {470, 645, 575, 665}, startButton = {352, 645, 467, 665}, reportButton = {333, 565, 459, 585}, askButtons[3] = {{485, 614, 535, 635}, {541, 614, 631, 635}, {637, 614, 747, 635}}, adField = {33, 563, 760, 654};
+// While clothes, weapons and figures are fetched (fetch.h) this lies over Start, between the launcher's page and its grey line: what goes on, and two buttons. Neither is over Start itself, so a click of habit there means nothing. In the row of the newer version: the two about fetching, if that row is free.
+static const Box cover = {43, 445, 747, 502}, pauseButton = {57, 476, 133, 496}, playButton = {141, 476, 265, 496};
 // What a click with the mouse is meant for: the button with all the room around it, up to half way to its neighbour. They touch and never overlap, and all lie on our panel, so nothing here can reach a button of the launcher.
-enum Hit { N_NONE, N_BUTTON, N_NEWS, N_WHATS, N_AUTO, N_PAGE, N_START, N_REPORT, N_YES, N_NOTNOW, N_NEVER, HITS };
-static const Box zones[HITS] = {{}, {466, 581, 760, 612}, {463, 612, 608, 640}, {608, 612, 760, 640}, {580, 640, 760, 675}, {468.5f, 640, 580, 675}, {340, 640, 468.5f, 675}, {325, 556, 466, 590}, {479, 612, 538, 640}, {538, 612, 634, 640}, {634, 612, 760, 640}};
-inline int hit(const Map& m, float x, float y, bool news, bool only, bool asks) { // x, y in the window. news: a newer version is offered, only: without the button to update; asks: the question about the last game stands there instead
-    for (int i = 1; i < HITS; i++) { if (i >= N_YES ? !asks : i == N_NEWS ? !news || only : i == N_WHATS && !news) continue; const Box b = m.box(zones[i]); if (x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1) return i; }
+enum Hit { N_NONE, N_BUTTON, N_NEWS, N_WHATS, N_AUTO, N_PAGE, N_START, N_REPORT, N_YES, N_NOTNOW, N_NEVER, N_PAUSE, N_PLAY, N_FETCH, N_DONT, HITS }; enum { M_COVER = 1, M_FETCH = 2, M_DONT = 4 }; // what there is for the last four
+static const Box zones[HITS] = {{}, {466, 581, 760, 612}, {463, 612, 608, 640}, {608, 612, 760, 640}, {580, 640, 760, 675}, {468.5f, 640, 580, 675}, {340, 640, 468.5f, 675}, {325, 556, 466, 590}, {479, 612, 538, 640}, {538, 612, 634, 640}, {634, 612, 760, 640}, {43, 472, 137, 502}, {137, 472, 271, 502}, {463, 612, 608, 640}, {608, 612, 760, 640}};
+inline int hit(const Map& m, float x, float y, bool news, bool only, bool asks, int more = 0) { // x, y in the window. news: a newer version is offered, only: without the button to update; asks: the question about the last game stands there instead
+    for (int i = 1; i < HITS; i++) { if (i >= N_PAUSE ? !(more & (i <= N_PLAY ? M_COVER : i == N_FETCH ? M_FETCH : M_DONT)) : i >= N_YES ? !asks : i == N_NEWS ? !news || only : i == N_WHATS && !news) continue; const Box b = m.box(zones[i]); if (x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1) return i; }
     return N_NONE;
 }
 // The launcher puts its window in the middle of the whole screen and does not ask for the taskbar. On a laptop with 1920 x 1080 at 150 % there are 720 lines for a window of 692, and the taskbar lies over our lowest row. So the window goes up as far as needed; at the top 16 lines may go, the launcher's own buttons begin at 26.
@@ -75,7 +77,7 @@ inline int placesFit(const char* kind, const double* v, int* bad) {
     return there < PLACES ? 0 : *bad < 0 ? 1 : -1;
 }
 
-struct View { Screen screen = NONE; int ask = -1, list = -1, rows = 0, shownRows = 0, scroll = 0, picked = 0; bool on[CTLS] = {}, notes = false, single = false; int yes = -1; float listX = 0, listY = 0, pitch = 0, mx = -1, my = -1, thumb = -1; bool pointer = false, laid = false, dx9 = false, dx11 = false, ours = false, news = false, only = false, asks = false; Map own; uint32_t sig = 0; }; // own, laid: where the launcher's own numbers say its Flash lies. dx11: it says that DirectX 9 is not chosen; both false: it says nothing. ours: our button can be chosen, news: the two for a newer version, only: without the one to update
+struct View { Screen screen = NONE; int ask = -1, list = -1, rows = 0, shownRows = 0, scroll = 0, picked = 0; bool on[CTLS] = {}, notes = false, single = false; int yes = -1; float listX = 0, listY = 0, pitch = 0, mx = -1, my = -1, thumb = -1; bool pointer = false, laid = false, dx9 = false, dx11 = false, ours = false, news = false, only = false, asks = false, hold = false; int more = 0; Map own; uint32_t sig = 0; }; // own, laid: where the launcher's own numbers say its Flash lies. dx11: it says that DirectX 9 is not chosen; both false: it says nothing. ours: our button can be chosen, news: the two for a newer version, only: without the one to update. hold: Start is held back, more: as for hit
 inline View look(const Values& v) {
     View o; auto L = [&](int l, int k) { return V_LIST + l * L_N + k; }; auto Q = [&](int q, int k) { return V_ASK + q * Q_N + k; };
     if (v.kind[V_OPT] != 'b' || v.kind[V_LIC] != 'b' || v.kind[V_NOTES] != 'b') return o;
@@ -95,12 +97,13 @@ inline View look(const Values& v) {
     uint32_t h = 2166136261u; auto add = [&](int x) { h = (h ^ (uint32_t)x) * 16777619u; }; add(o.screen); add(o.ask); add(o.list); add(o.rows); add(o.single); if (o.screen != QUESTION) for (int i = 0; i < CTLS; i++) add(o.on[i]);
     o.sig = h; return o;
 }
+inline void withhold(View& v) { v.hold = true; v.on[C_START] = false; v.sig ^= 0x5A17C3; } // Start is held back for the files that are still missing: as if the launcher had no Start yet. Only what we make of its numbers is changed, nothing in the launcher
 
 // ---------- what is done ----------
-struct In { uint32_t now = 0; bool front = false, pad = false, mouse = false, panel = false /* ours is there */, news = false /* with a newer version in it */, asks = false /* the question about the last game instead */, only = false /* it is being installed by itself, or is: no button to update */, given = false /* the real pointer's place was the last the launcher was told: gx, gy in the window */; float gx = 0, gy = 0; uint16_t held = 0, pressed = 0; float lx = 0, ly = 0, ry = 0; };
+struct In { uint32_t now = 0; bool front = false, pad = false, mouse = false, panel = false /* ours is there */, news = false /* with a newer version in it */, asks = false /* the question about the last game instead */, only = false /* it is being installed by itself, or is: no button to update */, given = false /* the real pointer's place was the last the launcher was told: gx, gy in the window */; int more = 0; float gx = 0, gy = 0; uint16_t held = 0, pressed = 0; float lx = 0, ly = 0, ry = 0; };
 struct Act { enum T { MOVE, PRESS, RELEASE, WHEEL } t; float x, y; int wheel; };
 enum { H_CHOOSE = 1, H_BACK = 2, H_OPTIONS = 4, H_SCROLL = 8, H_NO = 16, H_ADJUST = 32, H_PICK = 64, H_QUIT = 128 };
-struct Out { Act acts[6]; int n = 0; bool ours = false /* our button was pressed */, news = false /* the one to update was */, whats = false /* the one for what is new was */, autos = false /* "Update automatically" was */, page = false /* "Show news" was */, starts = false /* "Start by itself" was */, report = false /* "Report a problem" was */; int answer = 0 /* 1 yes, 2 not now, 3 never */; bool laid = false /* map is good enough to draw by */, able = false /* our button can be used */, asleep = false /* the mouse was used last */; bool show = false, refused = false /* it cannot be learned where things are */; Box frame = {}; int hints = 0; Map map; char note[280] = ""; /* acts and frame: places in the window */ void add(Act::T t, float x, float y, int w = 0) { if (n < 6) acts[n++] = {t, x, y, w}; } };
+struct Out { Act acts[6]; int n = 0; bool ours = false /* our button was pressed */, news = false /* the one to update was */, whats = false /* the one for what is new was */, autos = false /* "Update automatically" was */, page = false /* "Show news" was */, starts = false /* "Start by itself" was */, report = false /* "Report a problem" was */; int answer = 0 /* 1 yes, 2 not now, 3 never */, fetch = 0 /* 1 pause, 2 play now anyway, 3 fetch, 4 do not */; bool laid = false /* map is good enough to draw by */, able = false /* our button can be used */, asleep = false /* the mouse was used last */; bool show = false, refused = false /* it cannot be learned where things are */; Box frame = {}; int hints = 0; Map map; char note[280] = ""; /* acts and frame: places in the window */ void add(Act::T t, float x, float y, int w = 0) { if (n < 6) acts[n++] = {t, x, y, w}; } };
 static const uint32_t SETTLE = 500, LOST = 400; // a new screen counts this long as not seen yet; a gap between two pictures as long as this one and presses of before are forgotten
 
 // A press without the player, for the two below: move, look twice, down, look, up, away, each in a picture of its own. Without a controller the launcher's own numbers say where the button is, and nothing is pressed before the launcher has said that the pointer is there.
@@ -130,6 +133,18 @@ public:
             if (v.notes == (want == 1)) { want = -1; poke.stop(); return false; } }
         const Poke::Is is = poke.step(v, C_NOTES, ready, o); if (is == Poke::DONE || is == Poke::DROPPED) snprintf(o.note, sizeof o.note, is == Poke::DROPPED ? "the page with the news: the press was dropped" : want ? "the page with the news is opened" : "the page with the news is closed"); if (is == Poke::AWAY) want = -1;
         return true;
+    }
+};
+
+// "Play now anyway": the press counts for Start as well, which is pressed for the player as soon as it is back. If that does not work within three seconds, Start is simply there.
+class Play {
+    Poke poke; bool want = false; uint32_t until = 0;
+public:
+    void ask(uint32_t now) { if (poke.down()) return; poke.stop(); want = true; until = due::in(now, 3000); }
+    bool step(const View& v, uint32_t now, Out& o) { // true: this picture was used, the controller waits
+        if (!want) return false; const bool may = v.laid && v.pointer && (v.screen == MAIN || v.screen == PANEL) && v.on[C_START];
+        if (!poke.down()) { if (due::reached(now, until)) { want = false; poke.stop(); snprintf(o.note, sizeof o.note, "play now: the launcher does not follow, Start is there to be pressed"); return false; } if (!may) { poke.stop(); return false; } }
+        const Poke::Is is = poke.step(v, C_START, may, o); if (is == Poke::DONE || is == Poke::DROPPED) snprintf(o.note, sizeof o.note, is == Poke::DONE ? "play now: Start is pressed" : "play now: the press was dropped"); if (is == Poke::AWAY) want = false; return true;
     }
 };
 
@@ -181,9 +196,9 @@ class Brain {
     static bool ourScreen(Screen s) { return s == MAIN || s == PANEL; }
     static bool reads(const View& v) { return (v.screen == MAIN && v.notes) || v.screen == TERMS; } // a page with a long text
     static bool rowSeen(const View& v, int i) { return i >= v.scroll && i < v.scroll + v.shownRows; }
-    static bool can(const View& v, int c) { if (c == OURS || c == AUTO || c == OLDNEWS || c == STARTS || c == REPORT) return v.ours; if (c >= ASKYES && c <= ASKNEVER) return v.asks; if (c == NEWS || c == WHATS) return v.news && !(c == NEWS && v.only); if (c == YES) return v.screen == QUESTION; if (c == NO) return v.screen == QUESTION && !v.single; if (c >= ROW) return v.screen == LIST && c - ROW < v.rows; return c >= 0 && c < CTLS && v.on[c] && (v.screen == MAIN || v.screen == PANEL || v.screen == TERMS); }
+    static bool can(const View& v, int c) { if (c == OURS || c == AUTO || c == OLDNEWS || c == STARTS || c == REPORT) return v.ours; if (c >= ASKYES && c <= ASKNEVER) return v.asks; if (c >= PAUSE && c <= DONT) return v.ours && v.more & (c <= PLAYNOW ? M_COVER : c == FETCH ? M_FETCH : M_DONT); if (c == NEWS || c == WHATS) return v.news && !(c == NEWS && v.only); if (c == YES) return v.screen == QUESTION; if (c == NO) return v.screen == QUESTION && !v.single; if (c >= ROW) return v.screen == LIST && c - ROW < v.rows; return c >= 0 && c < CTLS && v.on[c] && (v.screen == MAIN || v.screen == PANEL || v.screen == TERMS); }
     static Box box(const View& v, int c) {
-        if (c == YES) { Box b = askYes; if (v.single) b.x1 = askNo.x1; return b; } if (c == NO) return askNo; if (c == OURS) return ourButton; if (c == NEWS) return newsButton; if (c == WHATS) return whatsButton; if (c == AUTO) return autoButton; if (c == OLDNEWS) return pageButton; if (c == STARTS) return startButton; if (c == REPORT) return reportButton; if (c >= ASKYES && c <= ASKNEVER) return askButtons[c - ASKYES];
+        if (c == YES) { Box b = askYes; if (v.single) b.x1 = askNo.x1; return b; } if (c == NO) return askNo; if (c == OURS) return ourButton; if (c == NEWS) return newsButton; if (c == WHATS) return whatsButton; if (c == AUTO) return autoButton; if (c == OLDNEWS) return pageButton; if (c == STARTS) return startButton; if (c == REPORT) return reportButton; if (c >= ASKYES && c <= ASKNEVER) return askButtons[c - ASKYES]; if (c == PAUSE) return pauseButton; if (c == PLAYNOW) return playButton; if (c == FETCH) return newsButton; if (c == DONT) return whatsButton;
         if (c >= ROW) { float y = v.listY + (c - ROW - v.scroll) * v.pitch; return {v.listX - 101, y, v.listX + 101, y + v.pitch}; }
         return ctls[c].at;
     }
@@ -193,14 +208,14 @@ class Brain {
         case LIST: return ROW + (v.picked < 0 || v.picked >= v.rows ? 0 : v.picked);
         case TERMS: return -1; // the licence: nothing is chosen until the player chooses it
         case PANEL: return can(v, saved) ? saved : can(v, C_RES) ? C_RES : C_OPTIONS;
-        case MAIN: return can(v, mainChoice) ? mainChoice : can(v, C_START) ? C_START : can(v, C_OPTIONS) ? C_OPTIONS : can(v, C_QUIT) ? C_QUIT : -1;
+        case MAIN: return can(v, mainChoice) ? mainChoice : v.hold ? -1 /* so that a press of habit neither starts nor stops anything */ : can(v, C_START) ? C_START : can(v, C_OPTIONS) ? C_OPTIONS : can(v, C_QUIT) ? C_QUIT : -1;
         default: return -1; }
     }
 public:
-    static int line(int c) { return c == OURS || c == REPORT ? 0 : c == NEWS || c == WHATS || (c >= ASKYES && c <= ASKNEVER) ? 1 : 2; }
+    static int line(int c) { return c == OURS || c == REPORT ? 0 : c == NEWS || c == WHATS || c == FETCH || c == DONT || (c >= ASKYES && c <= ASKNEVER) ? 1 : c == PAUSE || c == PLAYNOW ? 3 : 2; }
     static int next(const View& v, int from, int d) { // the nearest one that way; one straight ahead before one to the side
         Box a = box(v, from); float best = 1e9f; int found = -1; const bool side = d & (LEFT | RIGHT); const float sgn = d & (RIGHT | DOWN) ? 1.f : -1.f;
-        for (int k = 0; k < CTLS + LASTOURS - OURS + 1; k++) { const int i = k < CTLS ? k : OURS + k - CTLS; if (i == from || !can(v, i)) continue; if (side && from >= OURS && i >= OURS && line(from) != line(i)) continue; /* ours are in three rows */ if (i == REPORT && from < OURS) continue; /* from the launcher's buttons down is always ours for the controls first */ Box b = box(v, i);
+        for (int k = 0; k < CTLS + LASTOURS - OURS + 1; k++) { const int i = k < CTLS ? k : OURS + k - CTLS; if (i == from || !can(v, i)) continue; if (side && from >= OURS && i >= OURS && line(from) != line(i)) continue; /* ours are in four rows */ if (i == REPORT && from < OURS) continue; /* from the launcher's buttons down is always ours for the controls first */ Box b = box(v, i);
             float ahead = sgn * (side ? b.cx() - a.cx() : b.cy() - a.cy()); if (ahead < 5) continue;
             float gap = side ? fmaxf(0, fmaxf(b.y0 - a.y1, a.y0 - b.y1)) : fmaxf(0, fmaxf(b.x0 - a.x1, a.x0 - b.x1)), off = side ? fabsf(b.cy() - a.cy()) : fabsf(b.cx() - a.cx());
             if (side ? gap > 35 : ahead < 2 * gap) continue; // sideways means the same height, more or less
@@ -209,8 +224,8 @@ public:
     }
     int chosen() const { return choice; } bool placed() const { return known; }
     void did(uint32_t now) { since = now; armed = false; } // one of ours was pressed, also with the mouse: half a second before a button of the controller counts
-    static const char* name(int hit) { static const int c[HITS] = {-1, OURS, NEWS, WHATS, AUTO, OLDNEWS, STARTS, REPORT, ASKYES, ASKNOT, ASKNEVER}; return label(hit < 0 || hit >= HITS ? -1 : c[hit]); }
-    static const char* label(int c) { return c == YES ? "yes" : c == NO ? "no" : c == OURS ? "our own button" : c == NEWS ? "the newer version" : c == WHATS ? "what is new" : c == AUTO ? "update automatically" : c == OLDNEWS ? "show news" : c == STARTS ? "start by itself" : c == REPORT ? "report a problem" : c == ASKYES ? "yes, a report" : c == ASKNOT ? "no report now" : c == ASKNEVER ? "never ask" : c >= ROW ? "a line of a list" : c >= 0 && c < CTLS ? ctls[c].name : "nothing"; }
+    static const char* name(int hit) { static const int c[HITS] = {-1, OURS, NEWS, WHATS, AUTO, OLDNEWS, STARTS, REPORT, ASKYES, ASKNOT, ASKNEVER, PAUSE, PLAYNOW, FETCH, DONT}; return label(hit < 0 || hit >= HITS ? -1 : c[hit]); }
+    static const char* label(int c) { return c == YES ? "yes" : c == NO ? "no" : c == OURS ? "our own button" : c == NEWS ? "the newer version" : c == WHATS ? "what is new" : c == AUTO ? "update automatically" : c == OLDNEWS ? "show news" : c == STARTS ? "start by itself" : c == REPORT ? "report a problem" : c == ASKYES ? "yes, a report" : c == ASKNOT ? "no report now" : c == ASKNEVER ? "never ask" : c == PAUSE ? "pause" : c == PLAYNOW ? "play now anyway" : c == FETCH ? "fetch now" : c == DONT ? "do not fetch" : c >= ROW ? "a line of a list" : c >= 0 && c < CTLS ? ctls[c].name : "nothing"; }
 private:
     void go(const View& v, int c, float x, float y, Out& o) { phase = 1; tries = 0; target = c; goSig = v.sig; gx = x; gy = y; o.add(Act::MOVE, x, y); }
     void drop(Out& o, const char* why) { if (phase >= 3) { o.add(Act::MOVE, nowhereX, nowhereY); o.add(Act::RELEASE, nowhereX, nowhereY); } snprintf(o.note, sizeof o.note, "a press on %s was dropped: %s", label(target), why); phase = 0; armed = false; hover = 2; }
@@ -240,7 +255,7 @@ public:
         const bool agrees = in.given && v.pointer && fabsf(v.mx - (known ? map : v.own).backX(in.gx)) <= 1.5f && fabsf(v.my - (known ? map : v.own).backY(in.gy)) <= 1.5f;
         if (!known && (!in.pad || !shown) && v.laid && agrees && in.gx > 150 && in.gy > 150) { /* near the corner every scale would do */ map = v.own; known = true; sent = justSent = false; failed = missed = strayed = 0; hover = 2; armed = false; snprintf(o.note, sizeof o.note, "where things are, by the mouse: window x = %.4f x %+.1f, y = %.4f y %+.1f", map.sx, map.tx, map.sy, map.ty); }
         else if (known && in.given && v.screen && !phase) { if (agrees) strayed = 0; else if (++strayed >= 30) { strayed = 0; known = false; spot = 0; pics = -1; } }
-        v.ours = known && in.panel && ourScreen(v.screen); v.asks = v.ours && in.asks; v.news = v.ours && in.news && !in.asks; v.only = in.only; steps(v, in, o); o.able = in.panel; /* the mouse needs no more than what it sees: neither the launcher's page nor what its Flash says of the pointer */ o.asleep = !shown; if (known) o.map = map, o.laid = true; else if (v.laid) o.map = v.own, o.laid = true;
+        v.ours = known && in.panel && ourScreen(v.screen); v.asks = v.ours && in.asks; v.news = v.ours && in.news && !in.asks; v.only = in.only; v.more = in.more; steps(v, in, o); o.able = in.panel; /* the mouse needs no more than what it sees: neither the launcher's page nor what its Flash says of the pointer */ o.asleep = !shown; if (known) o.map = map, o.laid = true; else if (v.laid) o.map = v.own, o.laid = true;
     }
 private:
     void steps(const View& v, const In& in, Out& o) {
@@ -270,7 +285,7 @@ private:
             if (hover > 0) { hover--; o.add(Act::MOVE, x, y); } else if (off && due::at(in.now, nextHover)) { nextHover = in.now + 200; o.add(Act::MOVE, x, y); } }
         o.show = shown && can(v, choice) && (choice < ROW || rowSeen(v, choice - ROW)); if (o.show) o.frame = box(v, choice);
         const bool panel = v.screen == PANEL; if (!shown) return;
-        o.hints = (o.show ? H_CHOOSE : 0) | (v.screen == LIST || (panel && v.on[C_OPTIONS]) ? H_BACK : 0) | (v.screen == QUESTION && !v.single ? H_NO : 0) | (v.screen == MAIN && v.on[C_OPTIONS] ? H_OPTIONS : 0) | (reads(v) ? H_SCROLL : 0) | (choice < 0 && v.screen == TERMS ? H_PICK : 0) | ((v.screen == MAIN || v.screen == TERMS) && v.on[C_QUIT] ? H_QUIT : 0);
+        o.hints = (o.show ? H_CHOOSE : 0) | (v.screen == LIST || (panel && v.on[C_OPTIONS]) ? H_BACK : 0) | (v.screen == QUESTION && !v.single ? H_NO : 0) | (v.screen == MAIN && v.on[C_OPTIONS] ? H_OPTIONS : 0) | (reads(v) ? H_SCROLL : 0) | (choice < 0 && (v.screen == TERMS || v.hold) ? H_PICK : 0) | ((v.screen == MAIN || v.screen == TERMS) && v.on[C_QUIT] ? H_QUIT : 0);
         if (choice == C_SLIDER) o.hints = (o.hints & ~H_CHOOSE) | H_ADJUST;
     }
     static void aim(const View& v, int c, float* x, float* y) { Box b = box(v, c); if (c >= OURS && c <= LASTOURS) { *x = nowhereX; *y = nowhereY; return; } /* nothing of the launcher's is under it */ *x = floorf(c == C_SLIDER && v.thumb > 0 ? v.thumb : b.cx()); *y = floorf(b.cy()); }
@@ -285,7 +300,7 @@ private:
         if (step && armed) { hover = 2; scrollTries = 0;
             if (!shown) { shown = true; return; } // first show where it is
             moved = true;
-            if (choice < 0) { if (v.screen == TERMS) choice = d == LEFT && can(v, C_ACCEPT) ? C_ACCEPT : can(v, C_DECLINE) ? C_DECLINE : -1; else choice = first(v); }
+            if (choice < 0) { if (v.screen == TERMS) choice = d == LEFT && can(v, C_ACCEPT) ? C_ACCEPT : can(v, C_DECLINE) ? C_DECLINE : -1; else choice = v.hold && can(v, PLAYNOW) ? PLAYNOW : first(v); }
             else if (v.screen == QUESTION) { if (!v.single && d & (LEFT | RIGHT)) choice = d == LEFT ? YES : NO; }
             else if (v.screen == LIST) { int i = choice - ROW + (d == DOWN ? 1 : d == UP ? -1 : 0); if (i >= 0 && i < v.rows) choice = ROW + i; }
             else if (choice == C_SLIDER && d & (LEFT | RIGHT)) { if (v.thumb > 0 && settled) { float x = v.thumb + (d == RIGHT ? 12 : -12); go(v, C_SLIDER, floorf(x < 526 ? 526 : x > 718 ? 718 : x), 341, o); } }
@@ -300,7 +315,7 @@ private:
         int c = -1;
         if (p & A) c = choice != C_SLIDER ? choice : -1; else if (p & B) c = v.screen == QUESTION ? (v.single ? -1 : NO) : v.screen == LIST ? lists[v.list] : v.screen == PANEL ? C_OPTIONS : v.screen == MAIN || v.screen == TERMS ? C_QUIT : -1; else c = v.screen == MAIN || v.screen == PANEL ? C_OPTIONS : -1;
         if (c < 0) return;
-        if (c >= OURS && c <= LASTOURS) { if (!can(v, c)) return; if (c >= ASKYES) o.answer = c - ASKYES + 1; else (c == OURS ? o.ours : c == NEWS ? o.news : c == WHATS ? o.whats : c == AUTO ? o.autos : c == OLDNEWS ? o.page : c == REPORT ? o.report : o.starts) = true; did(in.now); snprintf(o.note, sizeof o.note, "pressed: %s", label(c)); return; }
+        if (c >= OURS && c <= LASTOURS) { if (!can(v, c)) return; if (c >= PAUSE) o.fetch = c - PAUSE + 1; else if (c >= ASKYES) o.answer = c - ASKYES + 1; else (c == OURS ? o.ours : c == NEWS ? o.news : c == WHATS ? o.whats : c == AUTO ? o.autos : c == OLDNEWS ? o.page : c == REPORT ? o.report : o.starts) = true; did(in.now); snprintf(o.note, sizeof o.note, "pressed: %s", label(c)); return; }
         if (c >= ROW && !rowSeen(v, c - ROW)) return;
         if (!(v.screen == LIST && c == lists[v.list]) && !can(v, c)) return; // the head of an open list closes it
         float x, y; aim(v, c, &x, &y); go(v, c, x, y, o);
