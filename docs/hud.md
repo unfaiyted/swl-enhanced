@@ -104,6 +104,18 @@ The list of the game's displays, and how they are moved, is `SwlPadPlaces`. The 
 
 What the game shows only now and then (`RARE`) has a stand-in of about its size: the score of PvP and the timers, counters and progress bars of missions. Those of missions (`GUI.ScryWidgets`) are no modules of `HUDController`: the client loads each as a clip of its own when a mission wants it, and the clip reads `ScryTimerX`, `Y` and `Scale` itself. So a clip that is there is found by the setting it watches, and only while somebody arranges the screen. Their numbers count from the left and top of the screen as they are, without the game's size of its interface.
 
+### Examples while you move things
+
+Whatever can be moved and is empty now shows an example in its place and size, so that it lands where it will stand. It is gone at once when moving ends, and it never stands beside the real thing: if a quest, a target or a timer comes meanwhile, that takes its place.
+
+- **Our own displays draw theirs themselves** (`preview`): quest list, party, cast bars, health, target, loot, dodge. The quest list has two made-up quests, only if there is nothing at all to list. By itself the loot list has the place of the party list, so only the chosen one of the two has an example, unless our party list is switched off. If the chat has faded away, it shows two lines
+- **The game's displays and messages** get one from `SwlPadExample`, which both ways of moving use. Most displays of the game show something of their own in the game's edit mode, which is on meanwhile
+- **The game's quest list does not:** without a quest only the column for its signs has a frame. The quest itself stands to the left of it, or to the right in the left half of the screen. So its example has the place and about the size of a followed quest (read in the game's `MissionTracker.as`)
+- **With the mouse** everything that is loaded has its frame at once. What is not there now (timers, messages, displays that are switched off) is in the list on the panel; a click brings its example. All at once would lie over each other at the top middle
+- Our map window can be moved while it is open
+
+Scene: `examples`.
+
 ## Your dodge
 
 The client says nothing about the dodge itself. After one it keeps a hidden effect on the character, number `DashCooldownSpellID` (a tweak value), with its end in `m_TotalTime`; the game's ability bar draws its dodge line from that, and we hide that bar. The game's older `DodgeBar` module is commented out in `Modules.xml`. `SwlPadDodgeBar.as` looks at `m_InvisibleBuffList` every frame: as long as the effect is there the bar fills up, and the dodge counts as ready when the game takes it away, not when our clock says so. `ClientLog.txt` gets `dodge: recharges for ... s` for the first five. How the real recharge looks is not confirmed in the game yet.

@@ -44,6 +44,7 @@ class SwlPadNotes {
         if (r == undefined || !(r.xMax - r.xMin > 4) || r.xMax - r.xMin > 400) { pill._x = v.x + (v.width - W * k) / 2; pill._y = v.y + v.height * .3; return; }
         var x:Number = (r.xMin + r.xMax) / 2; var y:Number = (r.yMin + r.yMax) / 2; var q:Number = Math.max(18, Math.min(34, Math.max(r.xMax - r.xMin, r.yMax - r.yMin) / 2 + 4)); SwlPadArt.ring(pick, x - q, y - q, 2 * q, 2 * q, 6, 3, SwlPadArt.GOLD, 100);
         pill._x = x > v.x + v.width / 2 ? x - q - 10 - W * k : x + q + 10; pill._y = Math.max(v.y + 6, Math.min(v.y + v.height - H * k - 6, y - H * k / 2));
+        var o:MovieClip = _root["compass"]; if (o == undefined || !o._visible) return; var b:Object = o.getBounds(mc); if (pill._x < b.xMax && pill._x + W * k > b.xMin && pill._y < b.yMax && pill._y + H * k > b.yMin) pill._y = b.yMax + 6; // it lies in a layer above ours
     }
     function press(b:Number):Void {
         var n:Number = list.length; if (!n) return; if (b == SwlPadMenu.UP || b == SwlPadMenu.RIGHT) sel = (sel + 1) % n; else if (b == SwlPadMenu.DOWN || b == SwlPadMenu.LEFT) sel = (sel + n - 1) % n; else { if (b == SwlPadMenu.CROSS) take(list[sel]); return; } draw(); mark();

@@ -7,6 +7,15 @@ class SwlPadPlaces {
         ["Mission timer", "ScryTimer", "ScryTimer"], ["Mission counter", "ScryCounter", "ScryCounter"], ["Mission timer with counter", "ScryTimerCounterCombo", "ScryTimerCounterCombo"], ["Mission progress bar", "ScryProgress", "ScryProgress"]];
     // Shown by the game only now and then, so there is a stand-in for them: about how large, where the game puts them by itself (from the right edge, or -1: in the middle; from above), and an example
     static var RARE:Object = {PvPMiniScoreboard:[300, 54, -1, 30, "PvP score"], ScryTimer:[170, 50, 215, 70, "05:00"], ScryCounter:[170, 50, 215, 30, "3 / 10"], ScryTimerCounterCombo:[170, 50, -1, 35, "05:00     3 / 10"], ScryProgress:[260, 40, -1, 30, "Progress"]};
+    // About how large the others are, and where the game puts them by itself: part of the screen and points from there, across and down. For those that are not loaded now
+    static var USUAL:Object = {PlayerInfo:[250, 46, .5, -525, 1, -85], TargetInfo:[260, 60, .5, 370, 1, -118], PlayerCastbar:[230, 30, .5, -490, 1, -30], TargetCastbar:[230, 30, .5, 330, 1, -30], Compass:[420, 34, .5, -210, 0, 6], LeftWeaponStatus:[90, 60, .5, -320, 1, -225], RightWeaponStatus:[90, 60, .5, 115, 1, -225], LeftEnergy:[152, 20, .5, -251, 1, -112], RightEnergy:[152, 20, .5, 99, 1, -112], AbilityBar:[500, 60, .5, -250, 1, -115], MissionTracker:[299, 125, 1, -60, 0, 375], SignupNotifications:[44, 44, 0, 11, 0, 38], AnimaWheelLink:[44, 44, 1, -48, 1, -68]};
+    static function usual(p:Array):Object { var s:Array = USUAL[p[2]]; var v:Object = Stage["visibleRect"]; var k:Number = num("GUIResolutionScale", 1) * num(p[2] + "Scale", 100) / 100; return {x:v.x + num(p[2] + "X", v.width * s[2] + s[3] * k), y:v.y + num(p[2] + "Y", v.height * s[4] + s[5] * k), w:s[0] * k, h:s[1] * k, k:k}; }
+    // The game's list of quests shows nothing at all without a quest, not even in its own edit mode: there only the column for the signs has a frame. Its words stand left of that column, or right of it in the left half of the screen
+    static var none:Boolean; static var askedAt:Number;
+    static function empty(p:Array):Boolean { // is it there, but with nothing in it? The quests are asked for twice a second at most
+        if (p[2] != "MissionTracker") return false; var m:MovieClip = module(p[1]); if (m == undefined || !m._visible || m["m_MissionTrackerItem"] != undefined) return false; var n:Number = getTimer(); if (!(n - askedAt < 500)) { askedAt = n; none = !(com.GameInterface.QuestsBase.GetAllActiveQuests().length > 0); } return none;
+    }
+    static function quests(x:Number, y:Number, k:Number):Object { var v:Object = Stage["visibleRect"]; var left:Boolean = x - v.x < v.width / 2; return {xMin:left ? x : x - 244 * k, xMax:left ? x + 299 * k : x + 55 * k, yMin:y - 5 * k, yMax:y + 120 * k}; } // where a quest will stand
     static function num(k:String, other:Number):Number { var n:Number = Number(DistributedValue.GetDValue(k)); return isNaN(n) ? other : n; }
     static function module(n:String):MovieClip { if (scry(n)) return found(n); return n == "" ? undefined : _global.com.Utils.HUDController.GetModule(n); }
     // The mission timers and counters are no modules: the client loads each as a clip when a mission wants it, and it knows its own settings. They are looked for only while somebody arranges the screen
@@ -38,7 +47,7 @@ class SwlPadPlaces {
     }
     static function area(p:Array):Object {
         if (p[2] == "Minimap") { var s:Object = Stage["visibleRect"]; var k:Number = 215 * num("MinimapScale", 100) / 100; var r:Number = s.x + s.width - num("MinimapRightOffset", 0); var t:Number = s.y + num("MinimapTopOffset", 25); return {xMin:r - k, xMax:r, yMin:t, yMax:t + k}; }
-        if (RARE[p[2]] != undefined && !there(p)) return stand(p); if (p[1] == "AnimaWheelLink" || p[1] == "SignUpNotifications" || scry(p[1])) { var e:MovieClip = module(p[1]).m_EditModeMask; if (e._visible && e._width > 4) return e.getBounds(_root); } // what it hides, its list among it, counts for Flash too
+        if (empty(p)) { var l:MovieClip = module(p[1]); return quests(l._x, l._y, l._xscale / 100); } if (RARE[p[2]] != undefined && !there(p)) return stand(p); if (p[1] == "AnimaWheelLink" || p[1] == "SignUpNotifications" || scry(p[1])) { var e:MovieClip = module(p[1]).m_EditModeMask; if (e._visible && e._width > 4) return e.getBounds(_root); } // what it hides, its list among it, counts for Flash too
         return module(p[1]).getBounds(_root);
     }
 }
