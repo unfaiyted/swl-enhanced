@@ -145,7 +145,7 @@ Start the game and enter the world. After some seconds it asks how you want to p
 | `/padsetup` | asks again how you want to play |
 | `/perf` | how fast the game runs |
 
-| With a controller | In Steam, turn **Steam Input off** for the game first (Properties > Controller). On a Steam Deck leave it on and choose a "Gamepad" layout |
+| With a controller | In Steam, turn **Steam Input off** for the game first (Properties > Controller). On a Steam Deck leave it on and choose a "Gamepad" layout. Graphics and larger letters are set there by themselves if nobody has played on it yet ([what else](docs/steam-deck.md#what-a-new-installation-sets-by-itself)) |
 |---|---|
 | Hold **L2** or **R2** + a shape or the D-pad | the hotbar |
 | **R1** + a shape | its pages; two taps of R1 dodge |
