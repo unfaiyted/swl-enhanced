@@ -4,10 +4,12 @@
 
 **New**
 
+- **The launcher fetches clothes, weapons and figures in advance.** Even the full client leaves some of them out, and the game stands still for a moment when somebody near you wears one you have not seen yet. With "Full client" ticked in the launcher's options they are fetched once as well, by the launcher's own download: about 0.9 GB to download and 2.4 GB on the disk. Start waits for it, or you press "Play now anyway". The setting "Fetch clothes, weapons and figures in the launcher" switches it off. Not tried in the real launcher yet.
 - **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
 
 **Smoother fights**
 
+- **Eight more switches against hitches are on from the start** in Perf, and part of "Use the recommended settings": shorter stops for missing files, no wait for the game's log file, no wait for the download sign, no hitch when you find something, the game's own windows open faster, the map closes without waiting, no wait for the glow of the sun, and none for water in view. They have been in use on one Linux computer; what each is worth has not been measured one by one. Whoever has set one of them keeps that setting. On real Windows two others stay off as before, "Quicker handover to the graphics card" and "Uses less memory: helper tasks": neither has been tried there.
 - **Our interface does less in every moment, and its larger jobs take turns.** Made for the Steam Deck, where each of them could be felt: the hotbar looks at one or two of its slots at a time instead of all sixteen, the bags are counted a part at a time, and the quest list, the facts for addons, the bags and the group never share a picture. After a long frame the quest list and the facts step back for a moment. Windows that are closed cost nearly nothing. Presses, cooldowns, casts, health, targets and warnings come as fast as before; the numbers for it are in `docs/performance.md`.
 - **A slot that switches something on or off** (sprint by itself, follow) lights up at once when you press it, not up to a quarter of a second later.
 - **News of a quest is spread over two or three steps** instead of one large one: what the game says about your quests is asked for in one, and the lines are written in the next.
@@ -22,8 +24,11 @@
 
 **Small screens and sizes**
 
+- **The small button is placed anew after every change of the resolution.** Now and then it kept to what fitted the old one.
+- **"When you put the controller away" is now in the settings under "Controller".** "General" had become longer than two screens.
 - **The game's menu line at the top can hide while you play.** "Top menu" in the settings (Game's displays, and with mouse and keyboard the first page of `/pad`): always, only in menus, or never. "Only in menus" shows it while our main menu is open or the game shows its pointer, for example with Alt, and not while you talk to somebody. That is the usual choice together with the sizes for a small screen; everywhere else nothing changes until you choose it. What you have set yourself stays.
 - **New mail is still announced while the menu line is hidden:** a small letter at the top right, until you have read it. Going through the HUD stops at it, and Cross opens the mail. You can move it with the game's messages ("Move the HUD", or "Move things on the screen").
+- **Moving things on the screen shows an example where a part is empty now.** The quest list without a quest has two made-up ones, and timers, messages, cast bars and the others show about what will stand there, in its real size. Real things take their place at once. With the controller and with the mouse.
 - **The compass has a switch of its own.** Until now one setting was for both. If you had switched both off, the compass stays off, and the menu line comes only in menus.
 
 ## 0.1.0-pre.12, 2027-01-01
