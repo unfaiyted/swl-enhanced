@@ -11,7 +11,7 @@ class SwlPadLayout {
         head = SwlPadArt.text(box, "head", 10, 32, 450, 18, "center", false, SwlPadArt.TEXT); SwlPadArt.key(box, "from", 14, 31, "L1"); SwlPadArt.key(box, "next", 427, 31, "R1"); tab = SwlPadArt.text(box, "tab", 60, 8, 350, 14, "center", true, SwlPadArt.GOLD); SwlPadArt.key(box, "less", 14, 7, "L2"); SwlPadArt.key(box, "more", 427, 7, "R2"); sub = new SwlPadHint(box, "sub", 10, 62, 450, 13, "center", false, SwlPadArt.SOFT);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; SwlPadPlaces.mode(v); if (!v) host.tracker.preview(false); host.cast.preview(v); host.dodge.preview(v); host.frames.preview(v); if (!v) { host.gains.preview(false); host.party.preview(false); SwlPadCfg.flush(); return; }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; SwlPadPlaces.mode(v); if (!v) host.tracker.preview(false); host.cast.preview(v); host.dodge.preview(v); host.frames.preview(v); if (!v) { host.gains.preview(false); host.party.preview(false); SwlPadCfg.flush(); host.frames.gauges.fit(); return; }
         list();
         if (sel >= parts.length) sel = 0; var s:Object = Stage["visibleRect"]; var k:Number = SwlPadArt.scale(470, 116); box._xscale = box._yscale = k * 100; box._x = s.x + (s.width - 470 * k) / 2; box._y = s.y + s.height * .4; redraw();
     }

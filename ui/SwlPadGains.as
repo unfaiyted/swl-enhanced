@@ -8,7 +8,7 @@ class SwlPadGains {
     function stop():Void { still(); unwire(); }
     function unwire():Void { for (var i:Number = 0; i < bags.length; i++) wire(bags[i], false); bags = []; if (who != undefined) who.SignalTokenAmountChanged.Disconnect(onCoins, this); who = undefined; }
     function wire(o:Object, v:Boolean):Void { var N:Array = ["Added", "Removed", "Moved", "Changed", "StatChanged", "Loaded"]; for (var i:Number = 0; i < N.length; i++) { var s:Object = o["SignalItem" + N[i]]; if (s == undefined) continue; if (v) s.Connect(onChange, this); else s.Disconnect(onChange, this); } }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.at("Loot.X"); mc._y = v.y + v.height + SwlPadCfg.at("Loot.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Loot"); SwlPadPlaces.inside(mc, 0, -RH, W, RH); draw(); }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.at("Loot.X"); mc._y = v.y + v.height + SwlPadCfg.at("Loot.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Loot"); if (SwlPadCfg.num("Loot.X") == 40 && SwlPadCfg.num("Loot.Y") == -420 && v.height + SwlPadCfg.at("Loot.Y") - SwlPadCfg.num("Loot.Max") * RH * mc._yscale / 100 < SwlPadParty.foot()) { mc._x = v.x + 28 + SwlPadParty.W * SwlPadCfg.size("Party") / 100; mc._y = Math.min(mc._y, v.y + SwlPadParty.foot()); } /* no room between a full group and the chat: beside the group */ SwlPadPlaces.inside(mc, 0, -RH, W, RH); draw(); }
     function preview(v:Boolean):Void { trying = v; lastAt = getTimer(); draw(); } // while the HUD is being arranged. What comes meanwhile is kept, and has its full time afterwards
 
     // ---- noticing ----

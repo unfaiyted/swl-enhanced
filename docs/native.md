@@ -51,6 +51,7 @@ Back again: the small UI stops, switches the large one on and itself off. The DL
 | Value | What for |
 | --- | --- |
 | `ability_bar_visibility`, `left_energy`, ... (the rows of "The game's own displays") | hidden while ours are shown |
+| `LeftWeaponStatusScale`, `RightWeaponStatusScale` | the size of "Size of everything", with the place that goes with it, only while nobody has moved them ([hud.md](hud.md#the-usual-places)). Back at 100 the game finds their places itself |
 | `player_cast_bar`, `target_cast_bar` | hidden while ours are shown |
 | `CameraFollow` | the game does not turn the camera |
 | `CrosshairType` | a kind that draws nothing, if the reticle is hidden |

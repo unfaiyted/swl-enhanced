@@ -30,6 +30,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/ui.sh textmove` | the game's messages moved with the mouse |
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
 | `test/ui.sh cards` | the mouse takes all of a card, a tick with its words, a row: grids of clicks on three screens. That nothing of ours has places deaf to the client is checked in every scene (`test/ui/Strict.as`) |
+| `test/ui.sh places placesdesk` | the usual places: nothing of ours on anything else or on the game's displays, with every weapon, seven sizes, one to five hotbars for keys, and up to 3440 x 1440; what was moved stays. `EVERY=1`: a picture of each ([hud.md](hud.md#the-usual-places)) |
 | `test/ui.sh desk` | our hotbars for mouse and keyboard, on trial: one to five in every shape, clicks, dragging, filling, keys, moving them, and that nothing is left of them afterwards |
 | `test/ui.sh small` | the button, the settings and the pages of addons with the game's own controls, by mouse and controller |
 | `test/ui.sh deskextra` | extra hotbars beside the game's bar: empty and without keys at first, the game's bar never hidden, both ways keep their own, changing over and switching off |

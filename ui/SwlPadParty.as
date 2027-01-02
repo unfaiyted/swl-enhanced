@@ -16,6 +16,8 @@ class SwlPadParty {
     function wake():Void { due = 0; fast = getTimer() + 600; } // a target was chosen: show it at once
     function shows():Boolean { return SwlPadCfg.num("Party.Show") != 0 && (trying || list.length > 1 || SwlPadCfg.num("Party.Alone") != 0); }
     function preview(v:Boolean):Void { trying = v; changed(); frame(); }
+    static function usual():Boolean { return SwlPadCfg.num("Party.Show") != 0 && SwlPadCfg.num("Party.X") == Number(SwlPadCfg.def("Party.X")) && SwlPadCfg.num("Party.Y") == Number(SwlPadCfg.def("Party.Y")); }
+    static function foot():Number { return usual() ? SwlPadCfg.num("Party.Y") + 231 * SwlPadCfg.size("Party") / 100 : 0; } // how far down a full group reaches at the usual place; 0: nothing has to make room
     function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + SwlPadCfg.num("Party.X"); mc._y = v.y + SwlPadCfg.num("Party.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Party"); SwlPadPlaces.inside(mc, 0, 0, W, HEAD + H); mc._alpha = SwlPadCfg.num("Party.Opacity"); var b:Number = SwlPadCfg.num("Party.Back"); if (b !== ground) { ground = b; was = ""; } due = 0; } // who is in the group is no setting, so the list is not made for it
     var ground:Number; // all that its rows are made for. Each setting that changes, also that the map is open, takes all settings in again, and forty rows made anew for it are ten thousand calls in one step
 
