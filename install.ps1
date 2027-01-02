@@ -208,7 +208,7 @@ function Copy-Over([string]$from, [string]$to) {
     Switch-File $to
 }
 
-# What lies beside it as .new takes its place in one step: whenever this is stopped, by a closed window or a power cut, the old file is there or the new one, never none. A virus scanner may hold a new file for a moment, so it is tried for two seconds
+# What lies beside it as .new takes its place in one step: whenever this is stopped, by a closed window or a power cut, the old file is there or the new one, never none (Windows itself may need a moment between the two: then the new one still lies there as .new, and the next run puts it in its place). A virus scanner may hold a new file for a moment, so it is tried for two seconds
 function Switch-File([string]$to) {
     for ($i = 0; ; $i++) {
         try {

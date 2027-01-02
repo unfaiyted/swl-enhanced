@@ -104,21 +104,26 @@ try {
             if (Test-Path -LiteralPath $log) { $script:notes = [IO.File]::ReadAllText($log) }
             Say "the stand-in for the launcher ended with $($p.ExitCode). Our log:"
             foreach ($l in ($script:notes -split "\r?\n")) { if ($l) { Say "  $l" } }
+            foreach ($l in ($script:said -split "\r?\n")) { if ($l -match '^\d+ .*(mouse|told of|click|ADVERT)') { Say "  the stand-in: $l" } }
             return $p.ExitCode
         }
         $code = Start-Launcher 'launcher' '' 16000 @('real 420 655', 'real 680 527')
         Ok 'our panel is in the launcher' ($script:said -match 'our panel is there')
+        # something of GitHub's computer can lie over the whole window: then no click of its mouse gets there, and says nothing about us. Only the lowest row covered is a fault of ours
+        $covered = $script:said -match 'mouse real 420 655, on something else' -and $script:said -match 'mouse real 680 527, on something else'
+        if ($covered) { Say 'info: something else lies over the whole window here, so the clicks of the real mouse are NOT tested' } else {
         Ok 'its lowest row is on the window and under nothing' ($script:said -match 'mouse real 420 655, on the window')
         Ok 'a click on "Start by itself" is in the file' ($script:set -match '(?m)^AutoStart=1')
         $told = @([regex]::Matches($script:said, 'told of a press at [-\d]+ [-\d]+|ADVERT') | ForEach-Object { $_.Value })
         $near = $told.Count -eq 1 -and $told[0] -match 'at (\d+) (\d+)$' -and [Math]::Abs([int]$Matches[1] - 680) -le 2 -and [Math]::Abs([int]$Matches[2] - 527) -le 2
         Ok "the launcher hears nothing of it, but of the click on its own button, and in the right place ($($told -join ', '))" $near
         Ok 'and does what it is for' ($script:said -match 'click m_OptionsButton')
+        }
         Ok 'the recorder in our log saw it draw and answer' ($script:notes -match 'after 5 s: [1-9]\d* pictures, .*its buttons are known; our panel: .*answers Windows')
         Ok 'at the end everything is as it was' ($code -eq 0 -and $script:said -match 'entries as before: yes' -and $script:said -match 'untouched: yes')
         # a launcher whose Flash we cannot read: it has its mouse for itself, also where our panel would be
         $code = Start-Launcher 'blind' 'blind' 16000 @('real 600 598', 'real 680 527')
-        Ok 'not recognized: it hears of every click' ($script:said -match 'told of a press at (599|600|601) (597|598|599)\b' -and $script:said -match 'click m_OptionsButton')
+        if (-not $covered) { Ok 'not recognized: it hears of every click' ($script:said -match 'told of a press at (599|600|601) (597|598|599)\b' -and $script:said -match 'click m_OptionsButton') }
         Ok 'nothing is drawn in it' ($code -eq 0 -and $script:said -notmatch 'something is drawn|our panel is there')
         Ok 'and the log says what is missing' ($script:notes -match 'still waiting after 10 s: the buttons in the Flash cannot be read')
     }
@@ -129,7 +134,7 @@ try {
         Copy-Item -LiteralPath $Launcher -Destination (Join-Path $own 'ClientPatcher.exe') -Force
         Copy-Item -LiteralPath $Part -Destination (Join-Path $own 'swlpad_launcher.dll') -Force
         function Guarded([string]$how) { # is our panel in it? kill: ended from outside after 5 s; else FAKE_FAULT, with a crash handler of the launcher's own
-            $env:FAKE_MS = '9000'; $env:FAKE_FAULT = $(if ($how -eq 'kill') { '' } else { $how }); $env:FAKE_HANDLER = $(if ($env:FAKE_FAULT) { 'report' } else { '' })
+            $env:FAKE_MS = $(if ($how -and $how -ne 'kill') { '16000' } else { '9000' }); $env:FAKE_FAULT = $(if ($how -eq 'kill') { '' } else { $how }); $env:FAKE_HANDLER = $(if ($env:FAKE_FAULT) { 'report' } else { '' })
             $p = Start-Process -FilePath (Join-Path $own 'ClientPatcher.exe') -WorkingDirectory $own -PassThru -RedirectStandardOutput (Join-Path $own 'out.txt') -RedirectStandardError (Join-Path $own 'err.txt')
             $null = $p.Handle
             if ($how -eq 'kill') { Start-Sleep -Seconds 5; $p.Kill() }
@@ -137,8 +142,9 @@ try {
             $env:FAKE_FAULT = ''; $env:FAKE_HANDLER = ''
             return [IO.File]::ReadAllText((Join-Path $own 'out.txt')) -match 'our panel is there'
         }
-        foreach ($how in 'kill', 'crash:3000', 'thread:3000', 'abort:3000', 'fast:3000', 'stack:3000') {
+        foreach ($how in 'kill', 'crash:6000', 'thread:6000', 'abort:6000', 'fast:6000', 'stack:6000') {
             $r = @((Guarded ''), (Guarded $how), (Guarded ''), (Guarded ''), (Guarded $how), (Guarded ''), (Guarded $how), (Guarded ''), (Guarded '')) -join ' '
+            # the bad ones break after 6 s: after 3 the panel was not always there yet on GitHub's computers
             # well, bad, out, well, bad, out, bad (tried again), out, out
             Ok "the guard, with '$how': one start without us, after two in a row none with us ($r)" ($r -eq 'True True False True True False True False False')
             [IO.File]::Delete((Join-Path $own 'swlpad\logs\launcher-0.box'))
