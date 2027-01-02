@@ -4,6 +4,7 @@
 
 **New**
 
+- **The launcher fetches clothes, weapons and figures in advance.** Even the full client leaves some of them out, and the game stands still for a moment when somebody near you wears one you have not seen yet. With "Full client" ticked in the launcher's options they are fetched once as well, by the launcher's own download: about 0.9 GB to download and 2.4 GB on the disk. Start waits for it, or you press "Play now anyway". The setting "Fetch clothes, weapons and figures in the launcher" switches it off. Not tried in the real launcher yet.
 - **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
 
 **Smoother fights**
