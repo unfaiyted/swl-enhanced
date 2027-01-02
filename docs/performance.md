@@ -531,7 +531,7 @@ There are no names of people in them, no chat text, nothing of the account.
 | 128 hitches with the client's own times, 64 waits for downloads, slow steps, when a fight began | 65 KB | Perf's own thread, four times a second |
 | turns of the scripts, figures made | 40 KB, there before | two calls and eleven more, as for a recording |
 
-**What it costs** (`test/moment.sh`, 2027-01-01, on the PC): 0.19 us a frame on the drawing thread, 0.41 us on the main thread, each without the few ns of the way through us; 0.01 to 0.05 ms of each second on Perf's own thread. No file, no lock. A mark is written in about 10 ms on Perf's own thread, never while a zone loads. Our interface measures its whole step and nine parts that do much at once (the recorder: some forty), makes no object and says nothing until there is a mark.
+**What it costs** (`test/moment.sh`, 2027-01-01, on the PC): 0.19 us a frame on the drawing thread, 0.41 us on the main thread, each without the few ns of the way through us; under 0.05 ms of each second on Perf's own thread, and 0.4 while the ten seconds after a mark are written down. No file, no lock. A mark is written in about 10 ms on Perf's own thread, never while a zone loads. Our interface measures its whole step and nine parts that do much at once (the recorder: some forty), makes no object and says nothing until there is a mark.
 
 **What the 20 seconds before do not know:** the smaller parts of our interface, its signals, who is near, files opened for the interface, and how busy other programs were. Those need the recorder. Before the world and while a zone loads nothing is noted. While something is compared (`/perf ab`, `try`) it rests, so that it changes no result.
 

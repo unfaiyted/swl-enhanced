@@ -96,6 +96,10 @@ It needs `ready`. To have shaders missing again, the ones made for places nobody
 
 Good is: few or none held up the drawing, the plainer ones in use for less than half a second, "took too long" 0, and nothing odd to be seen. If it says "should have been the same were not", switch it off and tell us. Afterwards wait once at the login until everything is made again, or take the old ones back with `/perf shaders restore`.
 
+## Missing clothes and weapons before the world
+
+Needs a client in which some are missing, and a server to get them from. The eight things to try, with the lines to look for in `swlpad.log`: [client/loading.md](client/loading.md#before-the-world).
+
 ## 5. More frames, all small
 
 `/perf ab long <switch>` in Agartha, standing still, for the first group. The second group is too small for that: read its line after `/perf`.

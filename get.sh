@@ -227,6 +227,7 @@ SAY = [
   'exit game: asked the window to close',
   'exit game: no window found',
   "extra hotbars, the game's bar and its ke",
+  'files ahead: ',
   'for a window of ours',
   'game focus: [-+0-9a-fx. ]{1,20}',
   'given up, the launcher does not follow',

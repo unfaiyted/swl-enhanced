@@ -1,5 +1,5 @@
 // Before the world: login, character list, dialogs, with the DLL's half played by st.l (0 world, 1 pointer, 2 marks).
-export default async ({ st, logs, press, run, shot, check, saw, fire, double }) => {
+export default async ({ st, logs, press, run, shot, check, saw, fire, double, reload }) => {
   const last = s => logs.filter(l => l.startsWith(s)).pop() || '', count = s => logs.filter(l => l.startsWith(s)).length, front = () => (last('front ').match(/^front \d+ (\d)$/) || [])[1];
   check('login: the world says it is there', front() === '0');
   await fire('before:start'); await run(500); check('login: says that it sees nothing yet', front() === '4' && saw('login screens: sees nothing')); st.l = 1; await run(3500); check('login: and leaves the pointer alone', front() === '4'); st.l = 0;
@@ -30,5 +30,10 @@ export default async ({ st, logs, press, run, shot, check, saw, fire, double }) 
   want(60100, 66317, 20); await run(200); await press('square'); await run(500); check('shaders: a new character needs no waiting', !held()); await fire('before:wait:none'); await run(500); await press('up'); await run(300); e = enters();
   want(60200, 66317, 20); await run(200); st.l = 0; await fire('before:enter'); await run(600); check('shaders: Enter waits too', enters() === e && held()); await shot('213-shaders-keyboard'); await fire('before:enter'); await run(300); check('shaders: Enter again goes on without', enters() === ++e); await fire('before:wait:none'); await run(500);
   want(60300, 66317, 20); await run(200); await fire('before:enter'); await run(300); check('shaders: who has skipped is not asked again', enters() === ++e && !held()); st.x = '';
+  // clothes, weapons and figures that are still being fetched (src/ahead.h): the same window, alone and beside the shaders
+  await fire('before:wait:none'); st.l = 0; st.x = ''; await reload(); st.l = 2; await fire('before:start'); await fire('before:list'); await run(900); const own = () => count('ENTER'); let b = own();
+  st.x = '0 0 0 410 910 7'; await run(200); await press('cross'); await run(500); check('files: the press waits', own() === b && held()); await shot('214-files'); await press('circle'); await run(500); check('files: Circle goes back to the list', own() === b && !held());
+  st.x = '54812 66317 38 411 910 7'; await run(200); await press('cross'); await run(500); check('files: beside the shaders', own() === b && held()); await shot('215-files-shaders'); st.x = '66317 66317 0 420 910 7'; await run(300); check('files: the shaders are done, the files are not', own() === b && held()); await shot('216-files-alone');
+  st.x = ''; await run(900); check('files: the numbers end, for whatever reason: in at once', own() === ++b && !held()); await press('circle'); await run(500); st.x = '0 0 0 500 910 1'; await run(200); await press('cross'); await run(500); check('files: waits again', own() === b && held()); await press('cross'); await run(300); check('files: Cross goes on without', own() === ++b && !held()); await press('circle'); await run(500); await press('cross'); await run(500); check('files: who has skipped is not asked again', own() === ++b && !held()); st.x = ''; await fire('before:wait:none'); await run(500);
   await fire('before:gone'); check('login: says goodbye', front() === '0'); check('login: no names in the log', !logs.some(l => /Ann|Bob|Cid|Fox|Owl|Elk/.test(l)));
 };
