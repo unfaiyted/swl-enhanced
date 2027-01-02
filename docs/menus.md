@@ -48,7 +48,7 @@ One class, two windows: "Settings" is screen 1, "Controller" screen 35. Categori
 
 ### What a setting changes can be seen (`ui/SwlPadTry.as`)
 
-For the settings window (screen 1). The first word of the chosen setting says which display it belongs to; that one gets `preview(true)`, as in the HUD layout, and the window goes where it covers least of it: its usual place, a side, or up. With a setting of another display, and when the window closes, everything is as before. The chat is there anyway; the map is left out, as it only shows while it is open. Test: `livelook`.
+For the settings window (screen 1). The first word of the chosen setting says which display it belongs to; that one gets `preview(true)`, as in the HUD layout, and the window goes where it covers least of it: its usual place, a side, or up, or down. If no place is free, it gets smaller for as long as that setting is chosen. It always stays below the game's menu line at the top (31 high, read from its clip), smaller rather than higher, unless that line is set to "Never". With a setting of another display, and when the window closes, everything is as before. The chat is there anyway; the map is left out, as it only shows while it is open. Test: `livelook`.
 
 ## What is new in the bags (`ui/SwlPadFresh.as`)
 
