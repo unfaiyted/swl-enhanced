@@ -29,10 +29,11 @@ class SwlPadTip {
     function gone():Void { waits = false; if (on_) on_ = mc._visible = false; } // at any press; the press itself goes where it always goes
     function fight():Boolean { return host.character.IsInCombat() == true; }
     function frame():Void {
-        var n:Number = host.shown == 18 && host.map.big ? BIG : host.shown; var t:Number = getTimer(); if (n != now) { gone(); now = n; since = t; waits = n > 0 && host.opening > 0; }
+        var n:Number = host.shown == 18 && host.map.big ? BIG : host.shown; var t:Number = getTimer(); if (n != now) { gone(); now = n; since = t; waits = n > 0 && host.opening > 0 && !SwlPadStage.live; } // what the stage opens is not one of the first times
         if (on_) { if (t - since > STAY || (host.tick % 15 == 0 && fight()) || (now != BIG && host.deep())) gone(); return; } if (!waits || t - since < AFTER) return;
         waits = false; if (SwlPadCfg.num("Settings.Tips") == 0 || count(n) >= TIMES || (n != BIG && host.deep()) || fight()) return; var a:Array = table(); for (var i:Number = 0; i < a.length; i++) if (a[i][0] == n && put(a[i])) { on_ = true; since = t; keep(seen + n + "."); return; }
     }
+    function stage():Boolean { var a:Array = table(); for (var i:Number = 0; i < a.length; i++) if (a[i][0] == host.shown && put(a[i])) { on_ = true; since = getTimer(); return true; } return false; } // for a picture: not counted, and nothing is remembered
     function put(e:Array):Boolean { // at the edge of the window: above it, else below; nowhere if both would cover something
         var s:MovieClip = host.shown == 18 ? host.map.mc : host.screens[host.shown].mc; var k:Number = s._xscale / 100; var w:Number = k * (host.shown == 18 ? host.map.W : e[1]); var h:Number = k * (host.shown == 18 ? host.map.H : e[2]);
         hint.text = e[3].join("     "); var end:MovieClip = hint.mc["p" + (hint.count - 1)]; var wide:Number = end._x + end.wide + 20; mc._xscale = mc._yscale = k * 100; var v:Object = Stage["visibleRect"]; var x:Number = Math.max(v.x + 4, s._x + w - wide * k); var y:Number = Math.max(s._y - 32 * k, Math.min(v.y + 2, s._y - 27 * k)); if (!room(x, y, wide * k, 26 * k)) { y = s._y + h + 6 * k; if (!room(x, y, wide * k, 26 * k)) return false; }

@@ -107,6 +107,8 @@ test/release/linux.sh build/release/swl-enhanced-0.1.0-test  # installs into an 
 
 `release/check.py` looks through it each time and refuses anything that is not on its list. A `.swf` may only hold code, and only classes named `SwlPad...`: no fonts, pictures, shapes or sounds. The declarations of the game's API (`ui/api`) are only read by the compiler and leave nothing in the result. Microsoft's DLLs are not in the package either; on Linux the installer takes them from Steam's package on the player's disk or fetches them from Microsoft (`release/directx.sh`), on Windows the game brings its own installer for them.
 
+`release/pages.py` comes before everything else in `package.sh`, so also in the release on GitHub: it refuses if a picture or a local link in `README.md`, `CHANGELOG.md` or `docs/*.md` points to something that is not in the repository. `test/release/pages.sh` tries it with broken pages.
+
 **Never publish** `build/ui` or anything out of a game folder. After the second step the UI contains the game's fonts and pictures.
 
 ## addgame.cs

@@ -12,8 +12,15 @@
 
 - **A new installation is ready to play.** If nobody has played on that Deck yet, the game's graphics are set to what we recommend there, near 60 fps, and letters and windows are larger without a question. The line for installing ends with a list of what was set, and what is left for you.
 - **If you have played already, nothing of yours is changed.** The settings have a line, "Graphics as recommended for the Steam Deck", which asks first and also puts everything back.
+
 **Repaired**
+
 - **With mouse and keyboard, picking up a controller is noticed again.** Our small interface took a part of the game that is always loaded for an open window, and so never offered to change over. By the code this was so from 0.1.0-pre.7 to pre.12.
+
+**README and pictures**
+
+- New pictures of the ways to play, in the order in which you meet things, and a section on the Steam Deck.
+- For developers: the director for the pictures begins at the list of characters, with invented names, and `tools/review` shows all of them on one page before anything is published.
 
 **Missing files**
 

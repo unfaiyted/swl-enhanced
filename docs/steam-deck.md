@@ -58,6 +58,7 @@ All from one Deck on 2027-01-01, as frames a second. They show what is possible,
 |---|---|---|---|
 | Kingsmouth | 57 to 60 | everything "High" as below, our recommended switches, several runs | our own log |
 | Agartha | 54 | the same | our own log |
+| Agartha, 1:56 minutes, at most 7 players near, no fight | 59 on average, 27 in the slowest hundredth | the same, with our recommended switches, plugged in, on 2027-01-01 at 22:05 with what became 0.1.0-pre.13. One long stop of 0.5 s, for a file that was still missing. Proton 11.0-100, SteamOS 3.8.28 | our own recording |
 | City of the Sun God | 53 on average | 0.1.0-pre.11, on battery | `/perf record`, 107 seconds |
 | there, in fights with up to six enemies | 50 | the same | the same |
 

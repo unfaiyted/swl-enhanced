@@ -1,8 +1,16 @@
 # Showcase: taking the pictures
 
-`tools/shoot` is a director for the pictures and films of the README. It goes through a list of scenes with you: a card in the game says what to do, windows are gone through by themselves, and you only play what has to be played. It is for developers and not part of a normal install. Not yet tried in the real game; with a stand-in for it every kind of scene has run.
+`tools/shoot` is a director for the pictures and films of the README. It goes through a list of scenes with you: a card in the game says what to do, windows are gone through by themselves, and you only play what has to be played. It is for developers and not part of a normal install.
 
-The list has 39 scenes in four parts, one for each way to play, so that you change it only three times. They last **5 and a half minutes** at most when added up, the 16 best of them 3 and a half. That is the length of the scenes alone. How long the ways between them, second tries and reading the card take, nobody has measured. You can stop after any scene and go on another day.
+**In short, for one evening:**
+
+1. Once: `./install.sh stage`, restart the game, switch on Addons > Stage, and run `tools/shoot check`
+2. Play with a controller (`/padmode controller`), log out to the list of characters, then type `tools/shoot best` in a terminal and go to the game. From here on everything is on the card
+3. F8 or Create + D-pad up: go on. Shift+F8 or Create + D-pad down: once more. `/skip`: another scene first. `/cut`: enough for today; the rest is taken another day
+4. Afterwards `tools/shoot verify` and `tools/shoot sheet`, and look at every picture twice: no name of a character of yours or of others, no cabal, no chat
+5. Everything lies in `~/Videos/swl-showcase`. Nothing goes into the repository or anywhere else before you say so: [Afterwards](#afterwards)
+
+The list has 44 scenes. They last **4 and a half minutes** at most when added up, the 18 best of them less than 3. That is the length of the scenes alone, without the ways between them and second tries.
 
 ## Before you begin
 
@@ -16,20 +24,16 @@ In the game:
 
 | What | For which scenes | Needed? |
 |---|---|---|
-| A character that can walk about in Kingsmouth and win against three weak enemies there. The level does not matter | all | yes |
-| Daylight, and a corner where nobody stands and nothing attacks | 1 to 10, 12 to 30 | yes |
+| A character that can walk about in Kingsmouth and win against three weak enemies there. The level does not matter | `fight`, `targets`, `loot`, `hotbars-fight` | yes |
+| Daylight, and a corner where nobody stands and nothing attacks | everything the tool does | yes |
 | Nothing open of the game's own windows, nothing half written in the chat | all | yes |
-| A mount, a pet and an emote on an extra hotbar (`/padmode extra`, then `/pad` > Hotbars). The card cannot wait for that: do it the day before | 7, 8 | yes, or skip them |
-| Your abilities on our hotbars (`/padmode hotbar`) | 9, 11 | yes, or skip them |
-| With the controller: our chat window on. Without it names cannot be hidden there | 12 to 38 | yes |
-| With the controller: tab targeting (Controller > Targets) | 32 | for that one |
-| With the controller: quests handed in by themselves (Settings > Quests), and a short mission near its end | 37 | or skip it |
-| Somebody with a mission that you can take | 36 | for that one |
-| An ability that is placed on the ground | 34 | or skip it |
-| A friend in your group who agrees to be filmed | 38 | or skip it |
-| A few things in the bags | 13 | looks better |
+| With the controller: our chat window on. Without it names cannot be hidden there | all with a controller | yes |
+| Your abilities on our hotbars (`/padmode hotbar`), and a mount, a pet and an emote on an extra hotbar (`/padmode extra`, then `/pad` > Hotbars). The card cannot wait for that: do it the day before | `spot-extra`, `spot-hotbars`, `hotbars-window`, `hotbars-fight` | looks better |
+| A few things in the bags | `bags`, `menus` | looks better |
+| Somebody with a mission that you can take | `talk` | for that one |
+| An ability that is placed on the ground | `ground` | or skip it |
 
-**Write down where the mission tracker stands** if you have moved it: scene 5 moves it, and Undo puts it back.
+**Write down where the mission tracker stands** if you have moved it: `move-hand` moves it, and Undo puts it back.
 
 Then, in a terminal: `tools/shoot` for everything, `tools/shoot best` for the best only, `tools/shoot mouse` for the parts 1 to 3, `tools/shoot controller` for part 4. Go to the game. From here on everything is on the card.
 
@@ -42,7 +46,7 @@ A card at the top says which scene it is, what to do, how it stands (*Ready*, *F
 | F8 | Create + D-pad up | `/take`, `/done` | goes on: begin, done, next scene |
 | Shift+F8 | Create + D-pad down | `/again` | once more; the one before is kept in the folder `old` |
 | | | `/skip` | another scene first |
-| | | `/scenes`, `/scenes 22`, `/scenes fight` | the list in the chat; go to one, also to one that is taken |
+| | | `/scenes`, `/scenes 31`, `/scenes fight` | the list in the chat; go to one, also to one that is taken |
 | | | `/cut` | enough for today |
 
 F8 has no use in the game. If you put it on a hotbar yourself, use the commands. The keys belong to the director only while it runs; the controller rumbles once when it begins to film and twice when it is done, if it can.
@@ -53,57 +57,24 @@ F8 has no use in the game. If you put it on a hotbar yourself, use the commands.
 
 ## The plan
 
-### Part 1: the game's own controls, `/padmode game`
+`tools/shoot list` shows all scenes with their place and length; they stand in [tools/scenes.txt](../tools/scenes.txt) in the order of a tour. \* is one of the best.
 
-Stand in the quiet corner.
-
-| | Scene | Who | What you do | What comes out |
-|---|---|---|---|---|
-| 1 * | `addons-tour` | tool | nothing | film, and pictures of the addons, of Perf and of Looks, each with a card |
-| 2 * | `play-question` | tool | nothing | film and picture of "How do you want to play?" |
-| 3 | `settings-mouse` | tool | nothing | picture of the settings |
-| 4 | `move-parts` | tool | nothing | two pictures: every display has a frame with its name |
-| 5 * | `move-hand` | you | type `/padhud`, then F8. Drag the mission tracker, turn the wheel over it, press Undo until it is back. F8 | film, with the pointer. Then "Done" in the window |
-| 6 | `own-screen` | you | close everything, look at something nice, F8 | picture of the game as it always was |
-
-### Part 2: extra hotbars beside the game's bar, `/padmode extra`
-
-The same corner.
-
-| | Scene | Who | What you do | What comes out |
-|---|---|---|---|---|
-| 7 | `extra-window` | tool | nothing | two pictures of the window for the extra hotbars |
-| 8 * | `extra-use` | you | F8, hold Alt, click an emote, then a mount, ride a few steps, F8 | film, with the pointer |
-
-### Part 3: our hotbars with mouse and keyboard, `/padmode hotbar`
-
-| | Scene | Who | What you do | What comes out |
-|---|---|---|---|---|
-| 9 * | `hotbars-window` | tool | nothing | film, and pictures of slots, keys and shape |
-| 10 | `classic-mouse` | you | type `/padmode mouse`, F8, turn the camera with the left button and yourself with the right one, run with both, F8, `/padmode mouse` again | film of a trial. Leave it out if it does not work well |
-| 11 * | `hotbars-fight` | you | go to three or more enemies, F8, walk up to them and fight with your keys | film; it begins and ends with the fight |
-
-### Part 4: a controller, `/padmode controller`
-
-Back to the quiet corner.
-
-| | Scene | Who | What you do |
+| | Where | Scenes | Who |
 |---|---|---|---|
-| 12 * to 28 | `menus` *, `bags`, `character`, `abilities`, `hotbar` *, `settings`, `perf` *, `hudlayout`, `largemap` *, `teleport`, `lore`, `agents`, `crafting`, `wardrobe`, `mounts`, `groupfinder`, `challenges` | tool | nothing. All of them follow each other |
-| 29 * | `pages` | you | R1 and each shape, then L2 and R2 |
-| 30 * | `dodge` | you | R1 twice, while walking |
-| 31 | `autorun` | you | along a road: L1 and the stick, then look around |
-| 32 * | `targets` | you | a bit away from three or more enemies: D-pad left and right |
-| 33 * | `fight` | you | walk up to them and fight, with L2 and R2 |
-| 34 | `ground` | you | an ability with a circle on the ground |
-| 35 * | `loot` | you | take the loot with Cross without stopping |
-| 36 * | `talk` | you | talk to somebody and take a mission |
-| 37 | `handin` | you | finish a mission and walk on |
-| 38 | `follow` | you | follow a friend of your group |
+| A | the launcher, before the game | `launcher` * | by hand, see below |
+| B | the list of characters | `characters` *: the names of your characters are replaced by invented ones, and your Aurum is hidden, as long as the card is there | tool |
+| C | into the world | `enter` *: **your press** lets the tool press the game's "Play" once, with the character that is chosen, or with the one whose place in the list (1 to 9) stands in the file `character` in the folder of the pictures. Then the loading picture is taken. It never creates, deletes, renames or buys | tool, after your press |
+| D | `/padmode game` | `question` *, `sizes`: what is asked at the first start. Only shown: no answer is given | tool |
+| E | one nice place, four times | `spot-own` *, `spot-extra` *, `spot-hotbars` *, `spot-controller` *. Do not turn or move between them, only type what the card says | tool |
+| F | `/padmode controller` | `menus` * to `groupfinder`: windows, one after the other | tool |
+| I | `/padmode controller`, near enemies | `pages`, `dodge`, `targets`, `fight` *, `ground`, `loot` *, `talk` * | you |
+| F, H | `/padmode game` | `settings-mouse`, `addons-mouse` *, `helpers`, `move-parts` by the tool, `move-hand` by you: drag the mission tracker, turn the wheel over it, press Undo until it is back | both |
+| I | `/padmode hotbar` | `hotbars-window` *, `hotbars-fight` * | both |
+| | a Steam Deck | `deck-hotbars`, `deck-menu`, `deck-sizes` | by hand |
 
-\* one of the best. `tools/shoot list` shows all of them with their length.
+There is no film that compares speed: what was measured stands in [performance.md](performance.md).
 
-### By hand: the launcher
+### By hand: the launcher, and a Steam Deck
 
 The launcher is another program and there before the game, so the director cannot film it.
 
@@ -112,9 +83,12 @@ The launcher is another program and there before the game, so the director canno
 3. Look at it: no name, no address, nothing of an account. Cut off what does not belong to it.
 4. `tools/shoot add launcher <file>`
 
+On a Deck the same with Steam's own screenshots (Steam button and R1), then `tools/shoot add deck-menu <file>`. The director itself has not been tried there: it needs `python3`, `ffmpeg` and ImageMagick, and the Deck's system comes without the last one and cannot be written to.
+
 ## Afterwards
 
 ```
+tools/shoot verify        finds what has gone wrong: black, empty, too short, standing still, another size, a step left out
 tools/shoot sheet         one page with everything: ~/Videos/swl-showcase/sheet.png
 tools/shoot look fight    a picture of every second of a film, to look for names
 tools/shoot make          small moving pictures and pictures for the README, says how large they are
@@ -123,26 +97,17 @@ tools/shoot use fight loot                          puts them into docs/pictures
 tools/shoot forget fight  take it again next time
 ```
 
-Only `use` changes anything in the repository, only for scenes that are named, and nothing is committed. Under "Pictures" the README has places for them (`<!-- shoot:... -->`), which stay empty until there is a picture. Below each picture it writes which way to play it shows. [gallery.md](gallery.md) shows all scenes and says which are still missing. `tools/shoot page` writes both anew.
+Only `use` changes anything in the repository, only for scenes that are named, and nothing is committed. [gallery.md](gallery.md) shows all scenes and says which are still missing. For a release `tools/shoot page ready` leaves the missing ones out, as `release/pages.py` refuses a page that points to nothing. `tools/shoot page` writes both anew.
 
 Films are 60 pictures a second in the game's own size, without sound, in `~/Videos/swl-showcase` (`SHOOT_OUT` changes that): a few MB a second. The small ones are WebP, as GitHub shows them in a README without a click: 640 or 800 wide, 15 pictures a second, 2.5 MB at most. Longer or finer ones are made coarser until they fit.
 
 ## Where each picture goes in the README
 
-`tools/shoot use` fills the tables under "Pictures". These few belong higher up, where they say more. They are not in the README yet, so that no broken picture is there. After `use`, paste the text at the place named, then run `tools/shoot page`: what stands elsewhere in the README is left out of the tables.
+[readme-plan.md](readme-plan.md) says what stands where. The README names its pictures itself; `tools/shoot use` only renews the files, and [gallery.md](gallery.md) is written anew. Then look at all of it on one page, before anything is committed:
 
-| File in `docs/pictures` | Where in the README | To paste |
-|---|---|---|
-| `addons-tour-clip.webp` | Addons, above the table | `![The addons, with a card for every switch](docs/pictures/addons-tour-clip.webp)<br><sub>With the game's own controls. The same in every way to play</sub>` |
-| `question.webp` | Ways to play, below the first paragraph | `![How do you want to play?](docs/pictures/question.webp)<br><sub>Asked at the first start, here with the game's own controls</sub>` |
-| `own-screen.webp` | Ways to play, below the table | `![The game's own screen, and one small button](docs/pictures/own-screen.webp)<br><sub>The game's own controls</sub>` |
-| `extra-use-clip.webp` | Ways to play, below that | `![An emote and a mount from an extra hotbar](docs/pictures/extra-use-clip.webp)<br><sub>The game's own controls, with extra hotbars</sub>` |
-| `hotbars-fight-clip.webp` | Ways to play, below that | `![A fight with our hotbars](docs/pictures/hotbars-fight-clip.webp)<br><sub>Our hotbars, with mouse and keyboard</sub>` |
-| `fight-clip.webp` | Ways to play, below that | `![A fight with the cross hotbar](docs/pictures/fight-clip.webp)<br><sub>With a controller</sub>` |
-| `move-hand-clip.webp` | Ways to play, below the sentence with `/padhud` | `![Moving the mission tracker with the mouse](docs/pictures/move-hand-clip.webp)<br><sub>With the game's own controls</sub>` |
-| `launcher.webp` | Install, below "Update" | `![Our panel in the game's launcher](docs/pictures/launcher.webp)<br><sub>In the game's launcher, for every way to play</sub>` |
-
-The rest goes into the tables by itself: `perf-mouse`, `looks-mouse`, `addons-mouse`, `settings-mouse`, `move-parts`, `move-quests`, `extra-slots`, `extra-shape`, `hotbars-slots`, `hotbars-keys` and `hotbars-shape` (`.webp`), `play-question-clip.webp`, `hotbars-window-clip.webp` and `classic-mouse-clip.webp`. The README takes the first of each scene, the gallery all.
+```
+tools/review        writes build/review/review.html: every picture as it will be published, beside the one it replaces, and the README below
+```
 
 ## Names
 

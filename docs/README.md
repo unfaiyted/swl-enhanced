@@ -22,4 +22,4 @@
 - [release.md](release.md): how a release is made and what is in it
 - [roadmap.md](roadmap.md): what is unconfirmed and what comes next
 - [performance.md](performance.md), [trials.md](trials.md): what was measured, and what waits for a trial
-- [showcase.md](showcase.md), [stage.md](stage.md): taking the pictures
+- [showcase.md](showcase.md), [stage.md](stage.md): taking the pictures; [readme-plan.md](readme-plan.md): where they stand in the README
