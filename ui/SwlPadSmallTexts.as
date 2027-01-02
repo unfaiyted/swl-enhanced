@@ -5,5 +5,6 @@ class SwlPadSmallTexts extends SwlPadMessages {
     function setting(key:String, usual:Number):Number { return host.num(key, usual); }
     function stamp():Object { return host.values; }
     function over():Void { apply(false); chosen = []; read(false); } // moving has ended: what stands where the game has it is left alone again
+    function sign():Void { host.top.mail.place(); }
     function say(s:String):Void { SwlPadSmall.say(s); }
 }

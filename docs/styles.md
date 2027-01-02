@@ -315,7 +315,7 @@ Picture: `build/study/study-button.png`.
 - In the game's own style it can be clicked when the game shows its pointer (Alt). In the new style always. In the controller style it is off by default
 - The addon page of today's small UI has no groups and explanations. The window of the large UI has them and takes the mouse, but it leans on the large UI. It should become a clip of its own that any style loads when it is opened. Until then the small page does
 
-**The game's own menu** at the top left (seen in `MainMenuWindow`) has fixed entries, built in its script. Nothing in the scripts lets others sign in there, and we change no file of the game. So the button stands beside it. Putting a clip into the game's bar from outside would be possible, but it breaks when the bar is loaded again.
+**The game's own menu** at the top left (seen in `MainMenuWindow`) has fixed entries, built in its script. Nothing in the scripts lets others sign in there, and we change no file of the game. So the button stands beside it. Putting a clip into the game's bar from outside would be possible, but it breaks when the bar is loaded again. When the bar hides while you play (`TopMenu=0`, [hud.md](hud.md#the-top-menu-and-the-compass)), the button goes with it and is there whenever the pointer is.
 
 ## F. Order of the work
 

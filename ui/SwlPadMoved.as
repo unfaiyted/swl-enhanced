@@ -5,6 +5,7 @@ class SwlPadMoved extends SwlPadMessages {
     function opened():Boolean { return host.screens[13].open; }
     function setting(key:String, usual:Number):Number { return SwlPadCfg.num(key); }
     function stamp():Object { return SwlPadCfg.nums; }
+    function sign():Void { SwlPadTop.mail.place(); }
     function say(s:String):Void { SwlPadBar.say(s); }
     function stop():Void { SwlPadRota.end(this); super.stop(); }
 }

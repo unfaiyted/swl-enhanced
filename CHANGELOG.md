@@ -1,5 +1,26 @@
 # Changelog
 
+## Not released
+
+**New**
+
+- **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
+
+**Smoother fights**
+
+- **Our interface does less in every moment, and its larger jobs take turns.** Made for the Steam Deck, where each of them could be felt: the hotbar looks at one or two of its slots at a time instead of all sixteen, the bags are counted a part at a time, and the quest list, the facts for addons, the bags and the group never share a picture. After a long frame the quest list and the facts step back for a moment. Windows that are closed cost nearly nothing. Presses, cooldowns, casts, health, targets and warnings come as fast as before; the numbers for it are in `docs/performance.md`.
+- **A slot that switches something on or off** (sprint by itself, follow) lights up at once when you press it, not up to a quarter of a second later.
+- **News of a quest is spread over two or three steps** instead of one large one: what the game says about your quests is asked for in one, and the lines are written in the next.
+- **On trial, off: "Let hidden displays rest"** (`RestHidden` under `[HUD]`). While our displays of health and target are shown, the game's own ones go on counting down every effect behind them. With this they stop, and have everything back as soon as ours are switched off. Not measured in the game yet.
+- `ready` knows 5 more shaders, from first fights on a Steam Deck.
+- The report of `/perf record` said too little for each part of our interface: the parts are added up once a minute but were divided by the whole time. Now it says for which time they stand.
+
+**Small screens and sizes**
+
+- **The game's menu line at the top can hide while you play.** "Top menu" in the settings (Game's displays, and with mouse and keyboard the first page of `/pad`): always, only in menus, or never. "Only in menus" shows it while our main menu is open or the game shows its pointer, for example with Alt, and not while you talk to somebody. That is the usual choice together with the sizes for a small screen; everywhere else nothing changes until you choose it. What you have set yourself stays.
+- **New mail is still announced while the menu line is hidden:** a small letter at the top right, until you have read it. Going through the HUD stops at it, and Cross opens the mail. You can move it with the game's messages ("Move the HUD", or "Move things on the screen").
+- **The compass has a switch of its own.** Until now one setting was for both. If you had switched both off, the compass stays off, and the menu line comes only in menus.
+
 ## 0.1.0-pre.12, 2027-01-01
 
 This version changes the loader, the one file that the launcher itself keeps open: it comes with "Update now" in the launcher, not by itself.
@@ -14,7 +35,6 @@ This version changes the loader, the one file that the launcher itself keeps ope
 
 **New**
 
-- **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
 - **More for the slots of both hotbars and for the buttons, none of which needs a key of the game:** yourself and members 2 to 5 of your group as a target, the target of your friend ("Attack what your friend attacks"), group search, lockouts, screenshot, hide the interface, walk or run, draw the weapon.
 - **The timers, counters and progress bars of missions, and the score of PvP, can be moved and sized** with the controller (main menu, "Move the HUD") and with the mouse ("Move things on the screen"). You do not have to wait until the game shows one: an example stands in its place.
 - **Currencies and group search in the main menu** (Activities). Currencies shows all you have, with the most you can keep where the game tells it, and the keys for dungeons, scenarios and lairs. What is nearly full says so. Group search opens the game's own window.
@@ -25,12 +45,6 @@ This version changes the loader, the one file that the launcher itself keeps ope
 **Smoother fights**
 
 - **Our interface does less in a fight, above all in a raid.** When a boss falls and many lines of loot come at once, the game is no longer asked for the whole raid with each line. The name and rank of your target, its effects and the bags are asked about only as often as needed. The hotbars leave nothing behind for the Flash engine to clean up when a cooldown begins or an ability lights up. This also holds for the hotbars for mouse and keyboard. What you see is the same, with one exception: in a fight, something that gets into your bags without the game saying so is listed after up to 4 seconds instead of 1.5. Work that comes up once in a while, such as the list of a raid and the look into your bags, never falls into the same picture any more. Markers that change while our map is open, such as a champion, show up a little sooner than before.
-- **Our interface does less in every moment, and its larger jobs take turns.** Made for the Steam Deck, where each of them could be felt: the hotbar looks at one or two of its slots at a time instead of all sixteen, the bags are counted a part at a time, and the quest list, the facts for addons, the bags and the group never share a picture. After a long frame the quest list and the facts step back for a moment. Windows that are closed cost nearly nothing. Presses, cooldowns, casts, health, targets and warnings come as fast as before; the numbers for it are in `docs/performance.md`.
-- **A slot that switches something on or off** (sprint by itself, follow) lights up at once when you press it, not up to a quarter of a second later.
-- **News of a quest is spread over two or three steps** instead of one large one: what the game says about your quests is asked for in one, and the lines are written in the next.
-- **On trial, off: "Let hidden displays rest"** (`RestHidden` under `[HUD]`). While our displays of health and target are shown, the game's own ones go on counting down every effect behind them. With this they stop, and have everything back as soon as ours are switched off. Not measured in the game yet.
-- `ready` knows 5 more shaders, from first fights on a Steam Deck.
-- The report of `/perf record` said too little for each part of our interface: the parts are added up once a minute but were divided by the whole time. Now it says for which time they stand.
 
 **Windows and questions**
 

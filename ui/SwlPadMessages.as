@@ -2,9 +2,9 @@
 // Everything is an offset from where the game puts it, so its own rules for screens and languages stay. 0 / 0 / 100: not touched at all.
 // Each of our two UIs has a class of its own on top of this one: where the settings come from, and when things are being moved.
 class SwlPadMessages {
-    // key in [Moved], label, kind: "t" subtitles, "m" a module (its name for HUDController or _root), "p" start places inside GetEffectsController. Then an example.
+    // key in [Moved], label, kind: "t" subtitles, "m" a module (its name for HUDController or _root), "p" start places inside GetEffectsController, "s" our own sign for unread mail (SwlPadMail), which puts itself there. Then an example.
     static var PARTS:Array = [["Subtitles", "Subtitles", "t", "What people say appears here."], ["Fifo", "Short messages", "m", "A short message of the game", "FIFO"], ["Mission", "Mission progress", "m", "Mission tier complete", "MissionTierTextEffect"],
-        ["Hint", "Hints for new players", "p", "A hint for new players", ["m_TutorialStartPos"]], ["Reward", "Rewards, titles and levels", "p", "You receive something", ["m_GetEffectStartPos", "m_TitleEffectStartPos", "m_LevelEffectStartPos"]], ["Lore", "Achievements and lore", "p", "Lore found", ["m_AchievementStartPos", "m_LoreStartPos"]], ["Pointer", "Line shown with the pointer", "m", "Press a button to aim again", "MouseModeOverlay"]];
+        ["Hint", "Hints for new players", "p", "A hint for new players", ["m_TutorialStartPos"]], ["Reward", "Rewards, titles and levels", "p", "You receive something", ["m_GetEffectStartPos", "m_TitleEffectStartPos", "m_LevelEffectStartPos"]], ["Lore", "Achievements and lore", "p", "Lore found", ["m_AchievementStartPos", "m_LoreStartPos"]], ["Pointer", "Line shown with the pointer", "m", "Press a button to aim again", "MouseModeOverlay"], ["Mail", "Sign for new mail", "s", "Mail"]]; static var MAIL:Array = PARTS[PARTS.length - 1];
     var titles:Array; var tick:Number; var told:Object; var chosen:Array; var some:Boolean; // chosen: what the player chose for each, read when the settings are others; asking for all of it in every frame costs more than the rest of the UI. some: is any of them moved?
     function SwlPadMessages() { titles = []; chosen = []; tick = 0; told = {}; some = false; }
     function parts():Array { return PARTS; } // for SwlPadMove, a clip of its own
@@ -12,6 +12,7 @@ class SwlPadMessages {
     function opened():Boolean { return false; } // are they being moved?
     function stamp():Object { return undefined; } // another one when the settings are others
     function say(s:String):Void {}
+    function sign():Void {} // the settings were read: our own sign takes its place
     function get(id:String, what:String):Number { return setting("Moved." + id + what, what == "Scale" ? 100 : 0); }
     static function scales(p:Array):Boolean { return p[2] != "p"; } // the game draws those in one size for all
     static function part(n:String):MovieClip { var c:MovieClip = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }
@@ -19,7 +20,7 @@ class SwlPadMessages {
     static function unit():Number { var n:Number = Number(com.GameInterface.DistributedValue.GetDValue("GUIResolutionScale")); return n > 0 ? n : 1; }
 
     function frame():Void { var open:Boolean = opened(); if (open || (tick % 10 == 0 && of !== stamp())) { of = open ? undefined : stamp(); read(open); } tick++; if (some) apply(false); } var of:Object; /* the settings as they were read */ var made:Number; var many:Number; var until:Number; // made, many: the client's list of windows as it was last; until: the step up to which one of them may still become a subtitle
-    function read(open:Boolean):Void { some = false; for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var o:Object = {x:get(p[0], "X"), y:get(p[0], "Y"), k:scales(p) ? get(p[0], "Scale") : 100}; o.on_ = open || chosen[i].on_ == true || o.x != 0 || o.y != 0 || o.k != 100; chosen[i] = o; if (o.on_) some = true; } } // on_: moved, now or before; the others are left alone altogether
+    function read(open:Boolean):Void { sign(); some = false; for (var i:Number = 0; i < PARTS.length; i++) { var p:Array = PARTS[i]; var o:Object = {x:get(p[0], "X"), y:get(p[0], "Y"), k:scales(p) ? get(p[0], "Scale") : 100}; o.on_ = p[2] != "s" && (open || chosen[i].on_ == true || o.x != 0 || o.y != 0 || o.k != 100); chosen[i] = o; if (o.on_) some = true; } } // on_: moved, now or before; the others are left alone altogether
     function apply(home:Boolean):Void { // home: everything back to where the game had it
         for (var i:Number = 0; i < PARTS.length; i++) { if (chosen[i].on_ != true) continue; var p:Array = PARTS[i]; if (p[2] == "p" && !home && tick % 10 != 1 && !opened()) continue; /* only read when the game shows one, and made anew when the screen changes */ var x:Number = home ? 0 : chosen[i].x; var y:Number = home ? 0 : chosen[i].y; var k:Number = home ? 100 : chosen[i].k;
             if (p[2] == "t") subtitles(x, y, k); else if (p[2] == "m") place(module(p), x, y, k / 100, middle(p)); else { var g:Object = part("GetEffectsController"); for (var j:Number = 0; j < p[4].length; j++) point(g[p[4][j]], x, y, p[0] == "Hint" ? 10 : undefined); } }
@@ -60,13 +61,14 @@ class SwlPadMessages {
 
     // ---- for whoever moves them: where it is, or would be ----
     function live(p:Array):Object {
+        if (p[2] == "s") return opened() ? area(p) : undefined; // it stands there itself
         if (p[2] == "t") { var c:MovieClip = titles[titles.length - 1]; if (c._parent == undefined) return undefined; var a:Object = c.getBounds(_root); return a; } // whole width: that is how far lines may go
         var m:MovieClip = p[2] == "m" ? module(p) : p[0] == "Hint" ? part("GetEffectsController").m_TutorialClip : undefined; if (m._parent == undefined || !m._visible || !(m._width > 4)) return undefined; return m.getBounds(_root);
     }
     function area(p:Array):Object {
         var v:Object = Stage["visibleRect"]; var u:Number = unit(); var k:Number = scales(p) ? get(p[0], "Scale") / 100 : 1; var x:Number = v.x + v.width / 2; var y:Number; var w:Number = 400 * u; var h:Number = 44 * u; // as the game works it out
         if (p[0] == "Subtitles") { w = Math.min(760 * u, v.width - 120) * k; h = 46 * u * k; y = v.y + Math.min(v.height - 125 * u, v.height * .95 - 70 * u) - h / 2; } else if (p[0] == "Fifo") { w *= k; h *= k; y = v.y + 50 + 80 * u * k; } else if (p[0] == "Mission") { w *= k; h *= k; y = v.y + v.height * .35; }
-        else if (p[0] == "Hint") { w = 380 * u; h = 110 * u; x = Math.max(v.x + 10, x - 715 * u) + w / 2; /* see point */ y = v.y + v.height - 350 * u + h / 2; } else if (p[0] == "Reward") { h = 90 * u; y = v.y + 200 * u; } else if (p[0] == "Lore") { h = 90 * u; y = v.y + v.height - 235 * u; } else { w *= k; h *= k; y = v.y + 75 + h / 2; }
+        else if (p[0] == "Hint") { w = 380 * u; h = 110 * u; x = Math.max(v.x + 10, x - 715 * u) + w / 2; /* see point */ y = v.y + v.height - 350 * u + h / 2; } else if (p[0] == "Reward") { h = 90 * u; y = v.y + 200 * u; } else if (p[0] == "Mail") { w = 30 * u * k; h = 26 * u * k; x = v.x + v.width - Math.max(225, 225 * u) - 15 * u; y = v.y + 3 * u + h / 2; /* left of the minimap, above the counters of missions */ } else if (p[0] == "Lore") { h = 90 * u; y = v.y + v.height - 235 * u; } else { w *= k; h *= k; y = v.y + 75 + h / 2; }
         x += get(p[0], "X"); y += get(p[0], "Y"); return {xMin:x - w / 2, xMax:x + w / 2, yMin:y - h / 2, yMax:y + h / 2};
     }
     function stop():Void { if (some) apply(true); some = false; }

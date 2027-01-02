@@ -72,8 +72,9 @@ The switch "Sizes for a small screen" in the settings (Sizes and addons; with mo
 | `Map.Width`, `Map.Height`, `Map.Scale` | 420, 340, 100 | 440, 320, 120 |
 | `Chat.X`, `Chat.Y`, `Chat.Height` | 40, -60, 230 | 12, -20, 300: in the corner, higher instead of wide. Above the cast bars it would be wider, but lie on the list of a full group |
 | `Loot.X` | 40 | 330: beside the group, not under it |
+| `HUD.TopMenu`, and with mouse and keyboard `Style1.TopMenu` | 1, always | 0, only in menus: the game's menu line at the top hides while you play ([hud.md](hud.md#the-top-menu-and-the-compass)) |
 
-With mouse and keyboard only the first two count.
+With mouse and keyboard only the first two and `Style1.TopMenu` count.
 
 - **Nothing of it is written** (`SwlPadSizes`). `Settings.SmallScreen` (missing: not asked, 0, 1) is the only answer in the file. While it is on and the screen is small, what stands at its usual value counts as the one on the right. What the player has set stays. So "off" gives back exactly what was there, and on a television, or any larger screen, everything has its usual size.
 - Somebody may want the usual value on the small screen, too. In the file that looks like "not set", so `Settings.SmallOwn` keeps a bit for it (the order is that of `SwlPadSizes.KEYS`).
