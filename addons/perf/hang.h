@@ -2,6 +2,7 @@
 // Once no picture has been shown for 5 s, a thread of ours writes into hang.txt where the main and the drawing thread stand and which calls led there: 8 looks, a second apart, each written at once. Whoever stands at the same place without using the processor waits; whoever uses it goes round and round. With it the locks a waiting thread stands before, and who has them. Then once the same for all other threads.
 // Always there: until something stands still it only looks at the clock, once a second. As in watch.h a thread is stopped for a moment to look at it, never two at once, and meanwhile nothing is done that could wait for it.
 // What stands may hold the lock of the heap or of the loader. So everything needed is fetched before (file, threads, modules), and here nothing takes memory, loads or opens anything. Only at the very end, when all of that is written, are threads looked for that began since.
+// A game that closes ends its drawing thread early. If the process is still there 10 s, one and three minutes later, the same is written once more each time: who keeps it from ending. The client itself may wait two minutes for a download.
 // Only addresses, names of files and of the functions of Windows, and numbers of threads are written: nothing of what is in memory.
 #pragma once
 #include <windows.h>
@@ -13,7 +14,7 @@
 #include "stand.h"
 #include "depth.h"
 namespace hang {
-enum { ALWAYS = 1000, WAYS = 56, COPY = 64 << 10, THREADS = 160, MODULES = 200, RECORDS = 6, CLOSE = 400, BIG = 1 << 20 }; static DWORD AFTER = 5000, GAP = 1000; static int LOOKS = 8;
+enum { ALWAYS = 1000, WAYS = 56, COPY = 64 << 10, THREADS = 160, MODULES = 200, RECORDS = 6, CLOSE = 400, BIG = 1 << 20 }; static DWORD AFTER = 5000, GAP = 1000; static int LOOKS = 8; static DWORD STAYS = 10000;
 struct Module { DWORD base, end, from, to; char name[28]; }; static Module g_m[MODULES]; static int g_modules;
 struct Thread { DWORD id, teb, start; HANDLE h; ULONGLONG used; bool told; }; static Thread g_t[THREADS]; static int g_threads; static DWORD g_main, g_render, g_seen; // used: of the processor, in 100 ns, at the last look
 static HANDLE g_file = INVALID_HANDLE_VALUE, g_end, g_thread; static const volatile DWORD* g_shown; static const volatile DWORD* g_lock; static bool (*g_hidden)(); static volatile LONG g_records; // shown: tick of the last picture, 0: none yet. lock: the owner of the client's lock of the drawing. hidden: is the window put away
@@ -66,14 +67,14 @@ static void look(Thread& t, bool first) {
 // ---------- the thread that draws ends though the game goes on ----------
 // Then the main thread waits for it for good, and nothing says why: Wine ends a single thread without a word, and with 0 as its answer, if its stack has run over and dealing with that needs more of it (seen in test/findhang.cpp). So we wait for that thread itself. Wine leaves the stack of an ended thread where it is until the next one ends, so what lies on it can still be read right after.
 // And its last exceptions, whoever deals with them afterwards: looked at only, always passed on.
-struct Fault { DWORD code, at, first, second, esp, tick, n, stack[256]; }; enum { FAULTS = 8 }; static Fault g_faults[FAULTS]; static volatile LONG g_faultN, g_within; static void* g_ear; static HANDLE g_draws; static DWORD g_base, g_low, g_teb; static bool g_dead;
+struct Fault { DWORD code, at, first, second, esp, tick, n, stack[256]; }; enum { FAULTS = 8 }; static Fault g_faults[FAULTS]; static volatile LONG g_faultN, g_within; static void* g_ear; static HANDLE g_draws; static DWORD g_base, g_low, g_teb; static bool g_dead; static DWORD g_deadAt;
 static LONG CALLBACK heard(EXCEPTION_POINTERS* p) { // on the thread it happens to, perhaps with next to no stack left: no lock, no memory taken, little stack used
     if (GetCurrentThreadId() != g_render || !g_base) return EXCEPTION_CONTINUE_SEARCH; DWORD c = p->ExceptionRecord->ExceptionCode; if (c == 0x406D1388 || c == 0x40010006 || c == 0x4001000A) return EXCEPTION_CONTINUE_SEARCH; // the name of a thread, a line for a debugger
     InterlockedIncrement(&g_within); Fault& f = g_faults[(DWORD)g_faultN % FAULTS]; f.code = c; f.at = (DWORD)p->ExceptionRecord->ExceptionAddress; f.first = p->ExceptionRecord->NumberParameters > 0 ? p->ExceptionRecord->ExceptionInformation[0] : 0; f.second = p->ExceptionRecord->NumberParameters > 1 ? p->ExceptionRecord->ExceptionInformation[1] : 0; f.esp = p->ContextRecord->Esp; f.tick = GetTickCount(); f.n = 0;
     if (!(f.esp & 3) && f.esp >= g_low && f.esp < g_base) for (auto s = (volatile const DWORD*)f.esp; f.n < 256 && (DWORD)(s + f.n) < g_base; f.n++) f.stack[f.n] = s[f.n]; InterlockedIncrement(&g_faultN); InterlockedDecrement(&g_within); return EXCEPTION_CONTINUE_SEARCH;
 }
 static void ended() { // right after the end of the drawing thread
-    DWORD code = 0; GetExitCodeThread(g_draws, &code); CloseHandle(g_draws); g_draws = 0; DWORD owner = g_lock ? *g_lock : 0; g_dead = true; bool calm = !code && owner != g_render; // its own way out, as when the game closes: then without the stack
+    DWORD code = 0; GetExitCodeThread(g_draws, &code); CloseHandle(g_draws); g_draws = 0; DWORD owner = g_lock ? *g_lock : 0; g_dead = true; g_deadAt = GetTickCount(); bool calm = !code && owner != g_render; // its own way out, as when the game closes: then without the stack
     SYSTEMTIME s; GetLocalTime(&s); g_n = 0;
     add("\r\n==== %04d-%02d-%02d %02d:%02d:%02d: the drawing thread %lx has ENDED, code %lx, the lock of the drawing: %s\r\n", s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond, g_render, code, owner == g_render ? "it still has it" : owner ? "somebody else has it" : "free"); if (calm) add("  as it does when the game closes\r\n");
     out();
@@ -96,8 +97,9 @@ static void record(DWORD shown) {
     auto rest = [](int from) { for (int i = from; i < g_threads; i++) if (g_t[i].id != g_main && g_t[i].id != g_render) { look(g_t[i], true); out(); } }; add("-- all other threads, once\r\n"); rest(0); int had = g_threads; add("-- those that began since the list was made\r\n"); out(); threads(); if (g_threads < had) had = 0; rest(had); add("-- that is all\r\n"); out();
 }
 static DWORD WINAPI run(void*) {
-    DWORD told = 0; bool over = true; for (;;) {
-        HANDLE both[2] = {g_end, g_draws}; DWORD got = WaitForMultipleObjects(g_draws ? 2 : 1, both, FALSE, AFTER < ALWAYS ? AFTER : ALWAYS); if (got == WAIT_OBJECT_0 + 1) { ended(); continue; } if (got != WAIT_TIMEOUT) return 0; DWORD s = *g_shown, now = GetTickCount(); if (!s) continue;
+    DWORD told = 0; bool over = true; int late = 0; static const int when[3] = {1, 6, 18}; // times STAYS
+    for (;;) {
+        HANDLE both[2] = {g_end, g_draws}; DWORD got = WaitForMultipleObjects(g_draws ? 2 : 1, both, FALSE, AFTER < ALWAYS ? AFTER : ALWAYS); if (got == WAIT_OBJECT_0 + 1) { ended(); continue; } if (got != WAIT_TIMEOUT) return 0; if (g_dead && late < 3 && GetTickCount() - g_deadAt >= STAYS * when[late]) { late++; g_n = 0; add("\r\n-- the drawing thread has ended %.0f s ago, and the game is still here. Who keeps it:\r\n", (GetTickCount() - g_deadAt) / 1000.); out(); threads(); record(*g_shown); continue; } DWORD s = *g_shown, now = GetTickCount(); if (!s) continue;
         if (!over && s != told) { over = true; g_n = 0; add("-- the game goes on, it stood for less than %.0f s\r\n", (now - told) / 1000.); out(); } DWORD gone = now - s; if ((LONG)gone < 0) continue; // a picture just now
         if (gone < 1000) { if (now - g_seen > 60000) { modules(); threads(); } continue; } if (gone < AFTER || s == told || g_records >= RECORDS || g_hidden()) continue;
         told = s; over = false; InterlockedIncrement(&g_records); record(s);

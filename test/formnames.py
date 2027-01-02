@@ -35,7 +35,7 @@ src/loader.cpp: c->build
 src/loader.cpp: exe
 # words of ours and numbers: how long the window took, and the kinds, numbers and ages of files
 src/parting.h: w in "quit, %s, of these the c"
-src/parting.h: o in "quit: the client waits f"
+src/parting.h: o in "quit: %d downloads are s"
 # a sentence of src/codes.h, words of src/parts.h
 addons/perf/addon.cpp: f in ""
 src/session.h: w in "code SWL-%d: %s"

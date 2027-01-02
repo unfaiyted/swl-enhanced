@@ -3,7 +3,7 @@
 //  - We write down what was given up, and when the client says "still loading" we look at the same requests, under the same lock, by the same clock. If each one that is young enough to count was given up, and its place in the index still says "not here, being downloaded", the answer is "no". One other that still loads, and the answer stays "yes".
 //  - A file that is here can need one that is not: a figure's physics (1010516) needs its mesh (1010001). Its request has its own part behind it (state 4) and waits for its children only (0x974CF0). If all of them were given up, or wait for such ones themselves, it is held up by nothing else either, and does not count.
 //  - From there on the client does what it does after 120 s. The request stays open, as then; nothing is closed, freed or marked, nothing is asked of any server, and the piece is missing as it would be.
-//  - What the client answers itself is taken first: nothing is looked at if it says "no" or if nothing was given up. Only the loading screen asks through us, not the other places (0x94AE4E, 0xC70F00, 0x420A41).
+//  - What the client answers itself is taken first: nothing is looked at if it says "no" or if nothing was given up. Only the loading screen asks through us. The places at the end of the game (0x420A41, 0xC70F00, 0x94AE4E) belong to the core, which asks atEnd() there (src/parting.h).
 //  - Switched on later, it knows only what was given up since: the rest is waited for, as ever.
 #pragma once
 namespace tweak { namespace givenup {
@@ -37,6 +37,9 @@ static void ended() { if (g_since && g_lasted && !g_hasLast) InterlockedExchange
 __attribute__((force_align_arg_pointer)) static bool __cdecl onAsk() { // the main thread, every fifth turn at the end of a loading screen
     InterlockedIncrement(&g_work); bool r = ((Loading)g_ask.was)(); g_asked++; if (r && g_count) { Done d; const LONGLONG a = now(); r = others(d); const double t = ms(now() - a); if (t > g_most) g_most = t; if (r) g_held++; else if (d.n) { g_passed++; g_requests += d.n; g_saved += d.saved; if (!g_has) { g_done = d; InterlockedExchange(&g_has, 1); } }
         const DWORD at = GetTickCount(); if (r) { if (!g_since || at - g_at > SLOW) g_since = due::stamp(at); g_at = at; if ((int)(at - g_since) >= SLOW && !g_hasLast) g_last = d, g_lasted = at - g_since; } else ended(); } else if (!r) ended(); InterlockedDecrement(&g_work); return r; }
+// For the core at the end of the game: does anything still load that was not given up? given: how many were
+__attribute__((force_align_arg_pointer)) static int __cdecl atEnd(int* given) { InterlockedIncrement(&g_work); bool r = true; if (g_count) { Done d; r = others(d); *given = d.n; } InterlockedDecrement(&g_work); return r; }
+static void offer(bool on) { char b[32]; snprintf(b, sizeof b, "%lu %lx", GetCurrentProcessId(), (unsigned long)(size_t)atEnd); SetEnvironmentVariableA("SWLPAD_GIVENUP", on ? b : 0); }
 static bool find() {
     using namespace patch; static bool looked, found; if (looked) return found; looked = true; HMODULE m = client(); if (!m) return false;
     U8* a = only(m, "E8 ?? ?? ?? ?? 84 C0 74 3C 80 3D ?? ?? ?? ?? 00 0F 84 E9 00 00 00 83 3D ?? ?? ?? ?? 00 74 1C 68"); U8* f = a ? target(a) : 0; // 0x427DF2, the state in which it waits to be let in
@@ -47,7 +50,7 @@ static bool find() {
     U8** man = *(U8***)(f + 0x10); if (!inside(man)) return false; g_ask = {a, (void*)onAsk, f}; g_fail = {b + 11, (void*)onFail, g}; g_tells = c; g_manager = man; return found = true;
 }
 static bool can(char* why, int size) { bool ok = find(); snprintf(why, size, "%s", ok ? "all five places were found" : NOT_FOUND); return ok; }
-static bool set(bool on) { using namespace patch; if (on) { if (lead(g_fail) && lead(g_ask)) return true; } bool ok = undo(g_ask); ok = undo(g_fail) && ok; return quiet(g_work) && ok && !on; }
+static bool set(bool on) { using namespace patch; if (on) { if (lead(g_fail) && lead(g_ask)) { offer(true); return true; } } offer(false); bool ok = undo(g_ask); ok = undo(g_fail) && ok; return quiet(g_work) && ok && !on; }
 static bool waited(char* o, int size) { // the same for one that waited long, and what for. Only if something was given up: else nothing is looked at
     if (!g_hasLast) return false; const Done d = g_last; const DWORD t = g_lasted; g_lasted = 0; InterlockedExchange(&g_hasLast, 0); snprintf(o, size, "the loading screen waited %.0f s for files that were still loading, at the end for %u:%u, state %u, with %u others that it needs", t / 1000., d.openKind, d.openId, d.openState, d.openChildren); return true; }
 static bool line(char* o, int size) { // one for a loading screen that was let out, on Perf's thread. false: none
