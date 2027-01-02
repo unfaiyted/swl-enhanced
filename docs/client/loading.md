@@ -520,10 +520,23 @@ Loading screens of 100 s and more. Found with the client alone in a closed room 
 3. If the download fails, it is tried once more, and then `0x959D20` marks the task as failed and calls what was given with it, `0x94F890`. That looks whether the task failed, and if so **does nothing** (`0x94F8A5`). A file with a wrong checksum is marked as refused (0x40), and then its request ends as failed; this one is not.
 4. So 0x80 stays for the rest of the session. Each time the request is asked again the answer is "being downloaded", and nobody downloads it. It ends by nothing but the 120 s.
 
-**Built: `givenup`** (`addons/perf/t_givenup.h`), off by default, not in the real client yet. It writes down which files were given up (at `0x958553`). When the loading screen is told "still loading", it goes through the same requests under the same lock, and if each one that counts was given up and its place still says so, the answer is "no". One other, however slow, and the client's answer stays. What follows is what the client does after 120 s: the request stays open, the thing has no soft shadow.
+**Built: `givenup`** (`addons/perf/t_givenup.h`), off by default. Tried in the real client in the closed room, never with Funcom's server:
+
+| Journey (seconds) | without | with, first version | with, and a server that answers 404 |
+|---|---|---|---|
+| to London, nothing missing before | 10.7 | 10.9 | 13.8 |
+| to Kingsmouth | 102.8 | 7.0 | 7.0 |
+| to the Polaris | 129.9 | 10.4 | 10.8 |
+| back to Agartha | 98.2 | 99.4 | 99.7 |
+
+With a server that sent 16 files after 20 to 30 s and nothing of the rest, the journey to Kingsmouth took 70.5 s with and 102.6 s without: it ended 3 s after the last of the 16. Pictures of four places, 15 s after arriving, showed no difference.
+
+The way back to Agartha still hung, on a file that is here and needs a missing one. That is repaired since (below).
+
+ It writes down which files were given up (at `0x958553`). When the loading screen is told "still loading", it goes through the same requests under the same lock, and if each one that counts was given up and its place still says so, the answer is "no". One other, however slow, and the client's answer stays. The same goes for a file that is here but needs one that was given up: seen with a figure's physics (1010516) and its mesh (1010001), which held a journey for 99.4 s in the first trial. Such a request has read its own part (state 4 at +0x68 of the resource, set at `0x974D3F`) and waits for its children (+0x30 of the request, `0x974CF0`); it does not count if all of them were given up or wait for such ones themselves. If a loading screen waits for more than 5 s and something was given up, the log names what it waited for at the end. What follows is what the client does after 120 s: the request stays open, the thing has no soft shadow.
 
 - Not done: setting 0x40 and taking 0x80 away, so that the request ends as failed. That would be tidier, but the third failure in a row goes through code that changes the index and may write it (`0x94E950`, `0x96DE60`), which the client never does in this case today.
-- OPEN: whether the requests that stay open keep the loaders busy for the whole session, with and without us. To be seen in the processor time of the client's threads.
+- The requests that stay open do not keep the loaders busy: with 26 of them open each job worker used 7 to 8% of a core, with and without the switch. Not compared with a town where nothing is missing.
 - Tested with the client's own two functions (`test/findgivenup.h`): one that loads first, last, for 60 s or beside 3,000 that were given up is always waited for. Looking through 6,000 things took 0.1 ms, and only happens at the end of a loading screen.
 
 **And beforehand:** the launcher fetches these files first ([launcher.md](launcher.md#clothes-weapons-and-figures)). Then there is nothing to give up.
