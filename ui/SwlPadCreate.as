@@ -67,7 +67,7 @@ class SwlPadCreate {
         if (grp == "size" && dx != 0) { size(dx); return; } var a:Array = group(grp); if (!a.length) { enter(page); return; } if (at >= a.length) at = a.length - 1; var to:Number = -1;
         if (grp == "items") { var c:Number = at % 3 + dx; var last_:Number = a.length - 1; if (dx != 0) { if (c >= 0 && c < 3 && at + dx <= last_) to = at + dx; } else { to = at + 3 * dy; if (to > last_ && Math.floor(last_ / 3) > Math.floor(at / 3)) to = last_; if (to < 0 || to > last_) to = -1; } }
         else to = beside(a.length, dx, dy);
-        if (to >= 0) { at = to; if (grp == "fields" && typing()) a[to].focused = true; if (grp == "items") show(to); if (grp == "tabs") { due = to; dueAt = getTimer(); } return; }
+        if (to >= 0) { at = to; if (grp == "fields" && typing()) into(a[to]); if (grp == "items") show(to); if (grp == "tabs") { due = to; dueAt = getTimer(); } return; }
         if (quick) return; var d:String = dx < 0 ? "l" : dx > 0 ? "r" : dy < 0 ? "u" : "d"; var n:String = grp == "nav" && d == "u" ? OVER[page] : LINKS[grp][d]; for (var i:Number = 0; i < 6 && n != undefined && !group(n).length; i++) n = LINKS[n][d]; if (n == undefined) return;
         settle(); var from:Object = middle(grp, at); var was:String = grp; if (typing()) quiet(); grp = n; at = 0;
         if (n == "tabs" || (n == "items" && was != "colors" && was != "nav")) { at = Math.max(0, chosen(n)); if (n == "items") show(at); return; }
@@ -87,7 +87,9 @@ class SwlPadCreate {
 
     // ---- pressing ----
     static function typing():Boolean { if (p.m_NamingBox == undefined) return false; var a:Array = group("fields"); for (var i:Number = 0; i < a.length; i++) if (a[i].focused) return true; return false; }
-    static function quiet():Void { Selection.setFocus(null); }
+    static function unlit(but:MovieClip):Void { var a:Array = group("fields"); for (var i:Number = 0; i < a.length; i++) if (a[i] != but && a[i].focused) a[i].focused = false; }
+    static function into(m:MovieClip):Void { unlit(m); m.focused = true; }
+    static function quiet():Void { unlit(undefined); Selection.setFocus(null); } // both: the game's FocusHandler takes no notice when a text loses the keyboard to nothing, so its field would stay lit, and count as written in, for good
     static function tell(s:String):Void { note = s; noteAt = getTimer(); }
     static function press(b:Number, quick:Boolean):Void {
         var n:Number = getTimer(); var yes:Boolean = armed && n - armedAt < 4000; if (yes && (b == 12 || b == 14) && n - armedAt < 300) return; // a double press is no answer
@@ -102,7 +104,7 @@ class SwlPadCreate {
         else if (grp == "items") { if (items().selectedIndex != at) items().selectedIndex = at; } else if (grp == "colors") { var c:MovieClip = p.m_HexGridPicker.m_ColorList; if (c.selectedIndex != at) c.selectedIndex = at; } // the lists tell the page, as after a click
         else if (grp == "gender") { if (!m.selected && n - sexAt > 1200) { sexAt = n; click(m); } } // the game holds its camera for a second then
         else if (grp == "outfit") { if (!m.selected) click(m); }
-        else if (grp == "fields") { if (!m.focused) m.focused = true; else if (at + 1 < a.length) { at++; a[at].focused = true; } else { quiet(); forward(false); } }
+        else if (grp == "fields") { if (!m.focused) into(m); else if (at + 1 < a.length) { at++; into(a[at]); } else { quiet(); forward(false); } }
         else if (grp == "nav" && m == next()) forward(yes); else click(m);
     }
     static function arm():Void { armed = true; armedAt = getTimer(); }

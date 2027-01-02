@@ -273,6 +273,8 @@ Then "Size of everything" at 75 and at 125 %: do the game's two weapon displays 
 
 With our hotbars for mouse and keyboard, two and three rows, nothing moved: do they keep clear of weapons, energy, health, target and cast bars? They stand higher than before; is that better than smaller ones further down?
 
+When a character is made, on the page of names: after Circle no field may look active, and the line of help no longer says "Type with the keyboard". The same after leaving the fields with the D-pad.
+
 ## Currencies and group search in the main menu
 
 Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?
