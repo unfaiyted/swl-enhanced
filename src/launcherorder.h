@@ -40,9 +40,9 @@ public:
     bool take() { has = false; Print p; if (!idle() || !print(p) || !can(ptr(p.keys), p.count * 8ull) || !can(ptr(p.places), p.count * 28ull)) return false; was = p; return has = true; } void drop() { has = false; }
     bool same() const { Print p; return has && print(p) && p == was; } // the source is only looked at if it is the one we know; that it still is there follows from idle and quiet
     U source() const { return has ? was.source : 0; }
-    bool snapshot(Index& x) { // the three kinds as they are in memory now: some 130,000 entries in two to five milliseconds. false: not now, and with x empty: something is odd
+    bool snapshot(Index& x) { // the five kinds as they are in memory now: some 220,000 entries in three to eight milliseconds. false: not now, and with x empty: something is odd
         x = Index(); if (!tryLock(ptr(was.source + S_LOCK))) return false; x.lists.reserve(1); bool ok = true; const U* key = (const U*)ptr(was.keys); const Place* p = (const Place*)ptr(was.places);
-        for (U kind : {extras::LIST, extras::MESH, extras::TEXTURE}) { auto& v = *x.of(kind); const U a = lower(kind, 0), b = lower(kind + 1, 0); v.resize(b - a); for (U i = a; i < b; i++) { Entry& e = v[i - a]; e.kind = key[i * 2]; e.id = key[i * 2 + 1]; memcpy((char*)&e + 8, p + i, 28); ok &= e.kind == kind && (i == a || e.id > v[i - a - 1].id); } }
+        for (U kind : extras::kindOf) { auto& v = *x.of(kind); const U a = lower(kind, 0), b = lower(kind + 1, 0); v.resize(b - a); for (U i = a; i < b; i++) { Entry& e = v[i - a]; e.kind = key[i * 2]; e.id = key[i * 2 + 1]; memcpy((char*)&e + 8, p + i, 28); ok &= e.kind == kind && (i == a || e.id > v[i - a - 1].id); } }
         unlock(ptr(was.source + S_LOCK)); if (!ok) x = Index(); return true; }
     // ---------- what fetch.h asks ----------
     bool enter() override { if (shut || !tryLock(&at<U8>(k->httpLock))) return false; if (tryLock(ptr(was.source + S_LOCK))) return true; unlock(&at<U8>(k->httpLock)); return false; }
