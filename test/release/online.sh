@@ -29,6 +29,9 @@ publish 0.0.1 fin; publish 0.0.2-pre.1 next; ok "stable: the finished one" "$(li
 0
 0.0.1
 TestVersions=0"
+ok "on a Deck it ends with what is set" "$(rm "$G/swlpad.version"; SWL_PRODUCT=Jupiter line; said "For this Steam Deck"; said "layout whose name begins")" "0
+1
+1"
 ok "back by the number" "$(line version 0.0.1-pre.1; has)" "0
 0.0.1-pre.1"; with=$(state); s="$T/at/0.0.1/SHA256SUMS"; cp "$s" "$T/right"; sed -i 's/^......../00000000/' "$s"; ok "a wrong checksum: refused" "$(line; said 'checksum is wrong')" "1
 1"; cp "$T/right" "$s"

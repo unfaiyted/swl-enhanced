@@ -26,6 +26,7 @@ All are invisible and never touch the desktop's focus or pointer.
 | `test/reload.sh` | core swaps: a broken file, a core that cannot start and must leave nothing behind, and swaps while threads of the game are inside our code |
 | `test/ui.sh xbox` | with an Xbox controller: no text of ours calls a button as on a PlayStation. `XBOX=1 test/ui.sh <scene>` looks for it in any other scene, `SMALL=1` plays one on the Steam Deck's screen with "Sizes for a small screen" on |
 | `test/ui.sh smallscreen smallask smallhud` | sizes for a small screen: the question with both of our UIs, the switch, a larger screen, and the HUD at 1280 x 800 |
+| `test/ui.sh deckgraphics smalldeck` | the graphics for the Steam Deck: set once on a new installation, the line in the settings with its question and the way back, with both of our UIs |
 | `test/ui.sh textmove` | the game's messages moved with the mouse |
 | `test/ui.sh setup` | the window of the first start: when it comes and when not, by mouse and controller |
 | `test/ui.sh cards` | the mouse takes all of a card, a tick with its words, a row: grids of clicks on three screens. That nothing of ours has places deaf to the client is checked in every scene (`test/ui/Strict.as`) |
