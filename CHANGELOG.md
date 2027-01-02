@@ -1,5 +1,12 @@
 # Changelog
 
+## Not released
+
+**Repaired**
+
+- **The window that waits on the list of characters shows all of its text.** "Preparing shaders" left out its last line with the letters of the game. It is now as high as what it has to say, also while clothes and weapons are fetched.
+- **The settings no longer cover the cast bar while you set its size.** On a screen like the Steam Deck's there is no room for both, so the window gets a little smaller, only as far as it must and only while that setting is chosen.
+
 ## 0.1.0-pre.13, 2027-01-01
 
 **New**
