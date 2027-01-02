@@ -197,7 +197,7 @@ The field below the launcher's box held an advertisement. Nothing comes any more
 - **"Start by itself"** waits until it is done or given up, and then counts as ever.
 - **The second start:** the look whether something is missing takes some hundredths of a second, beside the launcher, and nothing is shown before 0.3 s are over. The first look reads the lists of all models, 342 MB: 3 s on a fast disk, perhaps a minute on a hard disk, and the strip says so.
 - **Without the full client** nothing is fetched and nothing held. Asked is not the tick in the options, which may not have been applied, but the index: of the meshes and textures in Funcom's packages no more than 50 may be missing.
-- A file that failed in three starts is left to the game until a patch changes it (`swlpad/extras.txt`). What the lists say is kept in `swlpad/extras.bin`. Both can be deleted. With `FetchInGame=1` (on trial, off) what is still missing when the game starts comes at the login screen and on the list of characters, by the same files and rules ([loading.md](loading.md#before-the-world)).
+- A file that failed in three starts is left to the game until a patch changes it (`swlpad/extras.txt`). What the lists say is kept in `swlpad/extras.bin`. Both can be deleted. With `FetchInGame=1` (on trial, off) what is still missing when the game starts comes on the list of characters, by the same files and rules ([loading.md](loading.md#before-the-world)).
 
 **How the launcher is made to do it** (`src/launcherorder.h`). No download code of ours, and nothing written into `RDB`.
 

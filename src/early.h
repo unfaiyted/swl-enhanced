@@ -31,10 +31,10 @@ static bool findSteam(HMODULE m) { // mov edi, function; call; push 13; push "Is
 static int state() { // -1: not known. 1 login, 6 character list, 2 to 5 and 7 on the way, 12 in play, which character creation counts as too
     char* s = g_session ? *(char* volatile*)g_session : 0; if (!s || IsBadReadPtr(s + STATE, 4)) return -1; int v = *(volatile int*)(s + STATE); return v >= 0 && v < STATES ? v : -1;
 }
-static int (*g_files)(char* o, int size); // ahead.h: behind them, and then always three first, how many MB of the missing clothes, weapons and figures are here, of how many, and the minutes left and 1
+static int (*g_files)(char* o, int size); // ahead.h: behind them, and then always three first, how many MB of the missing clothes, weapons and figures are here, of how many, the minutes left and 1, how it goes (ahead::How), and the files here and in all
 // How far Perf is with its shaders ("done all seconds"), as it says it in the environment of our own process; empty if nothing is left. Only on the character list, where the clip can wait for it. Digits and spaces only, as it goes into state.xml.
 static const char* shaders(DWORD tick) {
-    static char b[96]; static DWORD next; if (!due::at(tick, next)) return b; next = tick + 200; DWORD n = state() == 6 ? GetEnvironmentVariableA("SWLPAD_SHADERS", b, 48) : 0; if (n >= 48) n = 0; b[n] = 0; for (char* p = b; *p; p++) if (*p != ' ' && (*p < '0' || *p > '9')) { *b = 0; break; } if (char f[40]; g_files && state() == 6 && g_files(f, sizeof f)) { if (!*b) strcpy(b, "0 0 0"); strcat(b, f); } return b;
+    static char b[128]; static DWORD next; if (!due::at(tick, next)) return b; next = tick + 200; DWORD n = state() == 6 ? GetEnvironmentVariableA("SWLPAD_SHADERS", b, 48) : 0; if (n >= 48) n = 0; b[n] = 0; for (char* p = b; *p; p++) if (*p != ' ' && (*p < '0' || *p > '9')) { *b = 0; break; } if (char f[72]; g_files && state() == 6 && g_files(f, sizeof f)) { if (!*b) strcpy(b, "0 0 0"); strcat(b, f); } return b;
 }
 static bool steam() { return !g_steam || *g_steam; }
 static void update(bool front, int clip) { // about once a second. The first time is seconds before the client reads its modules

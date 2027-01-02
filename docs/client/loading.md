@@ -412,15 +412,16 @@ A recording on a Steam Deck, zone 5060, "Full client" installed: eight stops of 
 
 ### Before the world
 
-Built on 2027-01-01 (`src/ahead.h`), on trial and off (`FetchInGame=0`), as it has **not run with the real client yet.** What the launcher has not fetched ([launcher.md](launcher.md#clothes-weapons-and-figures)) comes at the login screen and on the list of characters, in the login states 1 to 6. The list is the launcher's (`extras.h`, with its file `swlpad/extras.bin`, and the files that failed in `extras.txt`), and so are the rules (`fetch.h`). Only the numbers differ:
+Built on 2027-01-01 (`src/ahead.h`), on trial and off (`FetchInGame=0`), as it has **not run with the real client yet.** What the launcher has not fetched ([launcher.md](launcher.md#clothes-weapons-and-figures)) comes on the list of characters (login state 6), as long as the game has its window. What is missing is found out at the login screen already; that only reads files. The list is the launcher's (`extras.h`, with its file `swlpad/extras.bin`, and the files that failed in `extras.txt`), and so are the rules (`fetch.h`). Only the numbers differ:
 
 | | |
 |---|---|
 | at a time | three, in the client's second list (0x100), behind everything it wants itself |
-| begins | 3 s after the first login screen, on a thread of ours with low priority |
-| nothing more is ordered | from the moment the login state leaves 1 to 6. What is under way ends by itself. Back on the list it goes on |
-| it ends | four files in a row that fail; 30 s without one; less than 1 GB free on the disk (at the start: what is missing and 3 GB); another index; the switch `FetchInGame` (`FetchExtras` is the launcher's alone) |
-| the window on the list of characters | only while files come: ten seconds without one end it, and the player is in |
+| begins | 3 s after the first login screen it looks what is missing, on a thread of ours with low priority; it orders from the list of characters on |
+| nothing more is ordered | from the moment the login state is not 6, or the window is gone. What is under way ends by itself. Back on the list it goes on |
+| nothing comes | after 30 s without a file, or four in a row that fail, what was under way is laid aside, and one file is tried at once, then after 15, 30 and every 60 s. When one comes it goes on. No file is ordered twice in a game. If the first try comes at once, it was not the connection, and the others are noted as failed |
+| it ends | half an hour without a file; less than 1 GB free on the disk (at the start: what is missing and 3 GB); another index; the switch `FetchInGame` (`FetchExtras` is the launcher's alone) |
+| the window on the list of characters | lets the press through by itself only when all is there, and always has its button ([login.md](../login.md#clothes-weapons-and-figures-that-are-still-missing)) |
 | it waits | while the client's own scheduler does (manager +0x238) |
 | no full client, or fewer than five files | nothing, and no window |
 
@@ -430,12 +431,12 @@ Built on 2027-01-01 (`src/ahead.h`), on trial and off (`FetchInGame=0`), as it h
 
 `test/findahead.sh` runs the client's own function for the index with an index of ours, and takes the orders itself: three at a time, each once, out at once in every case above. **To be tried in the test world with the real client**, each with `swlpad.log` and a look at the list of characters:
 
-1. Does a download work before the login at all? The line "files ahead: they are fetched", and a minute later numbers that go up. If none comes, "nothing has moved for 30 seconds" after half a minute, and the player was never held.
+1. Does a download work before the world at all? (On the Deck it does, 2027-01-01: 1,696 files in 12 minutes.) The line "files ahead: they are fetched", and a minute later numbers that go up. If none comes, "nothing comes any more" after half a minute, and the window says "Connection lost".
 2. Does the client take an order from a thread of ours? If not, it ends at the first one. The order's own time stands in the last line.
 3. How long is the index locked? The last line, on an SSD, on the Deck's memory card and on a hard disk. Above 20 ms on the list of characters: two at a time, or only while the window is open.
 4. A new `rdbdata` (1 GB) is begun on the way: the longest lock of that run, and the free disk before and after.
 5. Enter the world in the middle of it, with "go on": is there an order after the login state 7, and does the loading take longer than without?
-6. Server gone in the middle (unplug, or a server of ours that is silent): the window goes after ten seconds.
+6. Server gone in the middle (unplug, or a server of ours that is silent): after 15 s the window says "Connection lost" and stays; when the server is back, it counts on.
 7. The game killed in the middle, then started again: it goes on where it was, and the launcher finds nothing wrong with the index.
 8. Afterwards a place with many people: `/perf record`, and "Downloads: the main thread never stood for one".
 
@@ -540,6 +541,13 @@ The way back to Agartha still hung, on a file that is here and needs a missing o
 - Tested with the client's own two functions (`test/findgivenup.h`): one that loads first, last, for 60 s or beside 3,000 that were given up is always waited for. Looking through 6,000 things took 0.1 ms, and only happens at the end of a loading screen.
 
 **And beforehand:** the launcher fetches these files first ([launcher.md](launcher.md#clothes-weapons-and-figures)). Then there is nothing to give up.
+
+## Closing the game
+
+At its very end (`0x420960`, the last thing its program object does) the client asks the same question as at the end of a loading screen, "is anything still being loaded?" (`0x94C6E0`), and goes round and waits until the answer is no (`0x420A41`, `0x420A60`). The window is gone by then. PROVEN by reading; so closing the game with requests open that nobody will ever answer ([a file that was given up](#a-file-that-was-given-up-2027-01-01)) takes until the youngest is 120 s old, with our mod and without. How long it really takes is being measured.
+
+- Seen on the Deck on 2027-01-01, and our fault: 16 s of black. After leaving the world for good the login state is 1, as at the beginning, and `ahead.h` ordered three new files again and again while the client waited for them. Since then it orders only in login state 6 and while the game has its window.
+- `src/parting.h` leads both calls through us, changes nothing, and writes to `swlpad.log`: "quit: the client waits for 3 downloads before it ends: 1010043:70, 9 s old; ..." and "quit, window gone after 0.9 s, the client waited 4.2 s for 3 downloads". The first time counts from the last change of the login state. Before the game ends nothing of it runs but a look at the window, 20 times a second, on our own thread.
 
 ## The freeze at changing characters (2026-12-30)
 

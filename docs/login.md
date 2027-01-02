@@ -109,7 +109,20 @@ With `ready` of Perf on, shaders are made at the login, on the character list an
 
 ## Clothes, weapons and figures that are still missing
 
-On trial, only with `FetchInGame=1`. The same window, alone or with a second bar beside the shaders. While `src/ahead.h` fetches files ([client/loading.md](client/loading.md#before-the-world)), three more numbers stand behind those of the shaders in `x`: MB that are here, MB in all, minutes left and 1 (0: not known). Without shaders the first three are 0. Cross or Enter goes on without, Circle goes back, and who has gone on is not asked again in this game. When the numbers end, for whatever reason, the press goes through 0.4 s later. The DLL ends them when all is there, after ten seconds without a file, with a full disk, and with every fault.
+On trial, only with `FetchInGame=1`. The same window, alone or with a second bar beside the shaders. While `src/ahead.h` fetches files ([client/loading.md](client/loading.md#before-the-world)), six more numbers stand behind those of the shaders in `x`: MB that are here, MB in all, minutes left and 1 (0: not known), how it goes, files here, files in all. Without shaders the first three are 0.
+
+| How it goes | What the window says | The press goes through by itself |
+|---|---|---|
+| 1 they come | how many files and MB, how long still; that the press on play waits here | no |
+| 5 fewer than five are left | the same, but nobody begins to wait for them | no |
+| 2 nothing came for 15 s | "Connection lost": play now, or wait until it is back. Then it counts on | no |
+| 3 all there | "All there, here we go", for 1.5 s | **yes** |
+| 4 no more will come (disk, another index, half an hour without one) | "No more files come now" | no |
+| no numbers, or nothing from the DLL for 5 s | "No news of the files" | no |
+
+The button is there in every state but the third, and Cross or Enter presses it, so no fault locks anybody out. It is called "Play now" and has a golden ring when nothing comes, after five minutes, and when more than ten minutes are left. Circle goes back. Who has gone on is not asked again in this game.
+
+Until 2027-01-01 the press went through as soon as the numbers ended, for whatever reason. On the Deck the Wi-Fi was gone for 47 s, and the player was sent into a loading screen without a connection.
 
 ## Waiting for a file that was never asked for
 
