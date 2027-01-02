@@ -9,7 +9,7 @@ namespace extras {
 class Work {
     enum Phase { FREE, LOOK /* ours now: snap */, FOUND /* the launcher's thread: want */, NOTE /* ours: failed */ }; enum Found { HAS, NOTFULL, NOTLISTS, CLOSED, PLAYS };
     order::Launcher hands; order::Saver saver; fetch::Job job; std::string dir; void (*log)(const char*, ...) = 0; HANDLE wake = 0, thread = 0;
-    std::atomic<uint32_t> beat{0}; std::atomic<int> phase{FREE}, percent{0}, done{0}; std::atomic<long> room{-1} /* MB free */; std::atomic<bool> stop{false} /* the look is no longer wanted */, over{false}, plays{false}, getting{false}; bool check = false, full = false, on = true, wants = false, fresh = true, other = false, quiet = true; Found found = HAS; // check: only whether this is a full client, as it is switched off
+    std::atomic<uint32_t> beat{0}; std::atomic<int> phase{FREE}, percent{0}, done{0}; std::atomic<long> room{-1} /* MB free */; std::atomic<bool> stop{false} /* the look is no longer wanted */, over{false}, plays{false}, getting{false}, unsaved{false} /* files have come since the index was last written */; bool check = false, full = false, on = true, wants = false, fresh = true, other = false, quiet = true; Found found = HAS; // check: only whether this is a full client, as it is switched off
     Index snap; std::vector<Want> want, failed; uint32_t pressedAt = 0, wantedAt = 0, savedAt = 0, inked = 0; int seen = 0; U saved = 0; fetch::State was = fetch::OFF; std::string text, row;
     void look() { // our thread. Nothing here can hurt the launcher: it reads files, and what it finds is only a list
         found = HAS; want.clear(); if (!fetch::complete(snap)) { found = NOTFULL; return; } if (check) return; if (updater::gameRuns()) { found = PLAYS; return; }
@@ -29,7 +29,7 @@ class Work {
             { static char r[16]; static const bool full_ = GetEnvironmentVariableA("FAKE_ROOM", r, sizeof r); if (full_) { roomHere = atol(r); } }
 #endif
             beat = GetTickCount(); saver.work(hands); if (phase == LOOK) { look(); phase = FOUND; } else if (phase == NOTE) { note(); phase = FREE; }
-            if (getting && due::since(GetTickCount(), looked) > 2000) { space(); plays = updater::gameRuns(); looked = due::stamp(GetTickCount()); } WaitForSingleObject(wake, getting || phase != FREE ? 200 : 1000); } }
+            if ((getting || unsaved) && due::since(GetTickCount(), looked) > 2000) { space(); plays = updater::gameRuns(); looked = due::stamp(GetTickCount()); } WaitForSingleObject(wake, getting || phase != FREE ? 200 : 1000); } }
     void say(const char* what) { log("clothes and figures: %s, %u of %u files, %u of %u MB", what, job.have, job.files, fetch::Job::mb(job.got), fetch::Job::mb(job.all)); }
 public:
     bool begin(void* program, const LauncherOrders* known, order::ReadableFn can, const char* folder, bool wanted, void (*line)(const char*, ...)) { dir = folder; log = line; on = wanted; if (!(wake = CreateEventA(0, FALSE, FALSE, 0)) || !(thread = CreateThread(0, 0, run, this, 0, 0))) return false; beat = GetTickCount(); hands.begin(program, known, can); return true; }
@@ -52,9 +52,10 @@ public:
         if (phase == FOUND) { const Found f = found; if (f == HAS && !check && job.is == fetch::LOOKS) { const U64 need = [&] { U64 d = 0; for (auto& w : want) d += w.disk(); return d; }(); job.found(std::move(want), now); if (job.is == fetch::GETS && (room < 0 || (U64)room < need / 1000000 + fetch::MARGIN)) job.give(fetch::ROOM); }
             else if (f == NOTFULL || (check && f == HAS)) { full = f == HAS; if (!check) { job = fetch::Job(job.chose()); log("clothes and figures: this is not the full client, so nothing is fetched"); } } else if (f == NOTLISTS) job.give(fetch::UNSURE); else if (f == PLAYS) job.give(fetch::BUSY); want.clear(); phase = FREE; }
         if (job.is == fetch::GETS && plays) job.give(fetch::BUSY); if (job.is == fetch::GETS && room >= 0 && room < fetch::MARGIN / 4) job.give(fetch::ROOM);
-        hands.shut = !quiet; job.step({now, may, !quiet || !may || hands.same()}, hands); if (job.is != fetch::LOOKS) stop = true; getting = job.is == fetch::GETS;
+        hands.shut = !quiet; job.step({now, may, !quiet || !may || hands.same()}, hands); if (job.is != fetch::LOOKS) stop = true; getting = job.is == fetch::GETS; unsaved = job.have > saved;
         if (job.is != was) { const fetch::State s = job.is; if (s == fetch::GETS) { saved = 0; savedAt = due::stamp(now); say("they are fetched"); } else if (s == fetch::ALL) { if (job.files) say("done"); } else if (s == fetch::STOPPED) say(fetch::said(job.why)); was = s; if ((s == fetch::ALL || s == fetch::STOPPED) && !job.failed.empty() && phase == FREE) { failed.swap(job.failed); phase = NOTE; SetEvent(wake); } }
-        if (job.have > saved && quiet && may && due::since(now, savedAt) > 61000 && hands.same()) { savedAt = due::stamp(now); if (saver.ask(hands, [&] { SetEvent(wake); })) saved = job.have; }
+        // not beside a game: that writes its own files into the same index, and ours would be older. The launcher writes it at its end, as ever
+        if (job.have > saved && !plays && quiet && may && due::since(now, savedAt) > 61000 && hands.same()) { savedAt = due::stamp(now); if (saver.ask(hands, [&] { SetEvent(wake); })) saved = job.have; }
     }
 };
 }
