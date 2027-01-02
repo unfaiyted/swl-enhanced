@@ -1,7 +1,7 @@
 // Windows closed for a while are taken away, and work as ever when they are opened again.
 export default async ({ st, logs, run, shot, check, js, press, fire }) => {
   const count = async () => (await js(`p.swlcost('count')`)).split(',').reduce((a, x) => a + +x.split(' ')[1], 0), gone = () => logs.filter(l => /was closed for a while/.test(l)).map(l => +l.match(/window (\d+)/)[1]);
-  const open = async (m, ms = 900) => { st.m = m; await run(ms); }, shut = async () => { st.m = 0; await run(400); }, ALL = [2, 4, 6, 7, 8, 19, 20, 22, 23, 25, 27, 1, 34, 35];
+  const open = async (m, ms = 900) => { st.m = m; await run(ms); }, shut = async () => { st.m = 0; await run(400); }, ALL = [2, 4, 6, 7, 8, 19, 20, 22, 23, 25, 27, 1, 34, 35, 37];
   await run(2500); const first = await count(); await js(`p.swlcost('idle:4000:4000')`);
   await open(2); await run(6000); check('idle: an open window stays', gone().length === 0); await shot('900-bags'); await shut(); await run(2000); check('idle: nor does it go at once', gone().length === 0);
   const full = await count(); await run(4000); const after = await count(); console.log(`     elements: ${first} at the start, ${full} with the bags, ${after} afterwards`); check('idle: closed for a while, its parts are gone', gone().join() === '2' && after < first + 60 && full > first + 500);

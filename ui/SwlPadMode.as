@@ -10,7 +10,7 @@ class SwlPadMode {
     static function choose(host:SwlPadBar, w:String):Void { // /padmode
         w = w.toLowerCase(); if (w == "controller" || w == "pad") print("The controller is on already. /padmode switches to the game's own controls."); else if (w == "") go(host); else if (w == "game" || w == "native") go(host, NATIVE, false); else if (w == "hotbar" || w == "hotbars") go(host, 1); else if (w == "extra") go(host, NATIVE, true); else print("/padmode game  or  hotbar, extra, controller");
     }
-    static function setup():Void { print("The controller is chosen. The first lines of the settings change how you play; so do /padmode game and /padmode hotbar."); } // /padsetup
+    static function setup():Void { SwlPadWelcome.put(2); print("The controller is chosen. The first lines of the settings change how you play; so do /padmode game and /padmode hotbar. What comes after choosing it is shown again."); } // /padsetup
     static function picks(n:Number):Boolean { return n <= OWN && n > HERE; }
     static function pick(host:SwlPadBar, n:Number):Void { go(host, n == BARS ? 1 : NATIVE, n == EXTRA); }
     static function put(k:String, v:String):Void { if (SwlPadCfg.str(k) != v) SwlPadCfg.change(k, v); }

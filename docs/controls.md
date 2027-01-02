@@ -119,7 +119,7 @@ A button that opens a layer does its own action when tapped alone, on release.
 
 ## The pictures of the buttons
 
-Controller > Buttons > "Pictures of the buttons", or `ButtonPictures` under `[Settings]`. It works at once, also in an open window. Only the pictures and names change, not what a button does.
+Controller > Buttons > "Pictures of the buttons", or `ButtonPictures` under `[Settings]`. A Steam Deck has the letters of an Xbox and a picture of its own under "Your buttons" (`ButtonPictures=3`). It works at once, also in an open window. Only the pictures and names change, not what a button does.
 
 | | |
 |---|---|
@@ -203,9 +203,23 @@ Place, size, darkness and fading are under Settings > Chat, and so is keeping th
 
 Keyboard: R answers the last whisper, Ctrl+T whispers to your target, Page Up / Down scroll while writing or while the controller is in the chat; there, any letter starts writing. Mouse, while the game shows a pointer: wheel, tabs, scrollbar, the typing bar, a click on a name to whisper, resting on an item for its tooltip and a click to keep that open.
 
+## Your buttons
+
+A large picture of your controller with what every button does now, read from your own settings and your hotbar: main menu > System > Your buttons, the first line of Controller > Buttons, or `/pad buttons`. It also opens once by itself after you chose the controller.
+
+- **L1 / R1** go through the pages: in play, while L2, R2, Create, Options or the touchpad is held, in our menus, and with a pointer
+- **Hold L2, R2, Create or the touchpad** and their page is there for as long. If you press something else meanwhile, it stays
+- **Press a button** to mark it: a sentence says what it does. D-pad goes through them, and down to the row with the other settings
+- **Cross** changes the marked button or the place on the hotbar; after choosing, or with Circle, you are back at the same place. What you do while holding Create, Options or the touchpad can only be changed in `swlpad.ini`
+- **Triangle** with L2 or R2 on show: the next page of the hotbar
+- **Picture:** by the controller, PlayStation, Xbox or Steam Deck. The Deck's trackpads and the buttons at its back are set in Steam; we do not see them by themselves
+- With the mouse: pointing marks, a click is Cross
+
+**After choosing the controller** comes one question first: should it rumble? Cross chooses, Square is no, "Try it" shakes it at once. Circle goes on to the picture, Options closes both for good; `/padsetup` brings them back.
+
 ## Chat commands
 
-`/pad` opens the main menu, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included. `/padsprint` switches sprinting by itself on or off, if you play with or without a controller ([pets.md](pets.md#sprint-by-itself)). `/padsetup` asks how you want to play (only with the game's own controls); `/padmode` switches to the game's own controls and back, see [native.md](native.md).
+`/pad` opens the main menu, `/pad buttons` the picture of your controller, `/padsettings` the settings, `/padhud` the HUD layout, `/padaddons` the addons; `/padtarget` switches tab targeting and `/padhelp` lists every command, those of addons included. `/padsprint` switches sprinting by itself on or off, if you play with or without a controller ([pets.md](pets.md#sprint-by-itself)). `/padsetup` asks how you want to play (with the controller, it shows again what comes after choosing it); `/padmode` switches to the game's own controls and back, see [native.md](native.md).
 
 ## Bank
 

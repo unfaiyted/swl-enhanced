@@ -4,7 +4,7 @@
 // Not here: main menu, target menu and keyboard, which are opened with a press in play, and the small windows.
 class SwlPadIdle {
     static var LONG:Number = 30000; static var USED:Number = 300000; static var OFTEN:Number = 3; static var STEP:Number = 2000; // ms closed; the same for one in use, and the time in which OFTEN openings make it so; ms between two looks, each takes away one window at most
-    static var ALL:Array = [[1, "menu", 20], [2, "bags", 21], [4, "quests", 23], [6, "travel", 24], [7, "gear", 25], [8, "skills", 26], [16, "bankwindow", 33], [19, "agents", 65], [20, "lore", 66], [22, "petwindow", 36], [23, "daily", 37], [24, "tradewindow", 38], [25, "cabal", 39], [26, "craft", 40], [27, "group", 49], [29, "wardrobe", 67], [30, "inspect", 68], [32, "addons", 71], [34, "hotbar", 51], [35, "padmenu", 53]]; // screen, clip, depth: as in SwlPadBar
+    static var ALL:Array = [[1, "menu", 20], [2, "bags", 21], [4, "quests", 23], [6, "travel", 24], [7, "gear", 25], [8, "skills", 26], [16, "bankwindow", 33], [19, "agents", 65], [20, "lore", 66], [22, "petwindow", 36], [23, "daily", 37], [24, "tradewindow", 38], [25, "cabal", 39], [26, "craft", 40], [27, "group", 49], [29, "wardrobe", 67], [30, "inspect", 68], [32, "addons", 71], [34, "hotbar", 51], [35, "padmenu", 53], [37, "diagram", 54], [38, "welcome", 55]]; // screen, clip, depth: as in SwlPadBar
     static var came:Array = []; // when each was opened, the last few times
     var host:SwlPadBar; var at:Number; var used:Array; var place:String;
     function SwlPadIdle(b:SwlPadBar) { host = b; at = getTimer(); used = []; came = []; place = ""; }
@@ -28,7 +28,7 @@ class SwlPadIdle {
     static function kind(k:Number):Function { // whose windows can be made one by one
         switch (k) {
             case 1: return SwlPadMenu; case 2: return SwlPadBag; case 3: return SwlPadHub; case 4: return SwlPadQuests; case 6: return SwlPadTravel; case 7: return SwlPadGear; case 8: return SwlPadSkills; case 9: return SwlPadShop; case 10: return SwlPadTalk; case 11: return SwlPadMap; case 12: return SwlPadTargetMenu;
-            case 16: return SwlPadBank; case 17: return SwlPadPerson; case 19: return SwlPadAgents; case 20: return SwlPadLore; case 21: return SwlPadPopup; case 22: return SwlPadPets; case 23: return SwlPadDaily; case 24: return SwlPadTrade; case 25: return SwlPadCabal; case 26: return SwlPadCraft; case 27: return SwlPadGroup; case 28: return SwlPadWorld; case 29: return SwlPadWardrobe; case 30: return SwlPadInspect; case 31: return SwlPadClaim; case 32: return SwlPadAddons; case 34: return SwlPadHotbar; case 35: return SwlPadMenu;
+            case 16: return SwlPadBank; case 17: return SwlPadPerson; case 19: return SwlPadAgents; case 20: return SwlPadLore; case 21: return SwlPadPopup; case 22: return SwlPadPets; case 23: return SwlPadDaily; case 24: return SwlPadTrade; case 25: return SwlPadCabal; case 26: return SwlPadCraft; case 27: return SwlPadGroup; case 28: return SwlPadWorld; case 29: return SwlPadWardrobe; case 30: return SwlPadInspect; case 31: return SwlPadClaim; case 32: return SwlPadAddons; case 34: return SwlPadHotbar; case 35: return SwlPadMenu; case 37: return SwlPadDiagram; case 38: return SwlPadWelcome;
         } return undefined;
     }
 }

@@ -4,7 +4,7 @@ class SwlPadHotbar {
     var mc:MovieClip; var host:SwlPadBar; var open:Boolean; var made:Boolean; var page:Number; var tabs:Array; var tabRow:MovieClip; var title:SwlPadHint; var board:MovieClip; var cross:SwlPadCross; var card:MovieClip; var slot:Object; var paged:SwlPadHint; var look:SwlPadRows; var picker:SwlPadPicker; var picking:Boolean; var about:SwlPadHint; var sure:SwlPadSure; var help:SwlPadHint;
     var at:Number; var shown:Number; var carried:Number; var from:Number; var said:String; var undo:Object; var asked:Number; // at: the slot; shown: its page; carried, from: the slot that is being moved, and its page
     static function add(h:SwlPadBar):Void { var S:Array = h.screens; S[SCREEN] = new SwlPadHotbar(h.root.createEmptyMovieClip("hotbar", 51), h); S[35] = new SwlPadMenu(h.root.createEmptyMovieClip("padmenu", 53), h, 35); }
-    static function again(h:SwlPadBar):Void { for (var n:Number = SCREEN; n < 36; n++) { h.screens[n].fit(); h.screens[n].redraw(); } } // a setting has changed
+    static function again(h:SwlPadBar):Void { for (var n:Number = SCREEN; n < 38; n++) { h.screens[n].fit(); h.screens[n].redraw(); } } // a setting has changed
     function SwlPadHotbar(m:MovieClip, b:SwlPadBar) { mc = m; host = b; open = made = picking = false; page = at = shown = asked = 0; carried = -1; said = ""; mc._visible = false; }
     function make():Void {
         made = true; SwlPadArt.panel(mc, W, H, "Hotbar"); tabRow = SwlPadArt.clip(mc, "tabrow"); tabs = SwlPadArt.strip(tabRow, "tab", 20, 44, W - 40, 5, ["Assign", "Look"]); title = new SwlPadHint(mc, "title", 100, 12, W - 124, 15, "left", false, SwlPadArt.SOFT);
@@ -16,18 +16,18 @@ class SwlPadHotbar {
         picker = new SwlPadPicker(mc, "picker", host, 46, W); SwlPadArt.rule(mc, 20, H - 90, W - 40, 1, 55); about = new SwlPadHint(mc, "about", 32, H - 82, W - 64, 14, "left", false, SwlPadArt.SOFT); about.room = 46; sure = new SwlPadSure(mc, "sure", 20, H - 80, W - 40, 32); help = new SwlPadHint(mc, "help", 14, H - 33, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; carried = -1; said = ""; undo = undefined; stop_(); if (!v) { SwlPadCfg.flush(); return; }
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; carried = -1; said = ""; undo = undefined; stop_(); if (!v) { SwlPadDiagram.left(host); SwlPadCfg.flush(); return; }
         host.scanBag(); SwlPadArt.place(mc, W, H); page = 0; at = host.cursor; shown = host.live; look.calm(); redraw();
     }
     function fit():Void { if (open) SwlPadArt.fit(mc, W, H); }
     function stop_():Void { picking = false; if (made) picker.close(); }
-    function deep():Boolean { return picking || (page == 0 ? carried >= 0 || undo.all === false : look.deep()); }
-    function back():Void { said = ""; if (page) look.calm(); else if (picking) stop_(); else if (carried >= 0) carried = -1; else undo = undefined; redraw(); }
+    function deep():Boolean { return picking || (page == 0 ? carried >= 0 || undo.all === false : look.deep()) || (open && SwlPadDiagram.leads()); }
+    function back():Void { said = ""; if (picking) { stop_(); if (SwlPadDiagram.done(host)) return; } else if (page && look.deep()) look.calm(); else if (!page && carried >= 0) carried = -1; else if (!page && undo.all === false) undo = undefined; else if (SwlPadDiagram.leads()) { SwlPadDiagram.home(host); return; } redraw(); }
 
     // ---- buttons ----
     function press(b:Number):Void {
         var M:Object = SwlPadMenu; said = ""; if (b != M.TRIANGLE) undo = undefined;
-        if (picking) { var v:String = picker.press(b); if (v != undefined) { stop_(); put(at, shown, v); said = v == "NONE" ? SwlPadActions.buttons(at) + ":  empty now." : SwlPadActions.name(host, v) + " is on " + SwlPadActions.buttons(at) + ", page " + (shown + 1) + "."; host.refresh(); SwlPadSound.play("done"); } }
+        if (picking) { var v:String = picker.press(b); if (v != undefined) { stop_(); put(at, shown, v); said = v == "NONE" ? SwlPadActions.buttons(at) + ":  empty now." : SwlPadActions.name(host, v) + " is on " + SwlPadActions.buttons(at) + ", page " + (shown + 1) + "."; host.refresh(); SwlPadSound.play("done"); if (SwlPadDiagram.done(host)) return; } }
         else if (b == M.L1 || b == M.R1) { page = 1 - page; carried = -1; look.calm(); }
         else if (page) look.press(b);
         else if (b < 4) { host.cursor = at; host.moveCursor(b == M.LEFT ? -1 : b == M.RIGHT ? 1 : 0, b == M.UP ? -1 : b == M.DOWN ? 1 : 0); at = host.cursor; }

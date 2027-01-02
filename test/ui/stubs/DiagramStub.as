@@ -1,0 +1,10 @@
+// The picture of the controller (SwlPadDiagram): what stands in it. diagram:tell
+class DiagramStub {
+  static function t(s:Object):String { return HubStub.text(s == undefined ? "" : String(s)); }
+  static function fire(a:Array):Void {
+    var h:SwlPadBar = SwlPadBar.inst; var d:SwlPadDiagram = SwlPadDiagram(h.screens[37]); if (d.made != true) { GameWindows.log("DIAGRAM {\"made\":false,\"clips\":" + LaterStub.parts(d.mc) + "}"); return; }
+    var i:Number; var o:Array = []; for (i = 0; i < d.L.length; i++) { var e:Object = d.L[i]; var b:Object = e.at.mc.getBounds(_root); o.push("{\"id\":" + t(e.id) + ",\"side\":" + e.side + ",\"name\":" + t(e.name) + ",\"more\":" + t(e.more) + ",\"about\":" + t(e.about) + ",\"key\":" + t(e.key) + ",\"slot\":" + (e.slot == undefined ? -1 : e.slot) + ",\"path\":[" + d.paths[e.id].join(",") + "],\"lit\":" + e.at.hot._visible + ",\"at\":[" + Math.round((b.xMin + b.xMax) / 2) + "," + Math.round((b.yMin + b.yMax) / 2) + "]}"); }
+    var R:Array = []; for (var q:String in d.art.parts) { var z:Object = d.art.parts[q]; if (z.r) R.push("[" + t(q) + "," + z.x + "," + z.y + "," + z.r + "]"); } var X:Array = []; for (i = 0; i < d.L.length; i++) if (d.L[i].at.name.text.indexOf("...") >= 0) X.push(t(d.L[i].name)); var P:Array = []; for (var n:String in d.art.parts) if (d.art.parts[n].hot._visible) P.push(t(n)); P.sort(); var T:Array = []; for (i = 0; i < d.views.length; i++) T.push(d.views[i]);
+    GameWindows.log("DIAGRAM {\"made\":true,\"open\":" + d.open + ",\"view\":" + SwlPadDiagram.view + ",\"views\":[" + T.join(",") + "],\"mark\":" + t(SwlPadDiagram.mark) + ",\"page\":" + SwlPadDiagram.page + ",\"lead\":" + SwlPadDiagram.lead + ",\"shape\":" + d.shape + ",\"lit\":[" + P.join(",") + "],\"name\":" + t(d.name_.text) + ",\"about\":" + t(d.about.text) + ",\"help\":" + t(d.help.text) + ",\"says\":" + t(d.says.text) + ",\"cut\":[" + X.join(",") + "],\"low\":" + Math.round(d.about.mc._y + d.about.high) + ",\"round\":[" + R.join(",") + "],\"clips\":" + LaterStub.parts(d.mc) + ",\"list\":[" + o.join(",") + "]}");
+  }
+}

@@ -128,7 +128,7 @@ class SwlPadSmall {
 
     // ---- the other UI ----
     function controller(picked:Boolean):Void { // picked: by a button of the controller; then it goes back when the controller is gone (SwlPadMode.told)
-        var was:Number = trial() ? 1 : 2; settle(); print("The controller plays now. " + "The first lines of the settings lead back to mouse and keyboard." + (picked ? " When the controller is gone, that comes by itself or you are asked." : "")); if (picked) change("Settings.Before", String(was)); change("Settings.Mode", "0"); leave(); }
+        var was:Number = trial() ? 1 : 2; settle(); if (picked === false) put("Settings.PadWelcome", "2"); /* out of the setup */ else if (values["Settings.PadWelcome"] == undefined) put("Settings.PadWelcome", "3"); print("The controller plays now. " + "The first lines of the settings lead back to mouse and keyboard." + (picked ? " When the controller is gone, that comes by itself or you are asked." : "")); if (picked) change("Settings.Before", String(was)); change("Settings.Mode", "0"); leave(); }
     function leave():Void { // see SwlPadMode. The last line may be the last thing this clip does
         say("small: the large UI takes over"); left = true; top.clips.back(); stop(); inst = undefined; SwlPadArt.menus = undefined; bars(false); DistributedValue.SetDValue("SwlPadBar", true); DistributedValue.SetDValue("SwlPadSmall", false);
     }

@@ -11,18 +11,21 @@ class SwlPadMenu {
         SwlPadArt.rule(mc, 20, H - 90, W - 40, 1, 55); about = new SwlPadHint(mc, "about", 32, H - 82, W - 64, 14, "left", false, SwlPadArt.SOFT); about.room = 46; sure = new SwlPadSure(mc, "sure", 20, H - 80, W - 40, 32); help = new SwlPadHint(mc, "help", 14, H - 33, W - 28, 13, "center", false, SwlPadArt.SOFT);
     }
     function show(v:Boolean):Void {
-        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; stop_(); if (!v) { seen.row(undefined); kept[page] = rows.row; SwlPadCfg.flush(); return; } SwlPadArt.place(mc, W, H); turn(page);
+        if (v == open) return; if (v && !made) make(); open = v; mc._visible = v; stop_(); if (!v) { SwlPadDiagram.left(host); seen.row(undefined); kept[page] = rows.row; SwlPadCfg.flush(); return; } SwlPadArt.place(mc, W, H); turn(page);
     }
     function fit():Void { if (open) { var ox:Number = mc._x; var oy:Number = mc._y; var k:Number = mc._xscale; SwlPadArt.fit(mc, W, H); seen.again(ox, oy, k); } } // while its own size is being changed
     function turn(p:Number):Void { if (page != p) kept[page] = rows.row; page = p; rows.where = "all of \"" + pages[p].name + "\""; rows.show(pages[p].rows, kept[p] > 0 ? kept[p] : 0); redraw(); }
 
     // Circle: out of a question or the list of actions; see SwlPadBar.deep
-    function deep():Boolean { return picking != undefined || rows.deep(); }
-    function back():Void { if (picking != undefined) stop_(); else rows.calm(); redraw(); }
+    function deep():Boolean { return picking != undefined || rows.deep() || (open && SwlPadDiagram.leads()); }
+    function back():Void { if (picking != undefined) { stop_(); if (SwlPadDiagram.done(host)) return; } else if (rows.deep()) rows.calm(); else if (SwlPadDiagram.leads()) { SwlPadDiagram.home(host); return; } redraw(); }
+    // For the picture of the controller: a category by its name, and what one button does, at once
+    function name_(s:String):Void { for (var p:Number = 0; p < pages.length; p++) if (pages[p].name == s) turn(p); }
+    function change(key:String):Void { for (var p:Number = 0; p < pages.length; p++) for (var r:Number = 0; r < pages[p].rows.length; r++) if (pages[p].rows[r].key == key) { kept[p] = r; if (page == p) rows.row = r; turn(p); pick(rows.L[rows.row]); redraw(); return; } }
     function stop_():Void { picking = undefined; picker.close(); }
     function pick(e:Object):Void { picking = e; picker.open_(SwlPadCfg.str(e.key).toUpperCase(), SwlPadMenuRows.def(e.r)); }
     function press(b:Number):Void {
-        if (picking != undefined) { var v:String = picker.press(b); if (v != undefined) { SwlPadCfg.change(picking.key, v); stop_(); } } else if (b == L1 || b == R1) { turn(side.step(b, pages.length, page)); return; } else rows.press(b);
+        if (picking != undefined) { var v:String = picker.press(b); if (v != undefined) { SwlPadCfg.change(picking.key, v); stop_(); if (SwlPadDiagram.done(host)) return; } } else if (b == L1 || b == R1) { turn(side.step(b, pages.length, page)); return; } else rows.press(b);
         redraw();
     }
     function redraw():Void {
