@@ -73,6 +73,7 @@ static void loadConfig(bool all = true) { // all = false: only tell the UI again
 #ifdef SWLPAD_VERSION
     strcpy(more, "<V k=\"About.version\" v=\"" SWLPAD_VERSION "\"/>\n");
 #endif
+    { static const char full = [] { char p[MAX_PATH + 32], c = 0; snprintf(p, sizeof p, "%sswlpad\\fullclient.txt", g_host->dir); if (FILE* f = fopen(p, "rb")) { c = (char)fgetc(f); fclose(f); } return c; }(); if (full == '0') strcat(more, "<V k=\"About.fullClient\" v=\"0\"/>\n"); } // our part of the launcher writes it down (launcherextras.h): the row about fetching then says what it needs
     if (onDeck()) strcat(more, "<V k=\"System.deck\" v=\"1\"/>\n"); int own = (int)strlen(more); if (bars::g_heard) own += snprintf(more + own, sizeof more - own, "<V k=\"Keys.told\" v=\"1\"/>\n"); own += pad::gameKeysXml(bars::g_theirs, more + own, 8192); addons::describe(more + own, sizeof more - own); int len = pad::exportConfig(g_text, xml, sizeof xml, more); // for the Flash UI
     char path[MAX_PATH + 64]; uiFile(path, "bar.xml"); g_barAsked = store::file(store::BAR, path, xml, len); if (!all) return;
     static char parts[sizeof g_text]; memcpy(parts, g_text, sizeof parts); pad::parseConfig(parts, &g_cfg, logf_); /* it cuts its text into pieces, and ours is needed whole when an addon changes: without that bar.xml lost every setting then */ if (g_cfg.mode == pad::CONTROLLER) pad::nameKeys(&g_cfg); bars::set(g_cfg.desk); g_overlay = g_cfg.overlay;
