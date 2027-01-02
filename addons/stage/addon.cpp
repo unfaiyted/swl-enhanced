@@ -107,8 +107,8 @@ static bool read(unsigned* n, char* words, int cap) {
 }
 static void answer(unsigned n, bool ok, const char* text, const char* more = "") { // more: further lines, as they are
     AddonStageState s; s.size = sizeof s; S->state(H, &s); char p[MAX_PATH + 32], t[MAX_PATH + 40]; snprintf(p, sizeof p, "%sdone.txt", H->dir); snprintf(t, sizeof t, "%s.new", p); FILE* f = fopen(t, "wb"); if (!f) return;
-    fprintf(f, "%u %s\ntext=%s\nstage=%s\nscreen=%s\nready=%d\nfront=%d\nsize=%ldx%ld\nwhy=%s\n", n, ok ? "ok" : "no", text, !s.live ? "off" : s.live == 3 ? "play" : s.live == 2 ? "clean" : "names", s.screen ? s.name : "none", s.ready, s.front, g_w, g_h, s.live ? "" : s.why);
-    if (g_shoot) { AcquireSRWLockShared(&g_wordLock); fprintf(f, "mode=%d\ngo=%d\nagain=%d\nwriting=%d\nflags=%u\nhanded=%u\nwords=%u\nword=%s\nfilm=%s\nfilmwhy=%s\n", s.mode, s.go, s.again, s.writing, s.flags, s.handed, g_words, g_word, film::g_state == film::ON ? "on" : "off", film::g_why); ReleaseSRWLockShared(&g_wordLock); }
+    fprintf(f, "%u %s\ntext=%s\nstage=%s\nscreen=%s\nready=%d\nfront=%d\nsize=%ldx%ld\nwhy=%s\n", n, ok ? "ok" : "no", text, !s.live ? "off" : s.live == 3 ? "play" : s.live == 2 ? "clean" : s.live == 4 ? "list" : "names", s.screen ? s.name : "none", s.ready, s.front, g_w, g_h, s.live ? "" : s.why);
+    if (g_shoot) { AcquireSRWLockShared(&g_wordLock); fprintf(f, "door=%d\nmode=%d\ngo=%d\nagain=%d\nwriting=%d\nflags=%u\nhanded=%u\nwords=%u\nword=%s\nfilm=%s\nfilmwhy=%s\n", s.door, s.mode, s.go, s.again, s.writing, s.flags, s.handed, g_words, g_word, film::g_state == film::ON ? "on" : "off", film::g_why); ReleaseSRWLockShared(&g_wordLock); }
     fprintf(f, "shoot=%d\n%s", (int)g_shoot, more); fclose(f); MoveFileExA(t, p, MOVEFILE_REPLACE_EXISTING);
 }
 static DWORD WINAPI run(void*) {

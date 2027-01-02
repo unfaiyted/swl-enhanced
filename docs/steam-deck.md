@@ -33,7 +33,7 @@ The mod works on the Deck, with its built-in controls and on the real servers. T
 | Microsoft's three DirectX files | `get.sh` | |
 | The question about graphics drivers | we | it does not come |
 | Switches of Perf | we | the recommended ones, the same as on every Linux computer. The Deck has none of its own: nothing measured there speaks for one |
-| Clothes, weapons and figures in advance (`FetchExtras`) | we, if "Full client" is ticked | 908 MB to download and about 2.4 GB on the disk, counted on a Deck. The tick is the player's: it makes the download much larger, and a small memory card may not have the room |
+| Clothes, weapons and figures in advance (`FetchExtras`) | we, if "Full client" is ticked | about 1.0 GB to download and 2.7 GB on the disk for a new player (8,551 files), once. That takes about 16 minutes at the 9 files a second we measured on a Deck; Start is held for 5 of them at most, and the rest loads while the launcher is open. The tick is the player's: it makes the download much larger, and a small memory card may not have the room |
 | "How do you want to play?" | the player | one press. It could be answered for a Deck beforehand, but somebody may play it with a mouse at a desk |
 | Layout of the controller | the player, in Steam | only Steam can choose a "Gamepad" template. Without it the game gets keys and a mouse, and the mod sees no controller. Changing Steam's own files behind its back could damage the player's other layouts |
 | Language, licence, account, character | the player | the launcher and the game ask, and it is not ours to answer. The controller works in both |
@@ -46,7 +46,7 @@ The mod works on the Deck, with its built-in controls and on the real servers. T
 - **Microsoft's three DirectX files.** Proton's own ones cannot make thousands of the game's pictures: menus stay white, and the game stands still for seconds. With Microsoft's files the menus are right, seen on a Deck. That our installer puts them there was not tried on one yet. More: [install.md](install.md#microsofts-directx-files-on-linux).
 - **No question about an "old" graphics driver.** The game cannot know the driver there and asked at every start, for a mouse. `SkipDriverQuestion=0` in `swlpad.ini` brings the question back.
 - **Shaders made in advance.** A shader the game makes while you play took 11 to 142 ms, a ready one 0.5 ms (measured on a desktop computer, not on a Deck).
-- **Missing clothes, weapons and figures are fetched before you play.** Otherwise the game stops when somebody near you wears one: on a Deck we recorded eight such stops of 123 to 938 ms. From the version after 0.1.0-pre.12; not tried yet with the real server.
+- **Missing clothes, weapons and figures are fetched before you play.** Otherwise the game stops when somebody near you wears one: on a Deck we recorded eight such stops of 123 to 938 ms. One more, of half a second, came after everything in the lists of models had been fetched: a scar on a face, which stands in no such list. Make-up, scars and beards are fetched as well since then. From the version after 0.1.0-pre.12; tried in the real launcher on a Deck, where 3,210 files (588 MB) came in ten minutes and none failed, but not yet with the scars and the bosses in it.
 - **Our interface works in smaller steps.** On the Deck it took 126 ms of each second with 0.1.0-pre.11, and was the most frequent cause of a long frame. Since then it does less at a time; not measured on a Deck again yet ([performance.md](performance.md#our-interface-on-a-steam-deck-2027-01-01)).
 - **Larger letters and windows,** as the screen has only 7 inches ([which](#sizes-for-a-small-screen)).
 
@@ -58,6 +58,7 @@ All from one Deck on 2027-01-01, as frames a second. They show what is possible,
 |---|---|---|---|
 | Kingsmouth | 57 to 60 | everything "High" as below, our recommended switches, several runs | our own log |
 | Agartha | 54 | the same | our own log |
+| Agartha, 1:56 minutes, at most 7 players near, no fight | 59 on average, 27 in the slowest hundredth | the same, with our recommended switches, plugged in, on 2027-01-01 at 22:05 with what became 0.1.0-pre.13. One long stop of 0.5 s, for a file that was still missing. Proton 11.0-100, SteamOS 3.8.28 | our own recording |
 | City of the Sun God | 53 on average | 0.1.0-pre.11, on battery | `/perf record`, 107 seconds |
 | there, in fights with up to six enemies | 50 | the same | the same |
 
@@ -126,7 +127,8 @@ The switch "Sizes for a small screen" in the settings (Sizes and addons; with mo
 | `Chat.X`, `Chat.Y`, `Chat.Height` | 40, -60, 230 | 12, -20, 300: in the corner, higher instead of wide. Above the cast bars it would be wider, but lie on the list of a full group |
 | `Loot.X` | 40 | 330: beside the group, not under it |
 | `Health.X`, `Target.X` | -155, 155 | -163, 163: both are wider, at the usual places they lay on each other by some points |
-| `Cast.Y`, `CastTarget.Y` | -290 | -300: above the effects of health and target |
+| `Health.Y`, `Target.Y`, `Dodge.Y`, `Cast.Y`, `CastTarget.Y` | -250, -250, -218, -340, -340 | -216, -216, -181, -312, -312: the game's displays of the weapons are smaller here (0.80 instead of 0.94), so ours come down to them |
+| `Bar.Y` | -84 | -64: below those displays |
 | `HUD.TopMenu`, and with mouse and keyboard `Style1.TopMenu` | 1, always | 0, only in menus: the game's menu line at the top hides while you play ([hud.md](hud.md#the-top-menu-and-the-compass)) |
 
 Where the target or its cast bar reaches beside the quest list, the lines of the list are shorter from there on, as they are beside the hotbar (`SwlPadTrack.side`, on any screen). Scene `edges`: with a full group, all effects and both casts nothing of ours lies on anything else.

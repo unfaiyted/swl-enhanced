@@ -1,52 +1,39 @@
 # SWL Enhanced
 
+**[Install](#install)** · [Faster and smoother](#faster-and-smoother) · [Addons](#addons) · [Steam Deck](#steam-deck) · [First steps](#first-steps) · [Ways to play](#ways-to-play) · [Our windows](#our-windows) · [Help](#help)
+
 An unofficial mod for **Secret World Legends**. It makes the game run faster and smoother, adds small helpers you can switch on and off, and lets you choose how you play: with mouse and keyboard as you know it, with hotbars of your own, or with a controller.
 
 - **Faster and smoother:** 46% more frames per second where we measured it, fewer hitches, more free memory. The graphics are not turned down. [Numbers](#faster-and-smoother)
 - **Addons:** each one a switch in the game, with a card that explains it. [Which there are](#addons)
 - **Your way to play:** you can have the speed and the addons and leave everything else as the game has it. [The ways](#ways-to-play)
+- **On the Steam Deck too:** larger letters and windows, and the controls of the Deck. [How](#steam-deck)
+
+![Our main menu with its groups, a line at the bottom names the buttons](docs/pictures/menu.webp)
 
 No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
 > **Before you start**
-> - Tested on one computer: **Linux, Steam with Proton Experimental, a DualSense by cable or Bluetooth**, the game in English. A first try on a real Windows PC worked at once (2026-12-30); there is little experience there yet, and no measurement.
+> - Tried on a few computers: most of it on **Linux, Steam with Proton Experimental, a DualSense by cable or Bluetooth**, the game in English; also on one Steam Deck, and little so far on Windows, without a measurement.
 > - It loads a DLL of its own into an online game. We know of no problem with that, but nobody at Funcom has approved it either. Use it at your own risk.
 > - Not made or supported by Funcom.
 
 ## Faster and smoother
 
-The addon **Perf** leaves out work the game does twice or for nothing, repairs a few of its mistakes, and spreads out what used to happen all in one frame. It works in every way to play.
+The addon **Perf** leaves out work the game does twice or for nothing, and spreads out what used to happen all in one frame. It works in every way to play.
 
-In Agartha, a place full of people, where it helps most:
-
-| Everything on against everything off | Off | On | |
+| In Agartha, a place full of people, where it helps most | Off | On | |
 |---|---|---|---|
 | Frames per second | 92.6 | **135.2** | **+46%** |
 | Slowest 1% of frames (as frames per second) | 46.5 | **63.7** | +38% |
-| Work of the thread that holds the game back | | | -31% |
-| Draw calls a frame | about 3,400 | about 1,500 | less than half |
 
-Running through a zone of the open world, one round each:
+Running through a zone of the open world, one round each: 123 and **145** frames per second (+18%), and 10 and **1** frames over 33 ms. After a start the game also has more memory left.
 
-| | Off | On | |
-|---|---|---|---|
-| Frames per second | 123 | **145** | +18% |
-| Longest frame | 67 ms | **40 ms** | |
-| Frames over 33 ms (hitches) | 10 | **1** | |
+> Measured on **one computer** (Ryzen AI 9 HX 370, RTX 5070 Ti Laptop, Linux, Proton Experimental) on 2026-12-29. Other places and computers will differ, and nothing has been measured on Windows. If the graphics card is your limit, expect less.
 
-**Memory.** The game is a 32-bit program: it can use 4 GB, however much your computer has, and it may crash when that runs out. That happens in long sessions with many zones.
+**One price you should know:** with the switch "Skip the wait for what is hidden" (`latent`) somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. If you do not want that, switch it off.
 
-| After a start of the game | Off | On |
-|---|---|---|
-| Shaders kept in memory | 38,328 | **about 2,400** |
-| Memory they take | 226 MB | **14 MB** |
-| Memory still free for the game | 943 MB | **1,449 MB** (measured in another zone, so not all of the gain is ours) |
-
-> Measured on **one computer** (Ryzen AI 9 HX 370, RTX 5070 Ti Laptop, Linux, Proton Experimental) on 2026-12-29: the first table standing still, in 8 pairs of 20 seconds; the second in one round each, so it is less certain. Other places and computers will differ, and nothing has been measured on Windows. If the graphics card is your limit, expect less. Some 20 switches came later, against hitches and for memory; most of them are not measured one by one yet, and their cards say so.
-
-**One price you should know:** with the switch "Skip the wait for what is hidden" (`latent`) somebody who comes into view is missing for one frame, and somebody who goes behind a wall can be targeted a little longer. It gave 3.5% more frames. If you do not want that, switch it off.
-
-All this is on when you say yes to Perf at the first start. `/perf ab off now` measures it on your computer. What was measured and what was not: [docs/performance.md](docs/performance.md#in-short-what-the-readme-says). All switches: [docs/perf-addon.md](docs/perf-addon.md).
+All numbers, also for memory, and what was not measured: [docs/performance.md](docs/performance.md#in-short-what-the-readme-says). All switches: [docs/perf-addon.md](docs/perf-addon.md). `/perf ab off now` measures it on your computer.
 
 ## Addons
 
@@ -66,45 +53,6 @@ They work in every way to play. With mouse and keyboard, hold Alt and click the 
 
 You can write your own, in Lua or as a DLL: [docs/addons.md](docs/addons.md).
 
-## Ways to play
-
-The game asks once, "How do you want to play?". Change it whenever you like: in the settings, or with the command in the chat.
-
-| | Command | |
-|---|---|---|
-| **The game's own controls** | `/padmode game` | The game's own screen, keys and mouse. New are only the small button at the top and the addons you want. [More](docs/native.md) |
-| **Extra hotbars beside the game's bar** | `/padmode extra` | The same, with one to five more hotbars for mounts, pets, items and emotes. On trial |
-| **Our hotbars, with mouse and keyboard** | `/padmode hotbar` | In place of the game's bar: your own number, shape, place and keys, also keys of the mouse. Tab chooses the next enemy. On trial. [More](docs/styles.md) |
-| **The mouse as in The Secret World** | `/padmode mouse`, with our hotbars | The pointer is always there; left button turns the camera, right button turns you, both run. **A trial, and not finished:** clicking people and things in the world does not work yet, and Tab finds only enemies. [More](docs/classic.md) |
-| **A controller** | `/padmode controller` | A cross hotbar as in Final Fantasy XIV, and bags, map, quests, abilities and the other windows made for a controller, in the look of the game. [More](docs/controls.md) |
-
-With mouse and keyboard you can also move and resize everything on the screen: `/padhud`. What is used in the game, what is built and not yet confirmed, and what is missing: [docs/features.md](docs/features.md).
-
-## Pictures
-
-Taken in the running game, names replaced. Below each stands the way to play it shows; the windows for the controller are only there if you choose it.
-
-<!-- written by tools/shoot, from the pictures that are there -->
-<!-- shoot:mouse -->
-<!-- /shoot -->
-
-**With a controller**
-
-![The bags, with the cross hotbar below](docs/pictures/bags.webp)
-
-| | |
-|:---:|:---:|
-| ![Character sheet](docs/pictures/character.webp)<br>Character sheet<br><sub>With a controller</sub> | ![Abilities](docs/pictures/abilities.webp)<br>Abilities<br><sub>With a controller</sub> |
-| ![Main menu](docs/pictures/menu.webp)<br>Main menu<br><sub>With a controller</sub> | ![Small map while playing](docs/pictures/map.webp)<br>Map while you play<br><sub>With a controller</sub> |
-| ![Moving through the main menu](docs/pictures/menu-clip.webp)<br>Moving through the menu<br><sub>With a controller</sub> | ![Markers and filters on the map](docs/pictures/map-clip.webp)<br>Markers and filters on the map<br><sub>With a controller</sub> |
-
-<!-- shoot:play -->
-<!-- /shoot -->
-<!-- shoot:windows -->
-<!-- /shoot -->
-<!-- shoot:settings -->
-<!-- /shoot -->
-
 ## Install
 
 Install the game in Steam and start it once. Then close it and its launcher.
@@ -123,7 +71,7 @@ Install the game in Steam and start it once. Then close it and its launcher.
 curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
 ```
 
-What this line does, how to read it first, test versions, installing by hand or building it yourself: [docs/install.md](docs/install.md). On Linux and the Steam Deck the line also adds three DirectX files of Microsoft, without which menus stay white; they come from Steam's own package on your disk or from Microsoft. The game's question about old graphics drivers is left out there. On a Steam Deck installing and the controls work with a "Gamepad" layout in Steam; playing there is still to be tried: [docs/steam-deck.md](docs/steam-deck.md).
+What this line does, how to read it first, test versions, installing by hand or building it yourself: [docs/install.md](docs/install.md). On Linux and the Steam Deck the line also adds three DirectX files of Microsoft, without which menus stay white; they come from Steam's own package on your disk or from Microsoft. The game's question about old graphics drivers is left out there.
 
 **Update:** the same line again, or "Update now" in our panel in the game's launcher. Your settings are kept.
 
@@ -134,9 +82,36 @@ What this line does, how to read it first, test versions, installing by hand or 
 | Windows | `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/install.ps1))) -Remove` |
 | Linux | `curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh \| bash -s -- remove` |
 
+## Steam Deck
+
+Works with the built-in controls, tried on one Deck on 2027-01-01. The whole story: [docs/steam-deck.md](docs/steam-deck.md).
+
+1. Install the game, start it once and close it. Then hold the power button > **Switch to Desktop** and open **Konsole** (keyboard: Steam button and X).
+2. Paste this line. It needs no password, and ends with a list of what was set:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/unfaiyted/swl-enhanced/main/get.sh | bash -s -- pre
+   ```
+3. Back in the gaming mode: on the game's page the controller symbol > Templates > a **Gamepad** layout. Leave Steam Input **on**.
+
+**What we do for it:** Microsoft's three DirectX files (without them menus are white and the game stops for seconds), no question about an "old" driver, shaders made in advance, larger letters and windows, and with "Full client" ticked in the launcher the missing clothes and weapons before you play. If nobody has played on that Deck yet, the graphics are set as well: everything "High", no smoothing of edges, blur or tessellation. If you have played, yours stay, and our settings have a line for it.
+
+| One Deck, 1280x800, "High" | Frames a second |
+|---|---|
+| Agartha, 2 minutes, at most 7 players near, no fight, this version | 59 on average, slowest 1%: 27 |
+| Kingsmouth, several short runs | 57 to 60 |
+| Fights with up to six enemies, 0.1.0-pre.11, on battery | about 50 |
+
+One Deck and short times; nothing was measured in fights with this version.
+
+**About 20 fps everywhere after sleep?** Seen once: the graphics chip was stuck at 200 MHz. Restart the Deck. Not tried yet: dungeons and raids, a game on a memory card, updating in the gaming mode.
+
 ## First steps
 
-Start the game and enter the world. After some seconds it asks how you want to play, and whether the game shall run better.
+Start the game and enter the world. After some seconds it asks how you want to play, and whether the game shall run better. Our panel is already in the launcher: version, updates and settings. With a controller you also choose your character and press "Play".
+
+|  |  |  |
+|:---:|:---:|:---:|
+| ![The game's launcher with our small panel in it](docs/pictures/launcher.webp)<br>Our panel in the launcher | ![The game's list of characters. Small signs of a controller's buttons stand on its buttons, and a line at the bottom says what each does](docs/pictures/characters.webp)<br>The list of characters, with a controller | ![A window with the question How do you want to play, and the answers to choose from](docs/pictures/question-card.webp)<br>Asked once, in the game |
 
 | With mouse and keyboard | |
 |---|---|
@@ -156,6 +131,37 @@ Start the game and enter the world. After some seconds it asks how you want to p
 | **Cross**, **Circle** | use and confirm, back |
 
 The line at the bottom of each window names its buttons. Everything is in [docs/controls.md](docs/controls.md).
+
+## Ways to play
+
+The game asks once, "How do you want to play?". Change it whenever you like: in the settings, or with the command in the chat.
+
+| | Command | |
+|---|---|---|
+| **The game's own controls** | `/padmode game` | The game's own screen, keys and mouse. New are only the small button at the top and the addons you want. [More](docs/native.md) |
+| **Extra hotbars beside the game's bar** | `/padmode extra` | The same, with one to five more hotbars for mounts, pets, items and emotes. On trial |
+| **Our hotbars, with mouse and keyboard** | `/padmode hotbar` | In place of the game's bar: your own number, shape, place and keys, also keys of the mouse. Tab chooses the next enemy. On trial. [More](docs/styles.md) |
+| **The mouse as in The Secret World** | `/padmode mouse`, with our hotbars | The pointer is always there; left button turns the camera, right button turns you, both run. **A trial, and not finished:** clicking people and things in the world does not work yet, and Tab finds only enemies. [More](docs/classic.md) |
+| **A controller** | `/padmode controller` | A cross hotbar as in Final Fantasy XIV, and bags, map, quests, abilities and the other windows made for a controller, in the look of the game. [More](docs/controls.md) |
+
+The same place, three times:
+
+|  |  |  |
+|:---:|:---:|:---:|
+| ![The game's own screen with its bar of abilities at the bottom](docs/pictures/spot-own.webp)<br>The game's own controls | ![The same place, with more hotbars beside the game's own](docs/pictures/spot-extra.webp)<br>Extra hotbars, still empty | ![The same place, with our hotbars for mouse and keyboard](docs/pictures/spot-hotbars.webp)<br>Our hotbars, with mouse and keyboard |
+
+With mouse and keyboard you can also move and resize everything on the screen: `/padhud`. What is used in the game, what is built and not yet confirmed, and what is missing: [docs/features.md](docs/features.md).
+
+## Our windows
+
+With a controller bags, map, quests, abilities and the rest are windows of ours, in the look of the game, and no pointer is needed. With mouse and keyboard the game keeps its own windows; ours are only the settings, the hotbars and moving things on the screen.
+
+|  |  |
+|:---:|:---:|
+| ![The bags, with the description of the chosen item below](docs/pictures/bags.webp)<br>Bags, with a controller | ![The character sheet with what is worn](docs/pictures/character.webp)<br>Character, with a controller |
+| ![Abilities of two weapons, with a description](docs/pictures/abilities.webp)<br>Abilities, with a controller | ![The settings in a smaller window for the mouse](docs/pictures/settings-mouse.webp)<br>The settings, with mouse and keyboard |
+
+More pictures: [docs/gallery.md](docs/gallery.md)
 
 ## Help
 

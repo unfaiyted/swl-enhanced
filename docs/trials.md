@@ -97,6 +97,26 @@ It needs `ready`. To have shaders missing again, the ones made for places nobody
 
 Good is: few or none held up the drawing, the plainer ones in use for less than half a second, "took too long" 0, and nothing odd to be seen. If it says "should have been the same were not", switch it off and tell us. Afterwards wait once at the login until everything is made again, or take the old ones back with `/perf shaders restore`.
 
+## The bosses of the Polaris, fetched by the launcher
+
+On the computer where they could not be seen. Of these nine meshes (kind 1010001) none was there on 2027-01-01, looked up in `le.idx`: 5560210, 5997686 (Ur-Draug), 6388901 (Dweller), 6451731, 6451736, 7209611 (Varangian), 9291247 and 9469435 (boxes of loot), 7039496 (a boss's shield); and of the Dweller four textures (1010004): 6388741, 6388742, 6388744, 7079968.
+
+1. Start the launcher with "Full client" ticked and let it fetch until the strip over Start is gone by itself. `swlpad_launcher.log` then says "done".
+2. **Before anybody enters the Polaris:** close the launcher, and look the same numbers up again. All but 7039496 have to be there; that one is in no list of ours.
+3. Then the dungeon. Are the three bosses there from the first moment?
+
+If one of the eight is still missing, its number stands in `swlpad/extras.txt` if it was asked for and did not come; otherwise the list is wrong.
+
+## Do rooms and things of dungeons cost stops?
+
+The launcher leaves out the files of dungeon rooms and the things in them: 873 files, 258 MB missing on one PC. This run says whether that is right.
+
+1. After the trial above, so that monsters, persons, clothes and weapons are no longer missing. `/perf record`.
+2. One dungeon from its beginning to its end, one that was not played on this computer before. `/perf mark` when it stands still.
+3. `/perf record stop`. The report says how often and how long the game stood still for downloads, and who wanted the ten longest.
+
+Stops of more than 100 ms for things of the dungeon itself, more than once or twice: fetch those folders as well. None, or only short ones: leave it.
+
 ## Missing clothes and weapons before the world
 
 Five minutes, with a character for whom it does not matter. It is off until you switch it on.
@@ -244,6 +264,10 @@ Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere els
 2. "Move the HUD": bring the minimap up to the edge, then open the main menu. Does the bar lie over the minimap, or under it?
 3. Without any quest, with mouse and keyboard: "Move things on the screen". Move the example of the quest list, press Done, then take a quest. Do its words stand where the example stood? The size was worked out from the game's scripts, not measured.
 4. The same for a mission timer, and with the controller for our own quest list.
+
+## Health and target above the weapon displays
+
+With a file in which nothing was moved: do health, target, effects, cast bars and dodge keep clear of the game's displays of both weapons, with every weapon you have? Above all the rifle as the second weapon, and the shells of the shotgun.
 
 ## Currencies and group search in the main menu
 

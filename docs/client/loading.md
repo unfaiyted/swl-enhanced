@@ -420,10 +420,12 @@ Built on 2027-01-01 (`src/ahead.h`), on trial and off (`FetchInGame=0`), as it h
 | begins | 3 s after the first login screen it looks what is missing, on a thread of ours with low priority; it orders from the list of characters on |
 | nothing more is ordered | from the moment the login state is not 6, or the window is gone. What is under way ends by itself. Back on the list it goes on |
 | nothing comes | after 30 s without a file, or four in a row that fail, what was under way is laid aside, and one file is tried at once, then after 15, 30 and every 60 s. When one comes it goes on. No file is ordered twice in a game. If the first try comes at once, it was not the connection, and the others are noted as failed |
+| a slow server | as in the launcher: two failures in a row, or answers four times slower than at the beginning, and fewer are asked for at a time; if it stays slow with one at a time, it ends for this game |
+| a file that failed | is noted in `extras.txt`, the one list for both: asked for again after a day, then after a week, after three times no more until a patch changes it. What was only under way when the connection was lost is not noted |
 | it ends | half an hour without a file; less than 1 GB free on the disk (at the start: what is missing and 3 GB); another index; the switch `FetchInGame` (`FetchExtras` is the launcher's alone) |
 | the window on the list of characters | lets the press through by itself only when all is there, and always has its button ([login.md](../login.md#clothes-weapons-and-figures-that-are-still-missing)) |
 | it waits | while the client's own scheduler does (manager +0x238) |
-| no full client, or fewer than five files | nothing, and no window |
+| no full client, "Full client" not ticked in the launcher's options (`fullclient.txt`), or fewer than five files | nothing, and no window |
 
 **Three places of the client**, all found by their bytes, all compared with each other: the order `0x94E9D0`, the scheduler `0x960070`, and `0x95FB20`, which says where the index is. If one differs nothing is done. We look into the index under its own lock, for some comparisons; the order is given without a lock, as the scheduler does.
 
@@ -492,7 +494,7 @@ Two at once: 9 to 20 and 3 to 14 minutes. Unpacking and converting come on top, 
 
 **What a finished file costs the main thread.** PROVEN: no work; all is done on the thread for downloads. But that thread writes data and index entry under the lock of the local files, which every look into the index needs. So the main thread can meet it: GUESS under 1 ms on an SSD, up to some tens on a hard disk or memory card. This is the one place where the fetching could make a stop of its own. Measured first in the stand-in, then with `/perf record`: frames with and without.
 
-**le.idx and rdbdata.** PROVEN by reading: each file writes its one entry of 28 bytes, in place (`0x96DE60`); so 7,317 small writes, no growth. The whole 60 MB are written only when bit 0x100 is set, which the start of the program does, and `0x96DE60` itself only if a start flag (0x8000) is there. The data goes to the end of the newest `rdbdata`. No file grows beyond 1 GB; then the client begins another (`0x96C080`): two or three here. LIKELY it is made at its full size at once, or smaller if there is no room (`0x96A950`). Making one happens under the same lock: LIKELY short, on an old hard disk perhaps not.
+**le.idx and rdbdata.** PROVEN by reading: each file writes its one entry of 28 bytes, in place (`0x96DE60`); so 7,317 small writes, no growth. The whole 60 MB are written only when bit 0x100 is set, which the start of the program does, and `0x96DE60` itself only if a start flag (0x8000) is there. The data goes to the end of the newest `rdbdata`, or into a gap of an older one that is big enough: seen with the launcher, 60 of 1,111 files, the sizes of the older ones stayed ([launcher.md](launcher.md#clothes-weapons-and-figures)); with the game LIKELY the same. No file grows beyond 1 GB; then the client begins another (`0x96C080`): two or three here. LIKELY it is made at its full size at once, or smaller if there is no room (`0x96A950`). Making one happens under the same lock: LIKELY short, on an old hard disk perhaps not.
 
 **Rules.**
 
@@ -540,7 +542,7 @@ The way back to Agartha still hung, on a file that is here and needs a missing o
 - The requests that stay open do not keep the loaders busy: with 26 of them open each job worker used 7 to 8% of a core, with and without the switch. Not compared with a town where nothing is missing.
 - Tested with the client's own two functions (`test/findgivenup.h`): one that loads first, last, for 60 s or beside 3,000 that were given up is always waited for. Looking through 6,000 things took 0.1 ms, and only happens at the end of a loading screen.
 
-**And beforehand:** the launcher fetches these files first ([launcher.md](launcher.md#clothes-weapons-and-figures)). Then there is nothing to give up.
+**Not beforehand:** the launcher leaves these files out ([launcher.md](launcher.md#clothes-weapons-and-figures)): with this repair a missing one costs a shadow, not a loading screen.
 
 ## Closing the game
 

@@ -4,7 +4,7 @@
 
 **New**
 
-- **The launcher fetches clothes, weapons and figures in advance.** Even the full client leaves some of them out, and the game stands still for a moment when somebody near you wears one you have not seen yet. With "Full client" ticked in the launcher's options they are fetched once as well, by the launcher's own download: about 1.1 GB to download and 4.4 GB on the disk. First come some 42,000 tiny files, the soft shadows in rooms and on houses: if one of them cannot be had while you play, the next loading screen hangs for up to two minutes. Start waits for it, or you press "Play now anyway". The setting "Fetch clothes, weapons and figures in the launcher" switches it off. Not tried in the real launcher yet.
+- **The launcher fetches clothes, weapons and figures in advance.** Even the full client leaves some of them out. Then the game stands still for a moment when somebody near you wears one you have not seen yet, or a boss cannot be seen. Even a single scar on a face stopped a Steam Deck for half a second. With "Full client" ticked in the launcher's options they are fetched once as well, by the launcher's own download: monsters and persons first, then clothes and weapons, for a new player 8,551 files, about 1.0 GB to download and 2.7 GB on the disk, about 16 minutes at the speed we measured. Start waits for them, five minutes at most, or you press "Play now anyway"; the rest loads on while the launcher is open, and the next time. We ask Funcom's server for no more files at once than the launcher does itself, for each only once, and stop when it gets slow. After "Pause" the game does not start by itself in that run of the launcher, also with "Start by itself". To switch it off: "Do not fetch" in our panel, or "Fetch missing clothes and weapons in the launcher" in the settings, under General (with mouse and keyboard in `/pad`). Tried in the real launcher on a Steam Deck: 3,210 files, 588 MB, in ten minutes, and none failed.
 - **"Mark this moment" keeps what just happened, also without a recording.** Until now it wrote down only the time and the place. Now Perf always holds the last seconds in memory, and a mark writes the 20 seconds before it and the 10 after into a small folder (`swlpad\addons\perf\marks`): every long frame, how long before the mark it was, and what it came from. The chat says what was kept. So when the game stops for a moment, mark it afterwards: with `/perf mark`, or with "Mark this moment" on a slot. The last 20 stay. In the settings of Perf: "Keep the last seconds for a mark". While `/perf record` runs, a mark is written into the recording, and its report shows what was around it.
 - **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
 
@@ -12,8 +12,15 @@
 
 - **A new installation is ready to play.** If nobody has played on that Deck yet, the game's graphics are set to what we recommend there, near 60 fps, and letters and windows are larger without a question. The line for installing ends with a list of what was set, and what is left for you.
 - **If you have played already, nothing of yours is changed.** The settings have a line, "Graphics as recommended for the Steam Deck", which asks first and also puts everything back.
+
 **Repaired**
+
 - **With mouse and keyboard, picking up a controller is noticed again.** Our small interface took a part of the game that is always loaded for an open window, and so never offered to change over. By the code this was so from 0.1.0-pre.7 to pre.12.
+
+**README and pictures**
+
+- New pictures of the ways to play, in the order in which you meet things, and a section on the Steam Deck.
+- For developers: the director for the pictures begins at the list of characters, with invented names, and `tools/review` shows all of them on one page before anything is published.
 
 **Missing files**
 
@@ -38,8 +45,9 @@
 
 **Small screens and sizes**
 
+- **Health, target, cast bars and dodge no longer lie on the game's displays of your weapons.** They stand above them now, on every screen size. If you have moved or resized any of them or the hotbar, everything stays where you put it.
 - **The dark edge of the numbers fits them again.** With another text size in menus, so also with the sizes for a small screen, the numbers on your health, the target, the cast bars, the title of the group and the time of your dodge became larger than their dark edge after every teleport or `/reloadui`. They now keep their own size, which makes them a little smaller than they were there.
-- **With the sizes for a small screen nothing lies on anything else:** health and target no longer touch, the cast bars stand above the effects, and the quest list makes room for the target beside it. What you have moved yourself stays where it is.
+- **With the sizes for a small screen nothing lies on anything else:** health and target no longer touch, the cast bars stand above the effects, the hotbar is a little lower, and the quest list makes room for the target beside it. What you have moved yourself stays where it is.
 - **The small button is placed anew after every change of the resolution.** Now and then it kept to what fitted the old one.
 - **"When you put the controller away" is now in the settings under "Controller".** "General" had become longer than two screens.
 - **The game's menu line at the top can hide while you play.** "Top menu" in the settings (Game's displays, and with mouse and keyboard the first page of `/pad`): always, only in menus, or never. "Only in menus" shows it while our main menu is open or the game shows its pointer, for example with Alt, and not while you talk to somebody. That is the usual choice together with the sizes for a small screen; everywhere else nothing changes until you choose it. What you have set yourself stays.

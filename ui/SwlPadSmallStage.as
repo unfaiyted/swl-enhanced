@@ -4,7 +4,7 @@
 import com.GameInterface.DistributedValue; import com.GameInterface.Game.Character;
 class SwlPadSmallStage {
     static var OFF:String = "chat_group_windows_force_off"; static var GAME:Array = ["NametagController", "Fifo", "TeamGUI", "TargetInfo", "FriendlyMenu"]; static var LOOK:Array = ["PlayerInfo", "MissionTracker", "MainMenuWindow"]; // the game's own switch for its chat; its displays with names, hidden; and those that might show the player's own, which is replaced there
-    static var live:Number = 0; static var last:Number = 0; static var good:Boolean = false; static var said:String = ""; static var ended:Boolean = false; static var ready:Boolean = false; static var gone:Array = []; static var ours:Boolean = false; static var waits:Number; static var theirs:String = ""; // last, good: the number of the last order and whether it was done; ours: we have opened something; waits: the order to move things, whose clip is still being loaded; theirs: the window of the game that is open
+    static var live:Number = 0; static var last:Number = 0; static var good:Boolean = false; static var said:String = ""; static var ended:Boolean = false; static var ready:Boolean = false; static var gone:Array = []; static var ours:Boolean = false; static var waits:Number; static var theirs:String = ""; static var sizes:SwlPadSizeAsk; // last, good: the number of the last order and whether it was done; ours: we have opened something; waits: the order to move things, whose clip is still being loaded; theirs: the window of the game that is open; sizes: the question about a small screen, only to look at
 
     // ---- beginning and end ----
     static function told(host:SwlPadSmall, e:Number):Void {
@@ -22,7 +22,7 @@ class SwlPadSmallStage {
 
     // ---- what the tool may open ----
     static function slots():Object { return _global.SwlPadDesk.inst.page; } // the window of our hotbars, in a clip of its own
-    static function close(host:SwlPadSmall):Void { waits = undefined; if (!ours) return; ours = SwlPadSmallDev.ours = false; if (host.move != undefined) host.move.shut(); else host.unwish(); host.page.shut(); host.setup.shut(); slots().shut(); }
+    static function close(host:SwlPadSmall):Void { waits = undefined; if (!ours) return; ours = SwlPadSmallDev.ours = false; if (sizes != undefined) { var z:SwlPadSizeAsk = sizes; sizes = undefined; z.done = true; z.mc.removeMovieClip(); } if (host.move != undefined) host.move.shut(); else host.unwish(); host.page.shut(); host.setup.shut(); slots().shut(); }
     static function order(host:SwlPadSmall, id:Number, s:String):Void { // "stage page open perf"
         if (live != 2 || ended) return; var no:String = Character.GetClientCharacter().IsInCombat() ? "combat" : does(host, s.split(" ").slice(1), id); if (no == undefined) return; done(id, no);
     }
@@ -30,9 +30,10 @@ class SwlPadSmallStage {
     static function does(host:SwlPadSmall, w:Array, id:Number):String { // "", why not, or undefined: later
         if (w[0] != "page") return "not known here"; if (w[1] == "close") { close(host); return ""; } var k:Number = Number(w[2]) - 1; var S:Object = slots(); var M:Object = host.move;
         if (w[1] == "open") {
-            var other:Boolean = w[2] == "setup" || w[2] == "slots" || w[2] == "move"; if (other || !host.page.open) close(host); ours = true; if (w[2] == "setup") { host.setup.show(true); return host.setup.open ? "" : "it does not open"; }
+            var other:Boolean = w[2] == "setup" || w[2] == "slots" || w[2] == "move" || w[2] == "sizes"; if (other || !host.page.open) close(host); ours = true; if (w[2] == "setup") { host.setup.show(true); return host.setup.open ? "" : "it does not open"; }
             if (w[2] == "slots") { if (!host.desk() || S == undefined) return "no hotbars of ours"; S.show(); return S.open ? "" : "the hotbars are not ready"; }
             if (w[2] == "move") { host.moving(""); if (host.wants == undefined) return "the game has to be started anew once"; waits = id; return undefined; }
+            if (w[2] == "sizes") { if (host.sizeAsk != undefined) return "it is being asked"; sizes = new SwlPadSizeAsk(host.root.createEmptyMovieClip("sizesshown", 16), 2, host.num("HUD.MenuSize", 100), host.num("HUD.TextSize", 100), function(n:Number) {}); return ""; } // whatever is answered goes nowhere
             return SwlPadSmallDev.does(host, w);
         }
         if (w[1] == "card") { if (!host.setup.open || !(k >= 0 && k < 3)) return "no such card"; host.setup.choice = k; host.setup.redraw(); return ""; }
@@ -48,7 +49,7 @@ class SwlPadSmallStage {
         SwlPadNames.walk(host.root); SwlPadNames.walk(_global.SwlPadDesk.inst.root); for (i = 0; i < LOOK.length; i++) { var m:MovieClip = part(LOOK[i]); if (m._visible) SwlPadNames.walk(m); }
         var tidy:Number = ready && !busy && DistributedValue.GetDValue(OFF) == true ? 1 : 0; var fight:Boolean = Character.GetClientCharacter().IsInCombat() == true; var s:String;
         if (live == 3) s = "play " + tidy + " " + (fight ? 1 : 0) + " 0";
-        else { if (fight) finish("combat"); else if (theirs != "") finish("window " + theirs); if (waits != undefined) { if (host.move != undefined) { done(waits, ""); waits = undefined; } else if (host.wants == undefined) { done(waits, "it does not open"); waits = undefined; } } s = (host.pad.win != undefined || slots().open ? 33 : 0) + " 0 " + tidy + " " + last + " " + (good ? 1 : 0); }
+        else { if (fight) finish("combat"); else if (theirs != "") finish("window " + theirs); if (waits != undefined) { if (host.move != undefined) { done(waits, ""); waits = undefined; } else if (host.wants == undefined) { done(waits, "it does not open"); waits = undefined; } } s = (host.pad.win != undefined || slots().open || sizes != undefined ? 33 : 0) + " 0 " + tidy + " " + last + " " + (good ? 1 : 0); }
         if (s != said || host.tick % 30 == 0) { said = s; line(s); }
     }
     static function part(n:String):MovieClip { var c:MovieClip = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }

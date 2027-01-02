@@ -9,7 +9,7 @@ namespace hand {
 static stage::Stage g_stage; // controller thread only
 static volatile LONG g_live, g_gone, g_drop; // g_live: for the drawing thread. g_gone: the controller thread has ended. g_drop: the addon is going away
 static SRWLOCK g_lock = SRWLOCK_INIT, g_turn = SRWLOCK_INIT; static AddonStageState g_state = {sizeof(AddonStageState)}; // guarded by g_lock
-static int g_mode; static void (*g_order)(const char*, int); // how somebody plays, as AddonStageState has it; and who hands an order to the small interface. Both of the core
+static int g_mode, g_door; static void (*g_order)(const char*, int); // how somebody plays, as AddonStageState has it; stage::DOOR or WAY before the world; and who hands an order to the small interface. All of the core
 static volatile LONG g_phase; static stage::Cmd g_cmd; static char g_said[128]; static int g_result; // 0 free, 1 posted, 2 being done, 3 answered
 static bool run(const AddonHost*, const char* words, char* answer, int size) { // on the addon's thread; the controller thread always answers, or is gone
     AcquireSRWLockExclusive(&g_turn); char why[128] = ""; bool ok = stage::parse(words, &g_cmd, why, sizeof why);
@@ -32,15 +32,14 @@ static const char* touched(const XINPUT_GAMEPAD& g, DWORD tick, bool typed, bool
 }
 // Every time round. True while the stage has the controls: then the controller thread does nothing else.
 static bool step(pad::Menu& m, const XINPUT_GAMEPAD& g, DWORD tick, bool front, bool world, bool idle, bool typed, void (*log)(const char*, ...), bool small = false) {
-    static bool was; static DWORD frontAt; if (!front) frontAt = tick; auto& s = g_stage; const char* t = was || g_phase ? touched(g, tick, typed && was, !was && g_phase == 1) : 0;
+    static bool was; static DWORD frontAt; if (!front) frontAt = tick; auto& s = g_stage; s.keys(front && s.shooting && GetAsyncKeyState(VK_F8) < 0 ? GetAsyncKeyState(VK_SHIFT) < 0 ? 2 : 1 : 0); const char* t = was || g_phase ? touched(g, tick, typed && was, !was && g_phase == 1) : 0;
     if (InterlockedExchange(&g_drop, 0)) { s.end("the addon was switched off", m, tick); s.shooting = false; } if (g_phase == 1) { g_phase = 2; s.take(g_cmd, tick); }
-    if (int r = s.step({tick, front && (s.live || tick - frontAt > 300), world, idle, t, typing::g_on != 0, small}, m)) { AcquireSRWLockExclusive(&g_lock); g_result = r; lstrcpynA(g_said, s.said, sizeof g_said); ReleaseSRWLockExclusive(&g_lock); g_phase = 3; }
-    if ((s.live != 0) != was) log(s.live ? "stage: on%s" : "stage: off%s, %s", s.live == 2 ? ", clean" : s.live == stage::PLAYING ? ", names hidden while the player plays" : "", s.why); was = s.live != 0; g_live = s.live;
-    AcquireSRWLockExclusive(&g_lock); auto& o = g_state; auto n = stage::screen(m.open); o.mode = g_mode; o.live = s.live; o.screen = m.open; lstrcpynA(o.name, n ? n->name : m.open ? "other" : "", sizeof o.name); o.ready = s.ready(tick); o.front = front; o.held = s.side; o.shooting = s.shooting; o.go = s.go; o.again = s.again; o.writing = typing::g_on != 0; o.flags = s.live == stage::PLAYING ? s.ui.flags : 0; o.handed = s.live == stage::PLAYING ? s.ui.handed : 0; lstrcpynA(o.why, s.why, sizeof o.why); ReleaseSRWLockExclusive(&g_lock); return s.owns();
+    if (int r = s.step({tick, front && (s.live || tick - frontAt > 300), world, idle, t, typing::g_on != 0, small, g_door}, m)) { AcquireSRWLockExclusive(&g_lock); g_result = r; lstrcpynA(g_said, s.said, sizeof g_said); ReleaseSRWLockExclusive(&g_lock); g_phase = 3; }
+    if ((s.live != 0) != was) log(s.live ? "stage: on%s" : "stage: off%s, %s", s.live == 2 ? ", clean" : s.live == stage::PLAYING ? ", names hidden while the player plays" : s.live == stage::LISTING ? ", names hidden on the list of characters" : "", s.why); was = s.live != 0; g_live = s.live;
+    AcquireSRWLockExclusive(&g_lock); auto& o = g_state; auto n = stage::screen(m.open); o.mode = g_mode; o.live = s.live; o.screen = m.open; lstrcpynA(o.name, n ? n->name : m.open ? "other" : "", sizeof o.name); o.ready = s.ready(tick); o.front = front; o.held = s.side; o.shooting = s.shooting; o.go = s.go; o.again = s.again; o.writing = typing::g_on != 0; o.door = g_door; o.flags = s.live == stage::PLAYING ? s.ui.flags : 0; o.handed = s.live == stage::PLAYING ? s.ui.handed : 0; lstrcpynA(o.why, s.why, sizeof o.why); ReleaseSRWLockExclusive(&g_lock); return s.owns();
 }
-// With mouse and keyboard, every time round: no controller is read, and the director's two buttons are F8 and Shift+F8, which the game has on nothing (F9 writes your place into the chat, F10 and F11 are taken, too)
+// With mouse and keyboard, every time round: no controller is read, and the director's two buttons are F8 and Shift+F8 (they work with a controller, too), which the game has on nothing (F9 writes your place into the chat, F10 and F11 are taken, too)
 static void small(pad::Menu& m, DWORD tick, bool front, bool world, bool idle, void (*log)(const char*, ...)) {
-    auto& s = g_stage; auto down = [](int vk) { return GetAsyncKeyState(vk) < 0; }; s.keys(front && s.shooting && down(VK_F8) ? down(VK_SHIFT) ? 2 : 1 : 0);
-    static const XINPUT_GAMEPAD none = {}; step(m, none, tick, front, world, idle, false, log, true); if (*s.order) { if (g_order) g_order(s.order, (int)s.pages); s.order[0] = 0; }
+    auto& s = g_stage; static const XINPUT_GAMEPAD none = {}; step(m, none, tick, front, world, idle, false, log, true); if (*s.order) { if (g_order) g_order(s.order, (int)s.pages); s.order[0] = 0; }
 }
 }

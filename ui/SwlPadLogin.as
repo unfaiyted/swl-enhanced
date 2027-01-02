@@ -1,6 +1,6 @@
 // The controller before the world (see docs/login.md): marks the choice in the game's own login screen, character list and small dialogs, and presses its buttons. A clip of its own (SwlPadLogin.swf),
 // because SwlPadBar is loaded only in the world. Everything without a mark is done with the pointer, which the DLL moves; "front" lines tell it which of the two it is.
-// It reads no name, password or text field. A character can be deleted only with the pointer or keyboard in the game's own dialog: here that dialog offers just Cancel, and the DLL sends no Enter.
+// It reads no name, password or text field; only while the director films (SwlPadLoginShoot.as) the names of the characters are replaced by invented ones. A character can be deleted only with the pointer or keyboard in the game's own dialog: here that dialog offers just Cancel, and the DLL sends no Enter.
 import com.GameInterface.DialogIF;
 import com.GameInterface.DistributedValue;
 class SwlPadLogin {
@@ -19,7 +19,7 @@ class SwlPadLogin {
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
     function SwlPadLogin(mc:MovieClip) { root = mc; grew = heard = busy = tick = link = tells = since = freed = frees = at = armedAt = moved = 0; told = toldAt = wants = -1; dialogs = []; armed = sel = drawn = said = seen = ""; }
     function start():Void { say("login screens: started, fonts: " + SwlPadArt.chooseFonts(root)); at = getTimer(); DialogIF.SignalShowDialog.Connect(onAsk, this); }
-    function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); unwatch(); clear(); SwlPadCreate.leave(); tell(0); }
+    function stop():Void { DialogIF.SignalShowDialog.Disconnect(onAsk, this); SwlPadLoginShoot.stop(); unwatch(); clear(); SwlPadCreate.leave(); tell(0); }
     function tell(v:Number):Void { told = v; toldAt = getTimer(); say("front " + toldAt + " " + v); } // the time makes every line a new one; the game merges equal ones
     function onAsk(d:DialogIF):Void { dialogs.push(d); if (dialogs.length > 10) dialogs.shift(); }
 
@@ -175,8 +175,8 @@ class SwlPadLogin {
     }
     var letters:Boolean; // what is drawn now, see SwlPadHint
     function onState(a:Object):Void { // see SwlPadBar.onState: old presses are never replayed
-        if (a.k == undefined || a.k.length != 16) return; SwlPadHint.pads(a.b); if (letters != SwlPadHint.xbox) { letters = SwlPadHint.xbox; clear(); SwlPadCreate.clear(); SwlPadHint.repaint(root); } shaders(a.x); var l:Number = parseInt(a.l, 10); link = isNaN(l) ? 0 : l; if (link > 0) tells = 0; SwlPadCreate.stick(a.z, link == 2 && told == 5);
-        var n:Number = parseInt(a.n, 10); if (presses != undefined && n > presses && link > 0) { var c:Number = Math.min(8, n - presses); for (var i:Number = 8 - c; i < 8; i++) press(parseInt(a.k.substr(i * 2, 2), 10)); } presses = n;
+        if (a.k == undefined || a.k.length != 16) return; SwlPadHint.pads(a.b); if (letters != SwlPadHint.xbox) { letters = SwlPadHint.xbox; clear(); SwlPadCreate.clear(); SwlPadHint.repaint(root); } shaders(a.x); var l:Number = parseInt(a.l, 10); link = isNaN(l) ? 0 : l; if (link > 0) tells = 0; SwlPadCreate.stick(a.z, link == 2 && told == 5); SwlPadLoginShoot.told(parseInt(a.e, 10));
+        var n:Number = parseInt(a.n, 10); if (presses != undefined && n > presses) { var c:Number = Math.min(8, n - presses); for (var i:Number = 8 - c; i < 8; i++) { var k:Number = parseInt(a.k.substr(i * 2, 2), 10); if (k >= SwlPadLoginShoot.MARK) SwlPadLoginShoot.order(this, k, n - 7 + i); else if (link > 0) press(k); } } presses = n;
     }
     // Character creation counts as being in play, and the client may begin to aim there: no pointer, nothing can be clicked, not even Back. The game's own barber shop leaves the aim the same way.
     function free():Void {
@@ -190,6 +190,6 @@ class SwlPadLogin {
         var what:String = s.window == undefined ? s.name : "question"; if (what != seen) { seen = what; say("login screens: sees " + what); }
         var w:Number = what == "nothing" ? 4 : s.list == undefined ? 2 : s.page != undefined ? 5 : 1; if (w != wants) { wants = w; since = tick; } // for two frames, as the game swaps its windows
         if ((w != told && tick - since >= 2) || (link == 0 && tells < 5 && n - toldAt > 3000)) { if (w == told) tells++; tell(w); } // the DLL may have started after us
-        if (s.page != undefined) SwlPadCreate.frame(); free(); poll(); redraw();
+        if (s.page != undefined) SwlPadCreate.frame(); free(); poll(); redraw(); SwlPadLoginShoot.frame(this);
     }
 }
