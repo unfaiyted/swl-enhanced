@@ -66,13 +66,15 @@ static pad::Config g_cfg; static volatile LONG g_overlay = 1;
 static unsigned g_cfgId; // tells the UI to re-read bar.xml, so it goes up only once that is there
 static LONG g_barAsked; static void barThere() { static LONG told; if (told == g_barAsked || !store::landed(store::BAR, g_barAsked)) return; told = g_barAsked; const unsigned id = GetTickCount(); g_cfgId = id == g_cfgId ? id + 1 : id; }
 static void uiFile(char* out, const char* name) { snprintf(out, MAX_PATH + 64, "%sData\\Gui\\Custom\\Flash\\SwlPad\\%s", g_host->dir, name); }
+static bool onDeck() { // the Steam Deck itself: Steam says so, and the kernel. One small file, once
+    static const bool is = [] { char v[32] = ""; if (GetEnvironmentVariableA("SteamDeck", v, sizeof v) == 1 && *v == '1') return true; if (addons::onWindows()) return false; const HANDLE h = CreateFileA("\\\\?\\unix\\sys\\devices\\virtual\\dmi\\id\\product_name", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return false; DWORD n = 0; *v = 0; ReadFile(h, v, sizeof v - 1, &n, 0); CloseHandle(h); v[n] = 0; return !strncmp(v, "Jupiter", 7) || !strncmp(v, "Galileo", 7); }(); return is; }
 static char g_text[32768]; // swlpad.ini as it was read last, see store.h
 static void loadConfig(bool all = true) { // all = false: only tell the UI again, the buttons stay as they are
     static char xml[65536], more[40960]; *more = 0; 
 #ifdef SWLPAD_VERSION
     strcpy(more, "<V k=\"About.version\" v=\"" SWLPAD_VERSION "\"/>\n");
 #endif
-    int own = (int)strlen(more); if (bars::g_heard) own += snprintf(more + own, sizeof more - own, "<V k=\"Keys.told\" v=\"1\"/>\n"); own += pad::gameKeysXml(bars::g_theirs, more + own, 8192); addons::describe(more + own, sizeof more - own); int len = pad::exportConfig(g_text, xml, sizeof xml, more); // for the Flash UI
+    if (onDeck()) strcat(more, "<V k=\"System.deck\" v=\"1\"/>\n"); int own = (int)strlen(more); if (bars::g_heard) own += snprintf(more + own, sizeof more - own, "<V k=\"Keys.told\" v=\"1\"/>\n"); own += pad::gameKeysXml(bars::g_theirs, more + own, 8192); addons::describe(more + own, sizeof more - own); int len = pad::exportConfig(g_text, xml, sizeof xml, more); // for the Flash UI
     char path[MAX_PATH + 64]; uiFile(path, "bar.xml"); g_barAsked = store::file(store::BAR, path, xml, len); if (!all) return;
     static char parts[sizeof g_text]; memcpy(parts, g_text, sizeof parts); pad::parseConfig(parts, &g_cfg, logf_); /* it cuts its text into pieces, and ours is needed whole when an addon changes: without that bar.xml lost every setting then */ if (g_cfg.mode == pad::CONTROLLER) pad::nameKeys(&g_cfg); bars::set(g_cfg.desk); g_overlay = g_cfg.overlay;
     logf_("config loaded: %d layers", g_cfg.layers - 1);

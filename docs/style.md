@@ -106,7 +106,7 @@ which stays at two or less. Parts of the HUD use `SwlPadCfg.size("Bar.Scale")` a
 **Letters.** Fields made with `SwlPadArt.text` follow "Text size in menus" (`HUD.TextSize`, 90 to 125 %) by themselves; `SwlPadHint` too, as large as fits on
 the same number of lines, and not higher than its `room`. Write into a field with `label(field, text)` (one line, smaller letters if it is too long, then `short`) or
 `words(field, text)` (several lines), not with `.text =`, or a long text is cut at 125 %. Leave about a quarter of air below a line, or compute the next line from
-`textHeight`. `clip.steady = true` keeps the letters in a clip as drawn: HUD parts, keys, numbers on icons.
+`textHeight`. `clip.steady = true` keeps the letters in a clip as drawn: HUD parts, keys, numbers on icons. Set it before anything is made in the clip (`SwlPadArt.still`): set later, the letters have followed the text size once already, and the dark edge, which is made with the first letter, has not.
 
 **Old colour numbers.** The first screens carry blue-grey numbers. `box`, `ring`, `text`, the list and `SwlPadHint` turn those into the
 greys above (`SwlPadArt.OLD`), and a wide box in one of the two old selection blues becomes the chosen row. Only a direct

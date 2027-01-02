@@ -132,6 +132,8 @@ class SwlPadArt {
     }
     // ---- "Text size in menus". Every field remembers the size it was made with, so that it can follow the setting at any time ----
     // A clip with steady = true keeps its sizes, and so does everything in it: the parts of the HUD, which have a size of their own, and small pictures with a letter on them.
+    // Set before anything is made in it: what is made earlier follows the setting once, as the settings are read on the way, and the dark copies of a text (SwlPadEdge) come later still.
+    static function still(p:MovieClip, n:String, depth:Number):MovieClip { var m:MovieClip = p.createEmptyMovieClip(n, depth); m.steady = true; return m; }
     static var grown:Number = 1; static var base:MovieClip; static var todo:Array = []; // base: the clip all of ours are in; what is outside (marks in the game's windows) goes with the game
     static function growth(p:MovieClip):Number { if (grown == 1) return 1; for (var c:MovieClip = p; c != undefined; c = c._parent) { if (c.steady) return 1; if (c == base || c.grows) return grown; } return 1; }
     static function letters(size:Number, k:Number):Number { return k == 1 ? size : Math.round(size * k); }

@@ -33,6 +33,9 @@ src/launcher.cpp: u in "opened %s"
 src/launcher.cpp: u in "%s could not be opened"
 src/loader.cpp: c->build
 src/loader.cpp: exe
+# words of ours and numbers: how long the window took, and the kinds, numbers and ages of files
+src/parting.h: w in "quit, %s, the client wai"
+src/parting.h: o in "quit: the client waits f"
 # a sentence of src/codes.h, words of src/parts.h
 addons/perf/addon.cpp: f in ""
 src/session.h: w in "code SWL-%d: %s"

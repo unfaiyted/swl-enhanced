@@ -42,7 +42,7 @@ A small DLL reads the controller and presses the game's keys. A Flash UI mod dra
 ## Missing
 
 - Windows over a longer time: a first try worked, but how much Perf gains there is not measured ([roadmap.md](roadmap.md#windows-wanted))
-- Steam Deck: it is played there, but the good settings for its graphics are not measured yet: [steam-deck.md](steam-deck.md)
+- Steam Deck: it is played there, but its graphics settings and larger letters are set by themselves on a new installation; sleep is not tried yet: [steam-deck.md](steam-deck.md)
 - Controllers other than the DualSense only work if they appear as an Xbox-style one
 - Light bar, adaptive triggers and motion
 - Names in character creation need a keyboard, and so does the login with name and password
