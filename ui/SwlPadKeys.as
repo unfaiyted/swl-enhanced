@@ -4,14 +4,14 @@ class SwlPadKeys {
     static var BAR:Array = [["m_HotkeyLabel0", "Q"], ["m_LMB_Hotkey", "MOUSE1"], ["m_HotkeyLabel2", "1"], ["m_RMB_Hotkey", "MOUSE2"], ["m_HotkeyLabel4", "2"], ["m_HotkeyLabel5", "E"], ["m_HotkeyLabel_Gadget", "C"], ["m_HotkeyLabel_Potion", "TAB"], ["m_HotkeyLabel_Sprint", "X"]]; // the ability bar's labels and the game's own keys for them
     static var S:Number = 14; // pictures are drawn at this text size and then scaled
     var host:SwlPadBar; var mc:MovieClip; var held:Array; var tick:Number; var ids:Number; var told:Object;
-    function SwlPadKeys(b:SwlPadBar) { host = b; held = []; tick = ids = rested = 0; told = {}; mc = b.root.createEmptyMovieClip("keypictures", 64); SwlPadRota.add(b, "keys", this, true, "frame", true); }
+    function SwlPadKeys(b:SwlPadBar) { host = b; held = []; tick = ids = rested = 0; had = false; told = {}; mc = b.root.createEmptyMovieClip("keypictures", 64); SwlPadRota.add(b, "keys", this, true, "frame", true); }
     function stop():Void { SwlPadRota.end(this); drop(undefined, 0); mc.removeMovieClip(); }
     function on_():Boolean { return host.linked && !host.hand && SwlPadCfg.num("Settings.ButtonHints") != 0; }
     function once(s:String):Void { if (told[s]) return; told[s] = true; SwlPadBar.say("keys: " + s); }
 
     // ---- which button ----
     static var found_:Object; static var of:Object; static var page:Number; static var box_:Boolean; // what was found, until a setting or the page of the hotbar changes: a thing you can use is asked about in every step
-    static function button(key:String):String { if (of !== SwlPadCfg.nums || page != SwlPadCfg.page || box_ != SwlPadHint.xbox || found_ == undefined) { box_ = SwlPadHint.xbox; of = SwlPadCfg.nums; page = SwlPadCfg.page; found_ = {}; } var b:String = found_["k" + key]; if (b == undefined) b = found_["k" + key] = seek(key); return b; }
+    static function button(key:String):String { if (of !== SwlPadCfg.nums || page != SwlPadCfg.page || box_ != SwlPadHint.xbox || found_ == undefined) { box_ = SwlPadHint.xbox; of = SwlPadCfg.nums; page = SwlPadCfg.page; found_ = {}; keys_ = {}; } var b:String = found_["k" + key]; if (b == undefined) b = found_["k" + key] = seek(key); return b; }
     static function seek(key:String):String { // as SwlPadHint writes it, with the colon it takes as the sign that the button is meant; "" if there is none
         var tab:Boolean = SwlPadCfg.num("Settings.TabTarget") != 0;
         for (var i:Number = 0; i < PAD.length; i++) { var v:String = tab ? SwlPadCfg.str("TabTarget." + PAD[i][0]) : ""; if (v == "") v = SwlPadCfg.str("Buttons." + PAD[i][0]); if (v.toUpperCase() == key) return PAD[i][1] + ":"; }
@@ -24,14 +24,14 @@ class SwlPadKeys {
     }
     static function direct():Boolean { return SwlPadCfg.num("Settings.DirectCommands") != 0; } // our buttons give commands, whatever key the game has for them. Off: they press keys
     static function keyOf(s:String, def:String, small:Boolean):String { // the client puts the key into the text itself. Whether we then read "F" or still its "<variable ...>" is not known, so both work
-        if (s === lastText && def === lastDef && small === lastSmall) return lastKey; lastText = s; lastDef = def; lastSmall = small; return lastKey = keyOf_(s, def, small); } static var lastText:String; static var lastDef:String; static var lastSmall:Boolean; static var lastKey:String;
+        var n:String = (small ? "s" : "l") + def + "|" + s; var k:String = keys_[n]; if (k == undefined) k = keys_[n] = keyOf_(s, def, small); return k; } static var keys_:Object = {}; // a dozen labels are asked about six times a second, and each would be looked for in the list of all commands. Forgotten together with the buttons
     static function keyOf_(s:String, def:String, small:Boolean):String {
         if (s == undefined || s.indexOf("<") >= 0) return def; s = s.split(" ").join("").toUpperCase(); if (s.length < 2 || SwlPadCfg.action(s) != undefined) return s; return small ? def : s; // short labels are abbreviated in a way we do not know
     }
 
     // ---- where the game names one. each: {f: text or clip, b: button, also: hidden with it, words: a sentence around it} ----
     function add(o:Array, f:Object, key:String, small:Boolean, also:Object):Void {
-        if (f == undefined) return; if (f.text != undefined) { if (!direct() || f.text == "") key = keyOf(f.text, key, small); if (key == "") return; } /* whatever key stands there: the game's display for a command is ours for the same one */ var b:String = button(key); if (b == "") { once("no button for " + key + ", the game's hint stays"); return; } o.push({f:f, b:b, also:also, slim:small && b.indexOf(" ") > 0 && b.charAt(2) == " "});
+        if (f == undefined) return; if (f.text != undefined) { if (!direct() || f.text == "") key = keyOf(f.text, key, small); if (key == "") return; } /* whatever key stands there: the game's display for a command is ours for the same one */ var b:String = button(key); if (b == "") { once("no button for " + key + ", the game's hint stays"); return; } o.push({f:f, b:b, also:also, calm:small, slim:small && b.indexOf(" ") > 0 && b.charAt(2) == " "});
     }
     static function part(n:String):Object { var c:Object = _root[n.toLowerCase()]; return c == undefined ? _root[n] : c; }
     function quick():Array { var o:Array = []; add(o, part("CrosshairController")["m_UseBox"]["UseBoxHotKey"], "F", false); return o; } // a new box for every thing looked at
@@ -77,14 +77,16 @@ class SwlPadKeys {
     static function bare(s:String):String { var o:String = ""; var i:Number = 0; while (i < s.length) { var c:String = s.charAt(i); var e:Number = c == "<" ? s.indexOf(">", i) : -1; if (e > i) { i = e + 1; continue; } o += c; i++; } return o; }
 
     // ---- drawing ----
+    var had:Boolean; var ax:Number; var ay:Number; var ak:Number; var aa:Number; var av:Boolean; var aw:Number; // had: there was a thing to use in the last step; the others: where the game's ability bar was, its size, how strong, whether it is shown, and our window over it
     var box:Object; function frame():Void { // in every step, as the key of a thing just looked at must not be seen first; that is one look while there is none
-        tick++; if (held.length == 0 && tick % 10 != 1) { if (box == undefined || box._parent == undefined) box = part("CrosshairController"); if (box["m_UseBox"]["UseBoxHotKey"] == undefined) return; } if (!on_()) { if (held.length > 0) drop(undefined, 0); return; }
-        put(quick(), 1); if (tick % 10 == 1) put(rest(), 2); else for (var i:Number = 0; i < held.length; i++) if (held[i].set == 2) { var h:Object = held[i]; if (h.inside || h.hint == undefined || (tick + i) % 3 == 0) place(h); else { if (h.f._visible) h.f._visible = false; if (h.also._visible) h.also._visible = false; } } // the game's label must not be seen in any step; where it is, and how strong, may follow two later
+        tick++; if (box == undefined || box._parent == undefined) box = part("CrosshairController"); var use:Boolean = box["m_UseBox"]["UseBoxHotKey"] != undefined; if (held.length == 0 && tick % 10 != 1 && !use) return; if (!on_()) { if (held.length > 0) drop(undefined, 0); had = false; return; }
+        if (use || had) put(quick(), 1); had = use; if (tick % 10 == 1) { put(rest(), 2); return; } var a:Object = _root["abilitybar"]; var moved:Boolean = a != undefined && (a._x != ax || a._y != ay || a._xscale != ak || a._alpha != aa || a._visible != av || host.shown != aw); if (moved) { ax = a._x; ay = a._y; ak = a._xscale; aa = a._alpha; av = a._visible; aw = host.shown; } // the labels of the ability bar stay where they are on it, so they follow at once when it moves, and else are only looked at now and then
+        for (var i:Number = 0; i < held.length; i++) if (held[i].set == 2) { var h:Object = held[i]; if (h.inside || h.hint == undefined || (h.calm ? moved || (tick + i) % 12 == 0 : (tick + i) % 3 == 0)) place(h); else { if (h.f._visible) h.f._visible = false; if (h.also._visible) h.also._visible = false; } } // the game's label must not be seen in any step; where it is, and how strong, may follow two later
     }
     function put(a:Array, set:Number):Void {
         for (var i:Number = 0; i < a.length; i++) { var h:Object = undefined; for (var k:Number = 0; k < held.length; k++) if (held[k].f == a[i].f) h = held[k];
             if (h == undefined) { if (a[i].f._visible == false) continue; h = {f:a[i].f, also:a[i].also, was:a[i].also._visible, set:set, said:""}; h.inside = a[i].inside == true; h.c = SwlPadArt.clip(h.inside ? h.f._parent : mc, "swlkey" + (ids++)); held.push(h); }
-            var say:String = a[i].words == undefined ? a[i].b : a[i].words; h.at = tick; h.words = a[i].words != undefined; h.slim = a[i].slim; h.left = a[i].left == true; if (h.said != say) { h.said = say; h.hint.mc.removeMovieClip(); h.hint = undefined; } place(h); }
+            var say:String = a[i].words == undefined ? a[i].b : a[i].words; h.at = tick; h.words = a[i].words != undefined; h.slim = a[i].slim; h.calm = a[i].calm == true; h.left = a[i].left == true; if (h.said != say) { h.said = say; h.hint.mc.removeMovieClip(); h.hint = undefined; } place(h); }
         drop(tick, set);
     }
     function drop(but:Number, set:Number):Void { // gives back what this pass did not find again

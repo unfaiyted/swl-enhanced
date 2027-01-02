@@ -132,13 +132,14 @@ class SwlPadParty {
         var k:Number = mc._xscale / 100; var small:Boolean = list.length > 5; var wide:Number = small ? Math.ceil(list.length / COLUMN) * (SMALL_W + 6) : W + 5 + ICONS * 23; var high:Number = HEAD + (small ? Math.min(COLUMN, list.length) * (SMALL_H + 3) : list.length * (H + 2)); return {xMin:mc._x, yMin:mc._y, xMax:mc._x + wide * k, yMax:mc._y + high * k};
     }
     var listed:Boolean; // made anew since its rows were last compared with it
+    var at:Number; // the step in which the list was made or drawn last
     var next:Array; // the new list, for one step: making it and drawing it are two steps, and so is the look into the bags (SwlPadGains.at). In a raid the three came together now and then, which was the largest step of a fight
     function frame():Void {
         game(!(active && SwlPadCfg.num("Party.HideGame") != 0)); // every frame, as the game shows them again whenever it arranges them
         var turned:Boolean = host.shown != seen; if (turned) { seen = host.shown; due = 0; } else if (host.gains.at == host.tick && !trying) return; var n:Number = getTimer(); if (n < due) return; var i:Number; // a window that opens or shuts is answered at once, and makes no list in the same step
-        if (n >= counted && (!turned || trying)) { counted = n + 1000; next = order(); if (trying && next.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; next.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } if (!trying) { due = 0; return; } }
+        if (n >= counted && (!turned || trying)) { counted = n + 1000; at = host.tick; next = order(); if (trying && next.length == 1) for (i = 0; i < SAMPLE.length; i++) { var p:Array = SAMPLE[i]; next.push({fake:true, name:p[0], role:p[1], life:p[2], extra:p[3], charge:p[4], lead:i == 0 ? 1 : 0, team:0, id:new ID32(0, 0)}); } if (!trying) { due = 0; return; } }
         due = n + (n < fast ? 60 : 200); if (next != undefined) { list = next; next = undefined; listed = true; }
-        active = shows(); var v:Boolean = active && !covered(); if (mc._visible != v) mc._visible = v; var many:Number = active ? list.length : 0; if (many != room) { room = many; host.map.settle(); } if (!v) return; // an open map makes room
+        active = shows(); var v:Boolean = active && !covered(); if (mc._visible != v) mc._visible = v; var many:Number = active ? list.length : 0; if (many != room) { room = many; host.map.settle(); } if (!v) return; at = host.tick; // an open map makes room
         var small:Boolean = list.length > 5; var sign:String; if (listed || was == "") { listed = false; sign = small ? "s" : ""; for (i = 0; i < list.length; i++) sign += "|" + key(list[i]) + "," + list[i].team; } if (sign != undefined && sign != was) { was = sign; build(small); SwlPadFrames.write(head, small ? "RAID   " + list.length : "PARTY"); turn = -1; }
         var now:ID32 = host.target.current(); var friend:ID32 = Character.GetClientCharacter().GetDefensiveTarget(); var parts:Number = Math.ceil(list.length / COLUMN); if (turn >= 0) turn = (turn + 1) % parts;
         for (i = 0; i < rows.length; i++) { // big raids a part at a time; whom you chose always

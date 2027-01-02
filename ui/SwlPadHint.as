@@ -26,6 +26,9 @@ class SwlPadHint {
     function set visible(v:Boolean):Void { mc._visible = v; }
     static function find(s:String):Array { if (s == "Create") return CREATE; for (var i:Number = 0; i < KEYS.length; i++) if (KEYS[i][0] == s) return KEYS[i]; return undefined; }
     static function known(s:String):Boolean { for (var i:Number = 0; i < KEYS.length; i++) if (KEYS[i][0] == s) return true; return false; }
+    static var heads:String; static function any(s:String):Boolean { // is there a button anywhere in it? Only where a name of one can begin is it looked at closely: that was a call for each letter
+        if (heads == undefined) { heads = "{"; for (var k:Number = 0; k < KEYS.length; k++) heads += KEYS[k][0].charAt(0); } for (var i:Number = 0; i < s.length; i++) { var c:String = s.charAt(i); if (heads.indexOf(c) >= 0 && (c == "{" || i == 0 || " \n(".indexOf(s.charAt(i - 1)) >= 0) && starts(s, i) != undefined) return true; } return false;
+    }
     static function starts(s:String, at:Number):Array { // is there a button at this place? The shapes are also ordinary words, so those need a sign that the button is meant
         if (s.charAt(at) == "{") { var z:Number = s.indexOf("}", at); var f:Array = z < 0 || z - at > 14 ? undefined : find(s.substring(at + 1, z)); return f == undefined ? undefined : [s.substring(at, z + 1), f[1], f[2], f[0]]; } // "{Cross}": always the button
         if (at > 0 && s.charAt(at - 1) != " " && s.charAt(at - 1) != "\n" && s.charAt(at - 1) != "(") return undefined;

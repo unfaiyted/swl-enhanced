@@ -12,7 +12,7 @@ class SwlPadPrompt {
     static function up(c:Object):Boolean { return c != undefined && c._parent != undefined && c._visible != false; }
     static var lent:Object; static var looked:Number = -9999;
     static function pausing():Object { // "Accepting this mission will pause ...": the client puts that window up itself, under a name we do not know, so it is known by its parts
-        if (up(lent) && up(lent._parent)) return lent; lent = undefined; var n:Number = getTimer(); if (n - looked < 150) return undefined; looked = n;
+        if (up(lent) && up(lent._parent)) return lent; lent = undefined; var n:Number = getTimer(); if (n - looked < (SwlPadRota.resting() ? 500 : 150)) return undefined; /* it goes through all windows: seldom while the client has opened none */ looked = n;
         for (var k:String in _root) { var f:Object = _root[k]["m_Window"]["form"]; if (f != undefined && f.m_RadioButtonsContainer != undefined && f.m_OKButton != undefined && f.m_RadioButtons.length > 0 && up(f)) { lent = f; return f; } } return undefined;
     }
     static function windows():Array {

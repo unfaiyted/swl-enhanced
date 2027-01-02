@@ -3,7 +3,6 @@
 import com.GameInterface.Game.Character;
 import com.GameInterface.Inventory;
 import com.GameInterface.InventoryItem;
-import com.GameInterface.Resource;
 import com.GameInterface.Utils;
 import com.GameInterface.DistributedValue;
 import com.Utils.ID32;
@@ -15,7 +14,7 @@ class SwlPadBar {
     var placing:SwlPadPlace; var trail:SwlPadFollow; var live:Number; var from:Number; var pages:Object; // the DLL's page of the hotbar, while editing another one may be shown; the page the carried slot is from
     var editing:Boolean; var cursor:Number; var carried:Number;
     var acts:SwlPadAction; var spellBase:Number; var pocketBase:Number; var gadgets:Inventory; var bag:Inventory; var quest:Inventory; var character:Character; var me:ID32;
-    var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Number; var awake:Boolean; var restyle:Boolean; var hide:Array; // awake: something on the hotbar moves; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
+    var busy:Number; var cfgId:String; var presses:Number; var uses:Number; var linked:Boolean; var hits:Number; var opening:Number; var toldDeep:Number; var awake:Boolean; var rolling:Boolean; var sliding:Boolean; var before:Number; var waited:Number; var lookDue:Boolean; var factsDue:Boolean; var power:SwlPadEnergy; var restyle:Boolean; var hide:Array; // awake: there is news for the hotbar, all of it is looked at; rolling: something on it goes on, as cooldowns do; sliding: a side grows or fades; before: when the last step was; waited: steps that dear things have waited for a better one; lookDue, factsDue: the quest list, the facts for addons want their turn; restyle: a slot looks different; hide: names of the game's clips that are kept hidden
 
     static function main(mc:MovieClip):Void {
         if (mc == undefined) mc = _root; SwlPadMode.left = false;
@@ -26,7 +25,7 @@ class SwlPadBar {
     static function boot(mc:MovieClip):Void { if (inst == undefined && !SwlPadMode.left) { inst = new SwlPadBar(mc); inst.start(); } }
     static function say(s:String):Void { _global.com.GameInterface.LogBase.Warning("SwlPad", s); }
 
-    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = false; toldDeep = 0; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = true; hide = []; }
+    function SwlPadBar(mc:MovieClip) { root = mc; halves = []; slots = []; energy = []; side = 0; tick = 0; busy = 0; cfgId = ""; editing = false; cursor = 0; carried = -1; live = from = SwlPadCfg.page = 0; shown = 0; next = 0; asked = 0; opening = 0; linked = false; toldDeep = 0; told = claim = 0; cameAt = -99999; echoes = []; awake = restyle = true; rolling = sliding = lookDue = factsDue = false; before = waited = 0; hide = []; }
     var cameAt:Number; var told:Number; var claim:Number; var claimAt:Number; var echoes:Array; // the screen the DLL knows of, one the game asked for meanwhile, and what it has yet to confirm
     static function front(v:Number):Void { say("front " + getTimer() + " " + v); } // where the game is, see front.h and SwlPadLogin
     function start():Void { // when the game opens its windows, at each teleport too, all of this is in one frame. So the parts of the large windows come later, see SwlPadLater
@@ -59,7 +58,7 @@ class SwlPadBar {
         screens[30] = new SwlPadInspect(root.createEmptyMovieClip("inspect", 68), this);
         screens[31] = new SwlPadClaim(root.createEmptyMovieClip("claims", 44), this);
         screens[32] = new SwlPadAddons(root.createEmptyMovieClip("addons", 71), this);
-        SwlPadHotbar.add(this); SwlPadWallet.add(this); screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
+        power = new SwlPadEnergy(this); SwlPadHotbar.add(this); SwlPadWallet.add(this); screens[24] = new SwlPadTrade(root.createEmptyMovieClip("tradewindow", 38), this);
         target = new SwlPadTarget(this); var low:MovieClip = root.createEmptyMovieClip("cast", 11); frames = new SwlPadFrames(SwlPadArt.clip(low, "frames"), this); screens[SwlPadFrames.SCREEN] = frames; screens[SwlPadNotes.SCREEN] = new SwlPadNotes(root.createEmptyMovieClip("notes", 14), this); root.notes.steady = true; cast = new SwlPadCast(low, this); dodge = new SwlPadDodge(low, this); gains = new SwlPadGains(low, this); party = new SwlPadParty(root.createEmptyMovieClip("party", 12), this); keys = new SwlPadKeys(this); moved = new SwlPadMoved(this); chat = new SwlPadChat(this); mouse = new SwlPadMouse(this); tip = new SwlPadTip(root.createEmptyMovieClip("tip", 69), this); placing = new SwlPadPlace(root.createEmptyMovieClip("placing", 77), this); trail = new SwlPadFollow(root.createEmptyMovieClip("follow", 72), this); root.placing.steady = true; readConfig();
         idle = new SwlPadIdle(this); var fixed:Array = ["tracker", "chatlog", "cast", "party"]; for (var f:Number = 0; f < fixed.length; f++) root[fixed[f]].steady = true; // parts of the HUD, with sizes of their own
         SwlPadOwn.start(this); later = new SwlPadLater(this, began); arrive = new SwlPadArrive(this);
@@ -67,7 +66,7 @@ class SwlPadBar {
     function mine():Void { gadgets = acts.gadgets; bag = acts.bag; quest = acts.quest; character = acts.character; me = acts.me; } // our windows ask here
     function alive():Void { acts.alive(); character = acts.character; }
     function stop():Void {
-        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); mouse.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
+        SwlPadMeter.stop(); SwlPadOwn.stop(); SwlPadStage.told(0); front(3); arrive.stop(); power.stop(); target.stop(); chat.stop(); cast.stop(); SwlPadFeel.stop(); gains.stop(); party.stop(); keys.stop(); mouse.stop(); moved.stop(); reticle(true); hide = []; /* not shown again here: see SwlPadFrames.stop */ SwlPadCfg.lib("Character", "SignalClientCharacterAlive").SignalClientCharacterAlive.Disconnect(alive, this);
         SwlPadCfg.flush(); for (var i:Number = 1; i < screens.length; i++) if (screens[i].stop != undefined) screens[i].stop(); SwlPadRota.stop();
         acts.hear(false); acts.belongings(false); acts.potions(false);
     }
@@ -211,11 +210,11 @@ class SwlPadBar {
         scanBag(); var e:Object = acts.items["i" + id]; if (e == undefined) { say("item " + id + " is not in the bag"); return; }
         SwlPadOpened.begin(e.item, true); e.inv.UseItem(e.pos); for (var i:Number = 0; i < 16; i++) if (slots[i].id == id) flash(slots[i]);
     }
-    function refresh():Void {
-        acts.count(tick % 240 == 0); if (tick % 60 == 0) SwlPadQuick.watch(); acts.faces();
+    function refresh(k:Number):Void { // k: which of 15 steps, each has its share; without it all at once
+        if (k == undefined) acts.count(tick % 240 == 0); else if (k == 0) acts.counts(tick % 240 == 0); if (tick % 60 == 8) SwlPadQuick.watch(); acts.faces(k); if (k > 0) return; power.due = true;
         for (var h:Number = 0; h < 2; h++) {
             var e:Object = energy[h]; var it:InventoryItem = gadgets.GetItemAt(h ? _global.Enums.ItemEquipLocation.e_Wear_Second_WeaponSlot : _global.Enums.ItemEquipLocation.e_Wear_First_WeaponSlot);
-            var t:Number = it == undefined ? 0 : resourceOf(it.m_Type); e.mc._visible = t > 0 && SwlPadCfg.num("Bar.Energy") != 0; e.type = t;
+            var t:Number = it == undefined ? 0 : resourceOf(it.m_Type); e.mc._visible = t > 0 && SwlPadCfg.num("Bar.Energy") != 0; if (e.type !== t) { e.type = t; power.due = true; }
         }
     }
     static function resourceOf(type:Number):Number {
@@ -251,32 +250,34 @@ class SwlPadBar {
     static function left():Boolean { var c:Object = Character.GetClientCharacter(); var id:Number = _global.Enums.Stat.e_Level; return c == undefined || (id != undefined && !(c.GetStat(id, 2) > 0)); }
     var spare:SwlPadMadeUp;
     function frame():Void {
-        if (spare == undefined) spare = new SwlPadMadeUp(); if (spare.is() && shown == 0 && !editing) return; goneAt = undefined; if (left()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; acts.potions(false); acts.belongings(false); acts.belongings(true); mine(); acts.cds = {}; acts.bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
-        tick++; arrive.frame(); if (later.left.length > 0) later.frame(); SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); var full:Boolean = tracker.dirty || tracker.more; /* new lines of quests in this step: those of the loot list wait for the next */ if (full || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
+        if (spare == undefined) spare = new SwlPadMadeUp(); if (spare.is() && shown == 0 && !editing) return; if (gone()) { if (!away) { away = true; say("the character is gone, waiting for the next"); } return; } if (away) { away = false; acts.potions(false); acts.belongings(false); acts.belongings(true); mine(); acts.cds = {}; acts.bagNews = awake = restyle = true; tracker.onQuests(); say("a character is here, with bags of its own"); }
+        tick++; var n:Number = getTimer(); var dear:Boolean = n - before > LATE && waited < 4; waited = dear ? waited + 1 : 0; before = n; /* after a long frame nothing dear that can wait, but never for more than four steps */
+        if (arrive.went) arrive.frame(); if (later.left.length > 0) later.frame(); if (SwlPadArt.todo.length > 0) SwlPadArt.work(); if (SwlPadArt.fades.length > 0) SwlPadArt.fade_(); var full:Boolean = tracker.dirty || tracker.more; /* new lines of quests in this step: those of the loot list wait for the next */ if (full || tracker.pulses.length > 0) tracker.animate(); SwlPadCfg.age++; poll(); keepHidden();
         if (SwlPadCfg.age == 10) SwlPadCfg.flush();
-        if (linked) { screens[22].always(); idle.frame(); }
-        target.frame(); trail.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { SwlPadFeel.frame(this); if (!full) gains.frame(); party.frame(); frames.always(); party.veil(); } if (tick % 15 == 0) refresh(); if (tick % 8 == 2 && linked) SwlPadData.frame(this); if (tick % 20 == 7 && linked) { SwlPadTurnIn.tick(); tracker.look(); }
-        for (var h:Number = 0; h < 2; h++) { var e:Object = energy[h]; if (!e.mc._visible) continue; var v:Number = Resource.GetResourceAmount(e.type, me); if (v == e.was) continue; e.was = v; SwlPadFrames.write(e.num, String(v)); for (var p:Number = 0; p < 15; p++) e.pips[p]._alpha = p < v ? 100 : 18; }
-        if (awake || editing) hotbar(); SwlPadScroll.frame(this); if (shown > 0) screens[shown].frame(); tip.frame(); tellDeep(); tellBeside(); SwlPadStage.frame(); if (tick % 60 == 30) follow();
+        if (linked) { if (screens[22].wait != undefined) screens[22].always(); if (n - idle.at >= SwlPadIdle.STEP) idle.frame(); }
+        target.frame(); if (trail.going || trail.step > 0 || trail.until > 0 || trail.mc._visible) trail.frame(); log.always(); cast.frame(); dodge.frame(); map.always(); if (linked) { SwlPadFeel.frame(this); if (!full) gains.frame(); party.frame(); frames.always(); party.veil(); } refresh(tick % 15); if (tick % 8 == 2) factsDue = true; if (tick % 20 == 7) lookDue = true;
+        if (linked && (lookDue || factsDue) && !dear && gains.at != tick && party.at != tick) { if (lookDue) { lookDue = false; SwlPadTurnIn.tick(); tracker.look(); } else { factsDue = false; SwlPadData.frame(this); } } // one dear thing in a step: the bags, the group, the quests or the facts
+        if (power.due) power.frame(); if (awake || rolling || editing) hotbar(); if (shown > 0 || SwlPadScroll.screen != 0) SwlPadScroll.frame(this); if (shown > 0) screens[shown].frame(); if (shown > 0 || tip.now != 0) tip.frame(); if (shown > 0 || toldDeep != 0) tellDeep(); if ((map.open == true) !== besides) tellBeside(); SwlPadStage.frame(); if (tick % 60 == 30) follow();
     }
+    static var LATE:Number = 24; // ms from one step to the next: a long frame
     static function near(v:Number, to:Number):Number { var n:Number = v + (to - v) * .35; return Math.abs(to - n) < .2 ? to : n; }
     function hotbar():Void { // only while something moves, runs down or has changed
-        var now:Number = Utils.GetGameTime(); var more:Boolean = false; var style:Boolean = restyle || editing; restyle = false; var i:Number; var s:Object;
-        for (var h:Number = 0; h < 2; h++) {
+        var now:Number = Utils.GetGameTime(); var full:Boolean = awake || editing; var more:Boolean = false; var style:Boolean = restyle || editing; awake = restyle = false; var i:Number; var s:Object;
+        if (full || sliding) { for (var h:Number = 0; h < 2; h++) {
             var m:MovieClip = halves[h]; var mine:Boolean = side == h + 1; var other:Boolean = side != 0 && !mine; if (editing) { mine = false; other = false; }
             var g:Number = SwlPadCfg.num("Bar.Grow"); var a:Number = mine ? 100 + g : other ? 100 - g / 3 : 100; var b:Number = mine || editing ? 100 : other ? SwlPadCfg.num("Bar.Fade") : SwlPadCfg.num("Bar.Idle"); var l:Number = mine ? SwlPadCfg.num("Bar.Glow") : 0; if (m.grow == a && m.fade == b && m.light == l) continue; more = true; m.grow = near(m.grow, a); m.fade = near(m.fade, b); m.light = near(m.light, l);
             m._xscale = m._yscale = m.grow; m._alpha = m.fade; m._y = -(m.grow - 100) * .5; m._x = (h ? 1 : -1) * (HALF + (m.grow - 100) * .9);
             m.glow._alpha = m.light;
         }
         if (pages.mc._xscale > 100) { more = true; pages.mc._xscale = pages.mc._yscale = near(pages.mc._xscale, 100); }
-        if (side != 0 && halves[side - 1].getDepth() < halves[2 - side].getDepth()) halves[side - 1].swapDepths(halves[2 - side]); // the grown side sits on top
+        if (side != 0 && halves[side - 1].getDepth() < halves[2 - side].getDepth()) halves[side - 1].swapDepths(halves[2 - side]); sliding = more; } // the grown side sits on top
         if (style) { var empties:Number = SwlPadCfg.num("Bar.Empty"); for (i = 0; i < 16; i++) {
             s = slots[i]; var held:Boolean = side == (i < 8 ? 1 : 2);
             s.mc._visible = s.filled || editing || empties == 2 || (empties == 1 && held);
             s.edge._visible = s.filled; s.back._alpha = s.filled || s.isname != "" ? 100 : 60; /* a word needs a ground it can be read on */ s.badge._alpha = s.filled || held ? 100 : 45;
             s.pick._visible = editing && i == cursor; s.mc._alpha = editing && carried == i && from == SwlPadCfg.page ? 45 : 100;
         } }
-        if (acts.run(now)) more = true;
-        awake = more;
+        if (acts.run(now, full)) more = true;
+        rolling = more;
     }
 }

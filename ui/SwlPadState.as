@@ -4,7 +4,7 @@ class SwlPadState {
     // True: nothing was written since, and what must go on in every step is done. A new number is taken in full three times, as a file can be read while it is being written; and twice a second everything is, whatever the number says. A DLL without a number: always
     static function same(b:SwlPadBar, a:Object):Boolean {
         if (b.tick % 30 == 11) screen(b); if (a.r != undefined) SwlPadMode.told(b, a.r); if (a.s == undefined || a.s != serial || !b.linked) { serial = a.s; calm = 0; return false; } if (calm < 2) { calm++; return false; } if (a.c != b.cfgId || SwlPadStage.live || b.tick % 30 == 0) return false;
-        chat(b); b.mouse.told(a.f); if (b.placing.up) b.placing.look(); return true;
+        if (b.tick % 4 == 0 || kept.h !== b.log.last) chat(b); /* lines that wait to be fetched are asked for in every step, the rest is as it was */ b.mouse.told(a.f); if (b.placing.up) b.placing.look(); return true;
     }
     // Slots of the hotbar that the UI works for: u counts their presses, i is the latest. We look only every other frame, so there may have been more than one since: v has up to three before it, oldest first, 0 for none. Each is done once, in order. A DLL without v: only the latest, as ever
     static function used(b:SwlPadBar, a:Object, u:Number):Void {

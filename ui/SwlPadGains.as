@@ -109,6 +109,6 @@ class SwlPadGains {
         if (host.bag != undefined && host.bag != bags[0]) { unwire(); bags = [host.bag, host.gadgets]; if (host.quest != undefined) bags.push(host.quest); /* things of a mission have a bag of their own */ for (var w:Number = 0; w < bags.length; w++) wire(bags[w], true); SwlPadOpened.start(host); quiet = getTimer() + LOAD; due = getTimer() + CALM; }
         if (host.character != undefined && who != host.character) { if (who != undefined) who.SignalTokenAmountChanged.Disconnect(onCoins, this); who = host.character; who.SignalTokenAmountChanged.Connect(onCoins, this); }
         if (host.tick % 30 == 11) { var here:Number = Character.GetClientCharacter().GetPlayfieldID(); if (here != pf) { pf = here; quiet = getTimer() + LOAD; } }
-        if (host.tick % 10 == 4) learn(); SwlPadOpened.tick(); if (named.length) settle(); if (due > 0 ? getTimer() > due : getTimer() - looked > (!missing && host.character.IsInCombat() ? QUIET : EVERY)) look(); if (fresh) news(); if (trying || leaving || !got.length) return; if (getTimer() - lastAt > SwlPadCfg.num("Loot.Time") * 1000) leave();
+        if (host.tick % 10 == 4) learn(); if (SwlPadOpened.now != undefined) SwlPadOpened.tick(); if (named.length) settle(); if (due > 0 ? getTimer() > due : getTimer() - looked > (!missing && SwlPadRota.fight ? QUIET : EVERY)) look(); if (fresh) news(); if (trying || leaving || !got.length) return; if (getTimer() - lastAt > SwlPadCfg.num("Loot.Time") * 1000) leave();
     }
 }

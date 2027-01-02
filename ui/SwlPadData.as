@@ -9,7 +9,9 @@ class SwlPadData {
         send("combat", c.IsInCombat() ? 1 : 0); var pf:Number = c.GetPlayfieldID(); send("zoneid", pf);
         if (pf != place || ((zone == "" || zone == undefined) && getTimer() - asked > 3000)) { place = pf; asked = getTimer(); zone = _global.com.Utils.LDBFormat.LDBGetText("Playfieldnames", pf); } send("zone", zone);
     }
+    static var raw:Object = {}; // what was handed in last: most is as it was, and then no text is made of it
     static function send(k:String, v:Object):Void {
+        if (raw[k] === v && last[k] != undefined) return; raw[k] = v;
         var s:String = v == undefined || (typeof v == "number" && isNaN(Number(v))) ? "" : String(v).split("\n").join(" ").substr(0, 100);
         if (last[k] === s) return; last[k] = s; seq++; _global.com.GameInterface.LogBase.Warning("SwlPad", "data " + seq + " " + k + "=" + s);
     }

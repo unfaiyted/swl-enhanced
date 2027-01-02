@@ -50,14 +50,15 @@ class SwlPadTrack {
     // For whatever the game does not announce there is a slow look, one small piece at a time: first which quests there are, then the goals of one after the other. Distance and time go on as ever.
     static var SETTLE:Number = 2500; static var REST:Number = 4000; static var USED:Array = ["Show", "Sort", "Others", "Steps", "Max", "Distance", "HandIn"];
     function onQuests():Void { stale = true; calm = getTimer() + SETTLE; SwlPadQuestData.rev++; }
+    var setOf:Object; var set_:String;
     function around():String { // everything else the list depends on, all of it cheap
-        var s:String = SwlPadQuestData.tracked() + "|" + (covered(host.shown) && trying != true) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; for (i = 0; i < USED.length; i++) s += "|" + SwlPadCfg.num("Quests." + USED[i]);
+        var s:String = SwlPadQuestData.tracked() + "|" + (covered(host.shown) && trying != true) + "|" + com.GameInterface.Game.Character.GetClientCharacter().GetPlayfieldID() + "|" + host.me.GetInstance(); var i:Number; if (setOf !== SwlPadCfg.nums) { setOf = SwlPadCfg.nums; set_ = ""; for (i = 0; i < USED.length; i++) set_ += "|" + SwlPadCfg.num("Quests." + USED[i]); } s += set_; // read again when a setting has changed
         var a:Array = SwlPadPost.rows().concat(SwlPadFound.rows()); for (i = 0; i < a.length; i++) s += "|" + a[i].id + a[i].name; var n:Number = SwlPadQuestData.waiting(); if (n > 0) { var r:Object = SwlPadTurnIn.row(); s += "|" + n + SwlPadTurnIn.busy + r.name + r.turn + r.pay; } return s;
     }
     function over():Boolean { if (notes.length > 0 && getTimer() > notes[0].until) return true; for (var k:String in news) if (getTimer() - news[k].at > FRESH) return true; return false; } // has news been there long enough?
     function look():Void { // three times a second
-        var now:Number = getTimer(); var s:String = around(); if (s != seen) { seen = s; stale = true; } if (now < calm) late = true; if (stale || (late && (now >= calm || now - looked > 800)) || over()) { if (now >= calm) late = false; redraw(); return; } // news comes at the next look; whether the game's own list has followed is seen a little later if (!mc._visible) return;
-        if (now - looked > REST) { if (step == 0) { step = 1; if (SwlPadQuestData.mark(QuestsBase.GetAllActiveQuests()) != whole) { redraw(); return; } } else { while (step <= rows.length && !rows[step - 1].full) step++; if (step > rows.length) { step = 0; looked = now; } else { var r:Object = rows[step - 1]; step++; if (sum(lines(r, true)) != r.sum) { redraw(); return; } } } }
+        var now:Number = getTimer(); var s:String = around(); if (s != seen) { seen = s; stale = true; } if (now < calm) late = true; if (stale || (late && (now >= calm || now - looked > 800)) || over()) { if (now >= calm) late = false; redraw(!due); return; } // news comes at the next look; whether the game's own list has followed is seen a little later if (!mc._visible) return;
+        if (now - looked > REST) { if (step == 0) { step = 1; if (SwlPadQuestData.mark(QuestsBase.GetAllActiveQuests()) != whole) { redraw(!due); return; } } else { while (step <= rows.length && !rows[step - 1].full) step++; if (step > rows.length) { step = 0; looked = now; } else { var r:Object = rows[step - 1]; step++; if (sum(lines(r, true)) != r.sum) { redraw(!due); return; } } } }
         times();
     }
     static function sum(a:Array):String { var s:String = ""; for (var i:Number = 0; i < a.length; i++) s += "/" + a[i].text; return s; }
@@ -86,14 +87,15 @@ class SwlPadTrack {
 
     // ---- drawing ----
     var trying:Boolean; function preview(v:Boolean):Void { trying = v; redraw(); } // while its settings are being changed, see SwlPadTry
-    function redraw():Void {
+    var due:Boolean; var taught:Boolean; // due: the list is known anew and is drawn in the next step. Asking for quests and goals is one large job, writing them another, and looking up what a new step is a third: each in a step of its own, so news stands there one or two steps later. Not while the list is selected
+    function redraw(soon:Boolean):Void {
         mc._visible = open || (SwlPadCfg.num("Quests.Show") != 0 && (trying == true || !covered(host.shown)) && !host.screens[10].bare);
         if (!mc._visible) return; stale = false; looked = getTimer(); step = 0;
         var keep:Number = rows[sel].id; var next:Array = gather(); whole = SwlPadQuestData.mark(SwlPadQuestData.raw); var t:Number = SwlPadQuestData.tracked(); var sign:String = open + "|" + t; var i:Number; while (notes.length && getTimer() > notes[0].until) notes.shift(); for (i = 0; i < notes.length; i++) sign += "|" + notes[i].text;
         if (open && keep != undefined && next[sel].id != keep) for (var s:Number = 0; s < next.length; s++) if (next[s].id == keep) { sel = s; break; }
         var all:Boolean = SwlPadCfg.num("Quests.Steps") != 0; rows = next; if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
         for (i = 0; i < rows.length; i++) { var r:Object = rows[i]; if (r.id < 0) { sign += "|" + r.name + r.turn; continue; } r.full = r.id == t || r.area || all; r.goals = r.full || hasNews(r.id) ? lines(r, r.full) : []; r.sum = sum(r.goals); if (r.id != t && !r.area && r.goals.length > FEW) { var left:Number = r.goals.length - FEW; r.goals = r.goals.slice(0, FEW); r.goals.push({text:"and " + left + " more", colour:SwlPadArt.SOFT}); } sign += "|" + r.id + r.name + r.tier + r.full; for (var g:Number = 0; g < r.goals.length; g++) sign += "/" + r.goals[g].text + (r.goals[g].fresh > 0 ? "!" : ""); }
-        sign += "|" + sel; if (sign != was) { was = sign; if (sel < first || !open) first = open ? sel : 0; draw(t); while (open && sel >= end && first < sel) { first++; draw(t); } }
+        sign += "|" + sel; if (sign != was) { was = sign; if (sel < first || !open) first = open ? sel : 0; if (soon && !open && !opened && !anew && body != undefined) { due = more = true; return; } draw(t); while (open && sel >= end && first < sel) { first++; draw(t); } }
         times();
     }
     function times():Void { // distance and time left, into the texts that are there
@@ -102,7 +104,7 @@ class SwlPadTrack {
     function hasNews(id:Number):Boolean { for (var k:String in news) if (news[k].quest == id) return true; return false; }
     function newer(q:Object):Object { for (var i:Number = 0; i < rows.length; i++) if (rows[i].id == q.id) return rows[i]; return q; }
     static var EACH:Number = 2; var fresh:Number; var more:Boolean; // Each new line is nine fields. A quest that was handed in brings up to eight lines at once, in the same step in which the client does its own work for it. So a step makes this many new ones, and the others follow in the next steps, each at the place that was kept for it. Only while the list is not selected, and never for a line that was there in another look
-    function draw(t:Number):Void { // sets end to the first row that did not fit. col: a column at the edge for the kinds of quest
+    function draw(t:Number):Void { due = false; // sets end to the first row that did not fit. col: a column at the edge for the kinds of quest
         var other:Boolean = body == undefined || open || opened || anew; if (other) { body.removeMovieClip(); body = mc.createEmptyMovieClip("body", 1); body._x = -W; kept = {}; shown = {}; shaded = ""; for (var m:Number = 0; m < PLACES.length; m++) SwlPadArt.clip(body, PLACES[m]); host.mouse.take(body.hit); } fresh = open || other && looks > 0 ? 999 : EACH; more = false; looks++; opened = open; anew = false; round++;
         live = []; pulses = []; spans = []; var y:Number = 0; var v:Object = Stage["visibleRect"]; var room:Number = (v.y + v.height - mc._y - 30) / mc._yscale * 100 - 44; inset = side(); var most:Number = SwlPadCfg.num("Quests.Max"); // the same whether it is selected or not: selecting must not move or enlarge anything
         var dark:MovieClip = body.dark; broad = 0; var marks:MovieClip = body.marks; var pics:MovieClip = body.pics; col = SwlPadIcon.ok("Icon_Mission_Item") ? COL : 0; var words:MovieClip = body.words;
@@ -120,7 +122,7 @@ class SwlPadTrack {
                 for (var g:Number = 0; g < q.goals.length; g++) { var e:Object = q.goals[g]; y = line(words, "g" + n + "_" + g, y, e.text, e.fresh > 0 ? 15 : 14, e.fresh > 0, e.colour); if (e.fresh > 0) pulse(words["g" + n + "_" + g].hint != undefined ? words["g" + n + "_" + g].hint : words["g" + n + "_" + g], e.colour, e.fresh); }
             }
             if (open && n == sel) { SwlPadArt.box(marks, -10, from - 3, W + 18, y - from + 6, 3, SwlPadArt.GROUND, 85); SwlPadArt.box(marks, -10, from - 3, 3, y - from + 6, 0, SwlPadArt.GOLD, 100); } // dark, as the scenery may be bright
-            spans.push({n:n, y0:from, y1:y}); y += main || q.full ? 10 : 4;
+            spans.push({n:n, q:q, y0:from, y1:y}); y += main || q.full ? 10 : 4;
         }
         var hit:MovieClip = body.hit; SwlPadArt.wipe(hit); for (var z:Number = 0; z < spans.length; z++) SwlPadArt.target(hit, W - col - broad - 6, spans[z].y0, broad + col + 10, spans[z].y1 - spans[z].y0); // only the quests themselves: beside them a click still reaches the world
         end = n; if (first || n < rows.length) y = line(words, "more", y, (first ? first + " above   " : "") + (n < rows.length ? (rows.length - n) + " more" : ""), 13, false, SwlPadArt.SOFT);
@@ -144,7 +146,7 @@ class SwlPadTrack {
     function line(p:MovieClip, n:String, y:Number, s:String, size:Number, bold:Boolean, tone:Number):Number { // black all around: readable over any scenery without a panel, and without a filter
         var l:Number = inset && y + size * 3 > barTop ? inset : 0; var e:Object = kept[n]; var i:Number; var k:Number = SwlPadEdge.X.length; var t:TextField; if (e == undefined && fresh-- < 1) { more = true; return y + (s.length > 38 ? 2 : 1) * Math.round(size * 1.25) + 4; } // its place is kept
         if (e != undefined && (e.size != size || e.bold != bold || e.tone != tone || e.l != l || e.col != col)) { if (fresh < 1 && e.h == undefined && e.l == l && e.col == col) more = true; /* only another look: it gets that in one of the next steps, and the new words now */ else { fresh--; drop(n); e = undefined; } }
-        var key:Boolean = false; if (e == undefined || e.s !== s) { for (i = 0; i < s.length; i++) if (SwlPadHint.starts(s, i) != undefined) { key = true; break; } if (e != undefined && (key || e.h != undefined)) { drop(n); e = undefined; } } // the name of a button in it is drawn
+        var key:Boolean = false; if (e == undefined || e.s !== s) { key = SwlPadHint.any(s); if (e != undefined && (key || e.h != undefined)) { drop(n); e = undefined; } } // the name of a button in it is drawn
         if (e == undefined) {
             e = kept[n] = {s:s, y:y, size:size, bold:bold, tone:tone, l:l, col:col};
             if (key) { var h:SwlPadHint = new SwlPadHint(p, n, l, y, W - col - l - 3, size, "right", bold, tone); h.edge = true; h.text = s; e.h = h; }
@@ -159,7 +161,7 @@ class SwlPadTrack {
     }
     function pulse(t:Object, tone:Number, at:Number):Void { if (getTimer() - at < 3000) pulses.push({t:t, colour:tone, at:at}); }
     function animate():Void { // from SwlPadBar.frame while there is something to do, not with a handler of its own: each time one is set or deleted the client goes through all its elements, 4 to 13 ms (docs/performance.md). News beats between its colour and white for three seconds
-        if (tasks.length > 0) learnt(); if (dirty) { dirty = false; more = false; redraw(); } else if (more) draw(SwlPadQuestData.tracked()); var busy:Boolean = false;
+        if (tasks.length > 0 && !taught) { learnt(); taught = true; } else if (dirty) { taught = more = false; dirty = tasks.length > 0; /* told of meanwhile: looked up in the next step */ redraw(!due); } else if (more) draw(SwlPadQuestData.tracked()); var busy:Boolean = false;
         for (var i:Number = 0; i < pulses.length; i++) {
             var p:Object = pulses[i]; var s:Number = getTimer() - p.at; if (s > 3000) { p.t.textColor = p.colour; continue; } busy = true; var w:Number = (1 + Math.cos(s / 1000 * Math.PI * 2.4)) / 2; var c:Number = p.colour;
             var r:Number = c >> 16 & 255; var g:Number = c >> 8 & 255; var b:Number = c & 255; p.t.textColor = Math.round(r + (255 - r) * w) << 16 | Math.round(g + (255 - g) * w) << 8 | Math.round(b + (255 - b) * w);
@@ -169,7 +171,7 @@ class SwlPadTrack {
 
     var spans:Array; // where each quest stands, for the mouse
     function click(n:Number):Void { // the mouse: like Cross. A quest that is tracked already opens
-        var q:Object = rows[n]; if (q == undefined) return; if (q.turn != undefined) { SwlPadTurnIn.give(q); redraw(); return; } if (SwlPadTurnIn.resting()) return; if (q.post) { SwlPadPost.read(q.post); return; } if (q.lore) { SwlPadFound.take(q.lore); if (open) host.showScreen(20); else host.request(20); return; } if (canTrack(q)) { SwlPadQuestData.track(q.id); redraw(); return; } host.quests.focus(q.id < 0 ? "reports" : q.id); if (open) host.showScreen(4); else host.request(4);
+        var q:Object = rows[n]; if (due) for (var i:Number = 0; i < spans.length; i++) if (spans[i].n == n) q = spans[i].q; /* what stands there, not what will in the next step */ if (q == undefined) return; if (q.turn != undefined) { SwlPadTurnIn.give(q); redraw(); return; } if (SwlPadTurnIn.resting()) return; if (q.post) { SwlPadPost.read(q.post); return; } if (q.lore) { SwlPadFound.take(q.lore); if (open) host.showScreen(20); else host.request(20); return; } if (canTrack(q)) { SwlPadQuestData.track(q.id); redraw(); return; } host.quests.focus(q.id < 0 ? "reports" : q.id); if (open) host.showScreen(4); else host.request(4);
     }
     static function pic_(q:Object):Object { if (!(q.id > 0) || q.area || q.quest == undefined) return undefined; var m:Object = SwlPadQuestData.newest(q.quest, q.tier); return m.tier == q.tier ? m : undefined; } // only what belongs to the step you are at
     static function canTrack(q:Object):Boolean { return q.id > 0 && !q.area && q.id != SwlPadQuestData.tracked(); }

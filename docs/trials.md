@@ -147,6 +147,14 @@ Built on 2026-12-30, not run in the game yet; what it does and what the tests sa
 5. Open Settings and the hotbar window once each: does the first opening hitch? If it does, they can be made ahead again (`SwlPadLater.left`).
 6. By eye: shop, bank, a trade with another player, a prompt (reviving, leaving a dungeon), a keypad or computer, loot: does ours come as quickly as before?
 
+## Hidden displays at rest (Steam Deck first)
+
+"Let hidden displays rest" ("Our windows", "What the game itself shows"; `RestHidden` under `[HUD]`), off until this is done. It matters with many effects, so in fights. What it does: [uicode.md](client/uicode.md#what-the-games-own-displays-do-while-we-hide-them).
+
+1. `/perf record`, five minutes of fights against several enemies, `/perf record stop`. Then the setting on, and the same again in the same place, on battery or plugged in both times. `tools/recording <one> <other>` compares; what counts is "one step of all scripts" in fights and how many long frames have scripts as their cause.
+2. With it on: switch our health and our target off in the menu. The game's displays must be there at once with all effects, and the times must run. Choose another target, then switch ours on again.
+3. Die and get up, go through a cutscene, change the zone, type `/reloadui`, then look at 2 again. Also once with the game's own HUD editing.
+
 ## 7. The whole, anew
 
 `/perf ab off mine` in Agartha. The +46.1% of 2026-12-29 were measured with about 20 switches fewer than are recommended now.

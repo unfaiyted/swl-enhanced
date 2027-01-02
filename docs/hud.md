@@ -20,7 +20,7 @@
 - These numbers are read when the game reports a change of one of them, on another character or after a change of the settings, not by the clock. Whether AP and SP stop at the most you can keep, and what the game then says is missing, is not known.
 
 ## The game's displays
-`_root.playerinfo`, `_root.targetinfo` and `_root.xpbar` are only made invisible, every frame. Nothing is saved, so they are there again when ours are switched off or our UI is gone. The settings on the page "HUD" that remove the game's displays altogether still work, and matter only while ours are off. Notices (`fifo`) and damage numbers stay with the game.
+`_root.playerinfo`, `_root.targetinfo` and `_root.xpbar` are only made invisible, every frame. Nothing is saved, so they are there again when ours are switched off or our UI is gone. With `HUD.RestHidden=1` (a trial, off) the first two also stop working on effects meanwhile, see [client/uicode.md](client/uicode.md#what-the-games-own-displays-do-while-we-hide-them). The settings on the page "HUD" that remove the game's displays altogether still work, and matter only while ours are off. Notices (`fifo`) and damage numbers stay with the game.
 
 Not taken over: the sign for an enemy's kind of AEGIS damage. The target of your target is left out as the game does not show it either.
 

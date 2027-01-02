@@ -98,11 +98,11 @@ What was changed:
 | tier | what | in a fight |
 |---|---|---|
 | **every step** (60 a second) | presses and `state.xml`, hotbar while something moves on it, held side, pages; casts; dodge bar; target and aiming; health, shields and effects (a signal only marks them, they are read once a step however many came); pointer, scrolling, tooltip; the open window; key pictures at the crosshair; loot window; map while it is open; rumble; hiding the game's displays; stage; fading of loot, quest news and windows while it goes on | the same |
-| **some times a second** | party 5 (16 when one of them is chosen); facts for addons 7; contents of the hotbar 4, and at once at a signal; quest list 3, and at once at a signal; effects' seconds 10; other prompts of the game 10; messages moved by the player every step, else 4; camera setting 1; experience and money for the loot list 6 | prompts 5 |
+| **some times a second** | party 5 (16 when one of them is chosen); facts for addons 7; contents of the hotbar 4, one or two slots in each step, a cooldown in the next step; the energy of the weapons at a signal, else 4; things in the bags for the hotbar 24 places a step once something changed; quest list 3, and at once at a signal; quest list, facts, bags and group never in the same step, and the first two not in the step after a long frame (they wait four steps at most); effects' seconds 10; other prompts of the game 10; messages moved by the player every step, else 4; camera setting 1; experience and money for the loot list 6 | prompts 5 |
 | **asleep until called** (`SwlPadRota`) | bank, shop, crafting, auctions, claims, inspect, dressing room, cabal, daily, lore, talk, group finder and trade, a player's menu, things in the world (keypads, computers), moved messages | see below |
 | **not there** | every window until it is opened, except main menu, target menu and keyboard (about 520 elements, one a frame after the start); any window half a minute after it was closed, five if it was opened three times within five minutes; all closed ones after a teleport that keeps our UI | none is taken away in a fight, while you move, or while a window is open |
 
-A clock that sleeps still looks 4 times a second, in a fight twice, each at a step of its own. It is woken for a second, together with the others, when the client loads a window (its count `SFClipLoader.m_NextClipID` or the length of its list), when one of eleven variables changes with which the game opens its windows, when a screen of ours comes or goes, and by the signals for shop, talk, questions, inspect and a player's menu. While it has something to do it looks in every step, as before. So a window of the game is seen in the step after its signal, as before. **What can be later than before:** a trade that another player begins, 0.25 s at most, 0.5 in a fight; the game's prompts, 0.1 and 0.2 s. If the client's list is not there, every third step instead.
+Those at rest are not gone through: in a step only the one or two whose turn it is are touched. A clock that sleeps still looks 4 times a second, in a fight twice, each at a step of its own. It is woken for a second, together with the others, when the client loads a window (its count `SFClipLoader.m_NextClipID` or the length of its list), when one of eleven variables changes with which the game opens its windows, when a screen of ours comes or goes, and by the signals for shop, talk, questions, inspect and a player's menu. While it has something to do it looks in every step, as before. So a window of the game is seen in the step after its signal, as before. **What can be later than before:** a trade that another player begins, 0.25 s at most, 0.5 in a fight; the game's prompts, 0.1 and 0.2 s. If the client's list is not there, every third step instead.
 
 ### The windows
 
@@ -203,6 +203,42 @@ What we make by place (`MAKES=1 test/ui.sh makes`), a step: 3.9 objects and list
 
 16:43:52, 125 ms: the log had the game's journal loaded and unloaded, but **the long frame is another window.** Its samples are in `OptionSlider_c`, `OptionCheckBox_c` and the texts of the client's own options window, which is not Flash; the pointer was on for the next 6 seconds. The journal came and went about 0.7 seconds before, with a frame of 35 ms. Nothing in our interface or DLL opens or closes either: `mission_journal_window` is only read, in `SwlPadTheirs`. LIKELY both were keys of the player (J, Escape or F10). So there is nothing to prevent; the client builds the options anew each time.
 
+### On a Steam Deck (2027-01-01)
+
+Battery, 1280x800, alone against up to six enemies, `/perf record` for 107 s: all scripts of the interface 4.8 ms a step, ours 2.1 of that, so 126 ms of each second. **The list of parts in that report was too low:** they are added up once a minute, so it held the first 60 s only but was divided by 107 (repaired in `rec.h` and `tools/recording`). Divided rightly the parts give 131.6 ms a second. Nothing is missing. In ms of each second:
+
+| part | ms | part | ms |
+|---|---|---|---|
+| the step itself | 30.5 | hotbar: contents | 5.3, up to 5 at once |
+| `state.xml`, asking and reading | 24.9, up to 10 at once | facts for addons | 4.1 |
+| all clocks | 15.9 | chat | 4.0 |
+| key pictures | 10.5 | target, moved messages | 3.3 each |
+| health and effects | 6.4 | sprint | 2.3 |
+| hotbar: drawing | 5.5 | quest list: looking | 1.9, up to 3 at once |
+| popups | 5.3 | | |
+
+What was changed after it, and what it does in the tests: [performance.md](../performance.md#our-interface-on-a-steam-deck-2027-01-01).
+
+### What the game's own displays do while we hide them
+
+Read in the game's sources and `Modules.xml`, 2027-01-01; **only the first of them is built, as a trial that is off, and none of it was timed.** Two ways of hiding differ much. A variable that stands in the `criteria` of a module unloads it: nothing is left. Made invisible, a clip goes on with all its timers, signals and texts.
+
+| display | how we hide it | what goes on unseen | could it rest |
+|---|---|---|---|
+| energy strips, shading behind the bars, cast bars, experience bar | unloaded, or never loaded, if switched off by the variable. With our own line for experience on, `xpbar` is only made invisible | nothing; the experience bar works only when a number changes | no need |
+| **your health and your target** (`playerinfo`, `targetinfo`) | only `_visible`, by `SwlPadFrames`. The modules are `GMF_PRELOAD` | **Every effect with an end** has a timer of its own, every 1/60 ms, which means in every step (`BuffComponent.as` 151): the clock asked, a text put together and set, the last 4 s also the strength changed. With ten effects on you and the enemy together 600 such calls a second. Each new target takes all of them down and makes them anew, with pictures. Health: a text, and a movement of half a second, for each change | **yes, the largest of them.** `m_Buffs.SetCharacter(undefined)` is the display's own way to end them: timers and signals go. For the target it must be done again after each change of target, or `m_Buffs` be taken out while ours is on. To give them back: `SetCharacter(character)`. Risk: small to middle; it must be given back whenever ours is switched off or our UI goes, also through a reload. The player's settings "show effects on me / on the target" do the same, but are saved, and taking the display down that way does not stop timers that run |
+| **the ability bar** | `ability_bar_visibility`, which is only `_visible` | each ability that cools down: a timer every 20 ms, so in about every step, with a text in hundredths of a second and a mask (`AbilityCooldown.as`); a dodge: one every 20 ms that is never ended (ours ends it, `SwlPadDodgeBar.tidy`); the light for a fight | the variable `ability_bar` would unload it with everything. Risk: **middle**. Dragging abilities, the labels for keys, the sign for the death penalty and the sprint button are in it, and ours reads a few things from there; it would have to be tried in the game |
+| the mission tracker | `mission_tracker_visibility`, only the bar inside is made invisible | works at signals of quests, builds its lines anew then; moving numbers when a goal counts up | the module has no variable of its own. Ending its signals: risk **high**, as reports and the reward at the end hang on the same script |
+| the team window | only `_visible`, only with our list on | in a group: a health bar and effects for each member, with the timers above | like health and target, if it turns out to matter in a dungeon. Alone: nothing |
+| compass | shown, or unloaded with the top menu | draws all its lines anew in each step while the camera turns | is seen, so leave it |
+| weapon gauges | shown (`WeaponGauges=1`) | | is seen, so leave it |
+
+Not hidden by us but at work in every step of a fight: each name over a head asks for its distance, and all are sorted (`NametagController.as`). That is seen, and not ours to stop.
+
+**Built, off until it is measured: the effects of `playerinfo` and `targetinfo`** (`HUD.RestHidden`, "Let hidden displays rest", `SwlPadFrames.lie`). While ours stand there, the list of each is empty: no timers, no signals, no pictures with a new target. The display fills its list through one call only, `SetCharacter`, for another target, after a death and when the game's setting for effects is switched. That call is covered on the clip itself with another of its own functions, one that only counts, so nothing of our UI is left behind in the client. Given back it is filled with whoever the display shows by then. That happens in the same step in which ours is switched off or our UI stops (a reload, a cutscene, another way to play), and in the next one when the displays are being arranged. Health, name and lock of the game's displays are not touched. Who else reads the list: in the client's sources nobody. Its size counts in two places only, both in `HUDController.Layout` and both only for a display that has no place yet: the standard place of the health display, and of the cast bar after it, is worked out from its width, effects included. Tested with a stand-in (scene `hidden`), never in the game.
+
+If that helps on the Deck, `ability_bar` would be next.
+
 ### The small interface
 
 For somebody with mouse and keyboard (`SwlPadSmall`). At rest it has the button and nothing else, looks at `state.xml` five times a second and sleeps otherwise. Changed: the names of the quest and of the zone, for addons, are asked for when the number changes and the quest again after 5 s, no longer seven times a second; and the windows for settings and for the first question go with all their parts a minute after they were closed, not in a fight: 8 elements at rest, 350 with the settings, which used to stay (scene `native`).
@@ -270,7 +306,7 @@ If subtitles are moved or resized (they are on this computer), `subtitles()` goe
 
 The DLL writes the file only when something has changed (`sendState` in `src/core.cpp`, at most 400 bytes, on our own thread). The UI cannot know that, so it loads it in every step: 2,431 samples (0x123E3DB, 0x134BE4A), of these 678 for taking the text apart and 1,491 or more for our `onState`, which turns a dozen texts into numbers and calls on although all is as before.
 
-**Repair.** A number in the file that goes up with every write; `onState` returns at once if it is the last one. Presses are counts already, so nothing is lost. The loading itself stays. Loading at every second step would save more, but adds up to 17 ms to every press: not recommended.
+**Repair.** A number in the file that goes up with every write; `onState` returns at once if it is the last one. Presses are counts already, so nothing is lost. The loading itself stays. Loading at every second step would save more, but adds up to 17 ms to every press: not recommended. How it could be done without loading it in every step: [presses.md](presses.md), a design only.
 **What could go wrong.** Code in `onState` that relies on being called in every step, such as counting down. Each line must be looked at first.
 
 ## P1 and P2: the Perf addon on the drawing thread
@@ -332,7 +368,7 @@ b1698a  movss xmm0,[ebp+8] ... b1699c call eax       ; and the same into Advance
 
 So everything a frame lasts is owed. With at most two steps of 16.7 ms a frame, each frame above 33 ms leaves something over. Below 30 fps for longer that only grows: at 25 fps the UI would play 50 steps a second instead of 60, and fall behind by a sixth of a second every second. What counts steps, such as animations of cast bars and warnings, would come late in exactly the fights that are slow already. The client has the same limit at 20 fps; it should not be moved up. `6A 00` would throw the rest away, which is no better. U1 has taken most of what made such steps long.
 
-**Built instead (`ui/SwlPadMadeUp.as`):** only our own interface leaves such a step out: `SwlPadBar.frame` and the clocks of `SwlPadRota`, while no window of ours is open. The game's own runs on as before, so nothing of the game comes late. A step is taken for one that makes up for time if `Utils.GetGameTime()` has not moved since the last one, it comes within 14 ms, and not more than two were left out in a row. OPEN: that this clock really stands still within a frame has to be seen in the game; "/pad cost" says how many were left out. If it does not, none is, and all is as it was. The interface for mouse and keyboard (`SwlPadDesk`, `SwlPadSmall`) does not do this yet. Test: `madeup`.
+**Built instead (`ui/SwlPadMadeUp.as`):** only our own interface leaves such a step out: `SwlPadBar.frame` and the clocks of `SwlPadRota`, while no window of ours is open. The game's own runs on as before, so nothing of the game comes late. A step is taken for one that makes up for time if `Utils.GetGameTime()` has not moved since the last one, it comes within 14 ms, and not more than two were left out in a row. **Seen in the game** (Steam Deck, 2027-01-01, 107 s, 53 fps): the clock does stand still. In 15% of the frames two steps ran, and 13% of our own steps were left out: 3,576 steps came, 3,122 were worked through. The interface for mouse and keyboard (`SwlPadDesk`, `SwlPadSmall`) does not do this yet. Test: `madeup`.
 
 ## E2: what is under the mouse
 
