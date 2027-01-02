@@ -269,6 +269,14 @@ Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere els
 
 With a file in which nothing was moved: do health, target, effects, cast bars and dodge keep clear of the game's displays of both weapons, with every weapon you have? Above all the rifle as the second weapon, and the shells of the shotgun.
 
+Then "Size of everything" at 75 and at 125 %: do the game's two weapon displays take the same size at once, and stand between hotbar and health as at 100 %? Move one with the game's own lock at the top right, change the size again: it must stay. Change to the game's own hotbar: both are as the game had them.
+
+With our hotbars for mouse and keyboard, two and three rows, nothing moved: do they keep clear of weapons, energy, health, target and cast bars? They stand higher than before; is that better than smaller ones further down?
+
+When a character is made, on the page of names: after Circle no field may look active, and the line of help no longer says "Type with the keyboard". The same after leaving the fields with the D-pad.
+
+A portal that asks whether you want to go somewhere: on which answer does the very first question after starting the game open? By our code always on "No", also the first one.
+
 ## Currencies and group search in the main menu
 
 Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?

@@ -79,7 +79,7 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 | Faction | Left / Right marks a faction, Cross chooses it, Triangle plays its video, Circle or Cross closes that, Circle goes back to the character list |
 | Body, outfit | L1 / R1 the parts (or Up / Down in their list), Cross goes to the pictures, the D-pad moves over pictures and colours without changing anything, Cross chooses. Sex and size are below the parts |
 | Class | Up / Down, Square goes on |
-| Names | Cross goes into a field and on to the next, Circle or moving away leaves it, **letters need the keyboard**. Square asks, and Cross or Square a second time creates |
+| Names | Cross goes into a field and on to the next, Circle or moving away leaves it (the field is told, too: the game's `FocusHandler` ignores it when a text loses the keyboard to nothing, and the field stayed lit), **letters need the keyboard**. Square asks, and Cross or Square a second time creates |
 | Barber shop, plastic surgeon | the same code; paying needs a second press |
 | Everywhere | Square next page, Circle back, right stick turns the character and raises the camera, L2 / R2 zoom, R3 takes the pointer, D-pad or R3 gives it back, Options the game's menu |
 
