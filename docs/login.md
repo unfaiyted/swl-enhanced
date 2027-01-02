@@ -95,6 +95,8 @@ With marks: D-pad or left stick moves, Cross presses, Circle goes back, Options 
 - Nothing reads the text fields, and names of characters are neither logged nor stored. The log gets `front` lines, one line at the start, and the kind of screen.
 - The typing bar for the chat is switched off there, so nothing typed into the game's fields passes through it.
 
+**Taking a picture of the list.** The director for developers ([showcase.md](showcase.md)) can film the list of characters, and only this screen, never the login. While it does, `e` in `state.xml` is 4 and `SwlPadLoginShoot.as` replaces the names of the characters by invented ones and hides how much Aurum there is; no picture is taken before the clip has said that none of the real names is to be seen. After a press of the player's own, and only once for each press, the clip presses "Play" as a click would, with the character that is chosen or with the one in that place of the list. "Create character" is left out, and nothing else is ever pressed. Nothing of this is in a release without the addon `stage`.
+
 ## Shaders that are still being made
 
 With `ready` of Perf on, shaders are made at the login, on the character list and in loading screens. If 20 or more are left when the player presses play, `SwlPadLogin` holds that press back and shows how many are made, how long the rest takes, and a button to go on without waiting. Written on 2026-12-30, **not yet tried in the game**.

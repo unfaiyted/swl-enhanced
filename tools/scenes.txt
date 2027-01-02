@@ -1,8 +1,9 @@
-# The shoot, scene by scene, for tools/shoot. docs/showcase.md says how it goes. In the order in which they are taken: by the way to play, so that you change it as seldom as possible, and in that by place.
+# The shoot, scene by scene, for tools/shoot. docs/showcase.md says how it goes. One tour, in the order in which a new player meets things: the launcher, the list of characters, the first start, one place with every way to play, windows, playing, addons.
 #
 # [name]      small letters, digits, -. The picture or film gets this name, in docs/pictures too
 # title       on the card, short                    best = 1   one of those that matter most: tools/shoot best
 # place       where
+# where       world, or list: the list of characters, before the world
 # mode        how to play meanwhile. controller, own: the game's own controls. extra: those with extra hotbars. hotbars: ours with mouse and keyboard. any: it does not matter. You change it, never the tool: the card asks
 # pointer = 1 the mouse pointer is drawn into the film. Without it there is none
 # who         tool: by itself, after one confirmation. you: you play it and the tool presses nothing. hand: cannot be taken in the game
@@ -12,9 +13,11 @@
 # before      so many seconds before that are in the film too (0 to 10)
 # end         button: when you say so, or when the length is over. fight, loot, talk: when that is over        after    seconds that follow
 # length      seconds at most, without those before (60 at most)
-# steps       for the tool, in the language of tools/stage and its tours: open, press, look, hold, wait, shot, close. Without a controller instead of these, but for wait and shot: page open, page tab, page row, page card, page part, page close (src/stage.h). After the name of a shot may come the words below it
+# steps       at the list of characters only wait, shot, enter (plays, after your press) and loading (until its picture is there). Elsewhere
+#             for the tool, in the language of tools/stage and its tours: open, press, look, hold, wait, shot, close; "press tip" shows the tips of a window. Without a controller instead of these, but for wait and shot: page open, page tab, page row (a number, or the name of a setting), page card, page part, page close (src/stage.h). After the name of a shot may come the words below it
 # small       the small moving picture: "from-to" in seconds, w and its width, and what of the picture: x,y,wide,high as parts of 1
-# caption     below the picture                     page       where it goes: mouse, play, windows, settings or none
+# caption     below the picture        alt   what is seen, for those who cannot see it        page   where it goes: start, same, mouse, addons, play, windows, settings or none
+
 
 [DEFAULT]
 best = 0
@@ -29,47 +32,59 @@ page = windows
 mode = controller
 pointer = 0
 
-# ================================================================ with the game's own controls: /padmode game
-# ---------------------------------------------------------------- a quiet corner, nobody near, by daylight
 
-[addons-tour]
-title = Addons: Perf and Looks
+# ================================================================ A. The launcher, outside the game
+
+[launcher]
+mode = any
+title = The panel in the launcher
+place = Funcom's launcher, before the game
+who = hand
+say = Take a picture of the launcher's window with your own tool, look that no name or address is in it, then: tools/shoot add launcher <file>
+take = picture
+page = start
+caption = Our panel in the game's launcher
+
+# ================================================================ B and C. The list of characters, and into the world
+
+[characters]
+title = The list of characters
 best = 1
-mode = own
-place = Kingsmouth, a quiet corner by daylight
+where = list
+mode = any
+place = The list of characters
 who = tool
-say = The list of addons, then the pages of Perf and Looks, each with a card that explains what a switch does. Nothing is changed.
-steps = page open addons
-  wait 1400
-  shot addons-mouse Addons, each with a switch
-  page open perf
-  wait 1500
-  page tab 2
-  wait 900
-  page row 3
-  wait 900
-  shot perf-mouse Perf: every switch has a card that explains it
-  page tab 3
-  wait 700
-  page row 3
-  wait 1300
-  page open looks
-  wait 1300
-  page row 4
-  wait 900
-  shot looks-mouse Looks: for what looks wrong in the game
-  wait 600
-  page close
-  wait 300
-small = 0.5-8 w640
-page = mouse
-caption = The addons, with a card for every switch
+say = Only while you play with a controller: type /padmode controller before you log out. The list with our marks on its buttons. The names of your characters are replaced, and nothing is chosen.
+take = steps
+steps = wait 900
+  shot characters
+page = start
+caption = The list of characters, with the buttons of a controller
+alt = The game's list of characters. Small marks with A, B and X stand on its buttons, and a line at the bottom says what each does
 
-[play-question]
+[enter]
+title = Into the world
+best = 1
+where = list
+mode = any
+place = The list of characters
+who = tool
+say = Your press takes the character that is chosen, or the one named in the file "character", and presses Play. Then the loading picture is taken. Look at it twice.
+take = steps
+steps = enter
+  loading
+  wait 1500
+  shot loading
+page = none
+caption = Loading
+
+# ================================================================ D. The first start: /padmode game
+
+[question]
 title = How do you want to play?
 best = 1
 mode = own
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The question from the first start. The three cards are only marked one after the other, none is chosen.
 steps = page open setup
@@ -80,169 +95,91 @@ steps = page open setup
   wait 1000
   page card 3
   wait 1000
-  shot question How do you want to play?
+  shot question-card How do you want to play?
   wait 400
   page close
   wait 300
 small = 0.5-5 w640
-page = mouse
+page = start
 caption = Asked once, and changed whenever you like
 
-[settings-mouse]
-title = Settings with the mouse
+[sizes]
+title = A small screen
 mode = own
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
-say = The small window with the settings that count without a controller.
+say = The question that comes once on a small screen, such as the Steam Deck's. It is only shown: nothing is asked and nothing changes.
 take = steps
-steps = page open settings
-  wait 1300
-  page row 1
-  wait 700
-  shot settings-mouse
-page = mouse
-caption = The settings without a controller
+steps = page open sizes
+  wait 1200
+  shot sizes
+page = start
+caption = On a small screen, asked once: larger letters and windows?
 
-[move-parts]
-title = Everything on the screen has a frame
-mode = own
-place = Kingsmouth, a quiet corner by daylight
-who = tool
-say = Each display gets a frame with its name, and some are marked. Nothing is moved. Displays with names of people are hidden, so they are missing here.
-take = steps
-steps = page open move
-  wait 2500
-  page part abilitybar
-  wait 700
-  shot move-parts
-  page part missiontracker
-  wait 700
-  shot move-quests The mission tracker, marked
-page = mouse
-caption = Every display can be moved and sized
+# ================================================================ E. One place, four ways to play: do not turn or move meanwhile
 
-[move-hand]
-title = Moving something with the mouse
+[spot-own]
+title = The same place: the game's own screen
 best = 1
 mode = own
-pointer = 1
-place = Kingsmouth, the same corner
-who = you
-say = Type /padhud before you begin. Then drag the mission tracker, turn the wheel over it, and press Undo until it is back. Not "Everything back": that also undoes what you moved long ago.
-length = 14
-small = 1-9 w640
-page = mouse
-caption = Drag it, turn the wheel for its size
-
-[own-screen]
-title = The game as you know it
-mode = own
-place = Kingsmouth, the same corner
-who = you
-say = Close all windows, look at something nice and let go of the mouse. It is for showing that nothing looks different, but for our small button at the top.
-take = picture
-page = mouse
-caption = The game's own screen, and one small button
-
-# ================================================================ extra hotbars beside the game's bar: /padmode extra
-
-[extra-window]
-title = The window of the extra hotbars
-mode = extra
-place = Kingsmouth, the same corner
+place = Somewhere nice, the same for all four
 who = tool
-say = What is on the extra hotbars, and their shape. Put mounts, pets and emotes on them before.
+say = Stand where there is something to see, with no window open, and do not turn or move until all four ways to play are taken.
 take = steps
-steps = page open slots
-  wait 1600
-  shot extra-slots
-  page tab 3
-  wait 700
-  page row 2
-  wait 700
-  shot extra-shape Their shape, size and place
-page = mouse
-caption = Extra hotbars: what is on them
+steps = wait 1500
+  shot spot-own
+page = same
+caption = The game's own screen
+alt = The game's own screen with its bar of abilities at the bottom
 
-[extra-use]
-title = A mount and an emote from an extra hotbar
+[spot-extra]
+title = The same place: extra hotbars
 best = 1
 mode = extra
-pointer = 1
-place = Kingsmouth, the same corner
-who = you
-say = Hold Alt, move the pointer to your extra hotbar and click an emote. Then click a mount, and ride a few steps.
-length = 14
-small = 0-8 w640
-page = mouse
-caption = Mounts, pets and emotes beside the game's own bar
-
-# ================================================================ our hotbars with mouse and keyboard: /padmode hotbar
-
-[hotbars-window]
-title = Our hotbars, their keys and their shape
-best = 1
-mode = hotbars
-place = Kingsmouth, the same corner
+place = Somewhere nice, the same for all four
 who = tool
-say = The slots, the keys, and the shape of our hotbars. Nothing is changed.
-steps = page open slots
-  wait 1500
-  shot hotbars-slots What is on the slots
-  page tab 2
-  wait 1300
-  shot hotbars-keys A key for every slot
-  page tab 3
-  wait 800
-  page row 2
-  wait 900
-  shot hotbars-shape Shape, size and place
-  page tab 4
-  wait 1100
-  page close
-  wait 300
-small = 0.5-6 w640
-page = mouse
-caption = Our hotbars for mouse and keyboard: slots, keys, shape
+say = Stand where there is something to see, with no window open, and do not turn or move until all four ways to play are taken.
+take = steps
+steps = wait 1500
+  shot spot-extra
+page = same
+caption = The game's own bar, and hotbars of ours beside it
+alt = The same place, with extra hotbars beside the game's own
 
-[classic-mouse]
-title = The mouse as in The Secret World, on trial
-mode = hotbars
-pointer = 1
-place = Kingsmouth, the same corner
-who = you
-say = Type /padmode mouse before you begin. Turn the camera with the left button, turn yourself with the right one, run with both. Type /padmode mouse again afterwards. If it does not work well, skip it.
-length = 14
-small = 1-9 w640
-page = mouse
-caption = On trial: the mouse as in The Secret World
-
-# ---------------------------------------------------------------- enemies
-
-[hotbars-fight]
-title = A fight with our hotbars
+[spot-hotbars]
+title = The same place: our hotbars
 best = 1
 mode = hotbars
-pointer = 1
-place = Kingsmouth, three or more enemies
-who = you
-say = Say that you are ready, then walk up to them and fight with your keys. It films by itself as soon as the fight begins. If you used /padmode mouse, switch it off first.
-begin = fight
-before = 3
-end = fight
-after = 2
-length = 25
-small = 1-9 w800
-page = mouse
-caption = A fight with our hotbars and the keyboard
+place = Somewhere nice, the same for all four
+who = tool
+say = Stand where there is something to see, with no window open, and do not turn or move until all four ways to play are taken.
+take = steps
+steps = wait 1500
+  shot spot-hotbars
+page = same
+caption = Our hotbars, with the keys you choose
+alt = The same place, with our hotbars for mouse and keyboard
 
-# ================================================================ with a controller: /padmode controller
-# ---------------------------------------------------------------- a quiet corner, nobody near, by daylight
+[spot-controller]
+title = The same place: with a controller
+best = 1
+mode = controller
+place = Somewhere nice, the same for all four
+who = tool
+say = Stand where there is something to see, with no window open, and do not turn or move until all four ways to play are taken.
+take = steps
+steps = wait 1500
+  shot spot-controller
+page = same
+caption = The cross hotbar for a controller
+alt = The same place, with a cross hotbar and the pictures of a controller's buttons
+
+# ================================================================ F. Our windows with a controller
 
 [menus]
 title = Through the menus
 best = 1
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = Stand where nobody is near and nothing attacks you, with a nice view. Hands off until the card comes to rest.
 steps = wait 600
@@ -252,6 +189,7 @@ steps = wait 600
   wait 400
   press right 2
   wait 400
+  shot menu The main menu
   press r1
   wait 900
   open bags
@@ -270,7 +208,8 @@ caption = Main menu, bags and character, without a pointer
 
 [bags]
 title = Bags
-place = Kingsmouth, a quiet corner by daylight
+best = 1
+place = a quiet corner by daylight, nobody near
 who = tool
 say = Your bags, with the tooltip of an item.
 take = steps
@@ -281,9 +220,25 @@ steps = open bags
   shot bags
 caption = Bags
 
+[tips]
+title = Tips at the edge of a window
+place = a quiet corner by daylight, nobody near
+who = tool
+say = The strip that stands at a window the first times it opens.
+take = steps
+steps = open bags
+  wait 1300
+  press tip
+  wait 500
+  shot tips
+  close
+page = windows
+caption = The first times, a strip names buttons that are easy to miss
+
 [character]
 title = Character
-place = Kingsmouth, a quiet corner by daylight
+best = 1
+place = a quiet corner by daylight, nobody near
 who = tool
 say = What you wear, and all your numbers.
 take = steps
@@ -297,7 +252,7 @@ caption = Character sheet
 
 [abilities]
 title = Abilities
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The trees of your weapons.
 steps = open abilities
@@ -319,7 +274,7 @@ caption = Abilities and passives
 [hotbar]
 title = The Hotbar window
 best = 1
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = A slot, what can go on it, group by group, and the look of the bar. Nothing is changed.
 steps = open hotbar
@@ -358,7 +313,7 @@ caption = The Hotbar window: what goes on a slot, group by group
 
 [settings]
 title = Settings and Controller
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The two menus with everything that can be changed.
 steps = open settings
@@ -384,8 +339,7 @@ caption = Settings and Controller
 
 [perf]
 title = Addons, and the cards of Perf
-best = 1
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The list of addons, and the page of Perf with a card that explains each switch.
 steps = open addons
@@ -407,9 +361,39 @@ length = 14
 page = settings
 caption = Every switch of Perf explains itself
 
+[problem]
+title = When something is wrong
+place = a quiet corner by daylight, nobody near
+who = tool
+say = The page in the settings for a report. Nothing is made or sent.
+take = steps
+steps = open settings
+  wait 900
+  press l1 2
+  wait 900
+  shot problem
+  close
+page = settings
+caption = A report when something is wrong, made only when you ask for it
+
+[wallet]
+title = Currencies
+place = a quiet corner by daylight, nobody near
+who = tool
+say = What you own, with the most you can keep. Look at it twice if you would rather not show it.
+take = steps
+steps = open wallet
+  wait 1300
+  press down 2
+  wait 500
+  shot currencies
+  close
+page = windows
+caption = Every currency, and how much of it you can keep
+
 [hudlayout]
 title = Moving the parts of the screen
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = Each part of the screen can be moved and sized. Here they are only gone through.
 steps = open hud
@@ -429,7 +413,7 @@ caption = Moving and sizing the parts of the screen
 [largemap]
 title = The large map
 best = 1
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The small map, then the large one with your quests beside it.
 steps = open map
@@ -450,7 +434,7 @@ caption = The large map: every goal of your quests
 
 [teleport]
 title = Teleport
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The places you know, with pictures. Nobody travels.
 steps = open teleport
@@ -468,7 +452,7 @@ caption = Teleport
 
 [lore]
 title = Lore
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The lore you have found.
 take = steps
@@ -480,23 +464,9 @@ steps = open lore
   shot achievements Achievements
 caption = Lore
 
-[agents]
-title = Agents
-place = Kingsmouth, a quiet corner by daylight
-who = tool
-say = Your agents and their missions. Nobody is sent.
-take = steps
-steps = open agents
-  wait 1700
-  shot agents
-  press r1 2
-  wait 1000
-  shot agents-people Your agents
-caption = Agents
-
 [crafting]
 title = Crafting
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = The workbench, empty.
 take = steps
@@ -509,7 +479,7 @@ caption = Crafting
 
 [wardrobe]
 title = Wardrobe
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = Trying clothes on. Nothing is worn afterwards that was not worn before.
 steps = open wardrobe
@@ -527,7 +497,7 @@ caption = Trying on clothes
 
 [mounts]
 title = Mounts, pets and emotes
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = What you can ride, what follows you, and what you can do.
 take = steps
@@ -541,7 +511,7 @@ caption = Mounts, pets and emotes
 
 [groupfinder]
 title = Group finder
-place = Kingsmouth, a quiet corner by daylight
+place = a quiet corner by daylight, nobody near
 who = tool
 say = Dungeons and scenarios. Nobody signs up. Look at this picture twice: names of people nobody knows are not replaced.
 take = steps
@@ -552,23 +522,11 @@ steps = open groupfinder
   shot groupfinder
 caption = Group finder
 
-[challenges]
-title = Challenges
-place = Kingsmouth, a quiet corner by daylight
-who = tool
-say = What there is to do today.
-take = steps
-steps = open daily
-  wait 1700
-  shot challenges
-caption = Challenges
-
-# ---------------------------------------------------------------- still there, now you play
+# ================================================================ I. Playing with a controller
 
 [pages]
 title = Four pages on the hotbar
-best = 1
-place = Kingsmouth, the same corner
+place = a quiet corner by daylight, nobody near
 who = you
 say = Hold R1 and press Triangle, Circle, Cross and Square, one after the other, so that all four pages of the hotbar are seen. Hold L2, then R2 at the end.
 length = 10
@@ -578,8 +536,7 @@ caption = Four pages: R1 and a shape
 
 [dodge]
 title = Dodging
-best = 1
-place = Kingsmouth, the same corner
+place = a quiet corner by daylight, nobody near
 who = you
 say = Walk, tap R1 twice, change the direction, and do it once more when the bar above the hotbar is full.
 length = 10
@@ -587,24 +544,11 @@ small = 0-6 w640
 page = play
 caption = Dodging: R1 twice
 
-[autorun]
-title = Autorun, with the map
-place = Kingsmouth, along a road
-who = you
-say = Open the small map if you like, press L1 and push the left stick forward, let go, and look around with the right stick while you run on.
-length = 14
-small = 2-9 w640
-page = play
-caption = Autorun: hands free to look around
-
-# ---------------------------------------------------------------- enemies
-
 [targets]
 title = Choosing targets with the D-pad
-best = 1
 place = Kingsmouth, three or more enemies, a bit away
 who = you
-say = Stand far enough away that nobody attacks you. Press D-pad right and left a few times, slowly. It needs tab targeting: Controller > Targets.
+say = Stand far enough away that nobody attacks you. Press D-pad right and left a few times, slowly. Tab targeting is on unless you have switched it off: Controller > Targets.
 length = 10
 small = 0-7 w640
 page = play
@@ -648,8 +592,6 @@ small = 1-9 w640
 page = play
 caption = Looting without stopping
 
-# ---------------------------------------------------------------- people
-
 [talk]
 title = A conversation, and a mission
 best = 1
@@ -665,36 +607,180 @@ small = 2-10 w640
 page = play
 caption = Conversations and missions
 
-[handin]
-title = A mission handed in while you walk
-place = Kingsmouth, the end of a short mission
-who = you
-say = Say that you are ready before the last step of a mission, then finish it and walk on. The report goes by itself: Settings > Quests > Hand in. Skip it if no mission is near its end; /scenes handin comes back.
-begin = handed
-before = 5
-length = 7
-small = 2-10 w640
-page = play
-caption = Reports hand themselves in
+# ================================================================ F and H. Our windows with the mouse, and the addons: /padmode game
 
-[follow]
-title = Following a friend
-place = Kingsmouth, with a member of your group
-who = you
-say = Choose somebody of your group, then follow them with the menu on Square. Ask first whether they want to be filmed: their looks are seen, their name is not. Skip it when you are alone.
-length = 12
-small = 0-7 w640
-page = play
-caption = Following a member of your group
-
-# ---------------------------------------------------------------- outside the game
-
-[launcher]
-mode = any
-title = The panel in the launcher
-place = Funcom's launcher, before the game
-who = hand
-say = Take a picture of the launcher's window with your own tool, look that no name or address is in it, then: tools/shoot add launcher <file>
-take = picture
+[settings-mouse]
+title = Settings with the mouse
+mode = own
+place = a quiet corner by daylight, nobody near
+who = tool
+say = The small window with the settings that count without a controller.
+take = steps
+steps = page open settings
+  wait 1300
+  page row 1
+  wait 700
+  shot settings-mouse
 page = mouse
-caption = Our panel in the game's launcher
+caption = The settings without a controller
+
+[addons-mouse]
+title = The list of addons
+best = 1
+mode = own
+place = a quiet corner by daylight, nobody near
+who = tool
+say = The list of addons, and the pages of some of them. Nothing is changed.
+steps = page open addons
+  wait 1400
+  shot addons-list Every addon has a switch
+  page open perf
+  wait 1500
+  page tab 2
+  wait 900
+  page row 3
+  wait 900
+  shot perf-mouse Perf: every switch has a card that explains it
+  page tab 3
+  wait 1100
+  page open looks
+  wait 1300
+  page row flat
+  wait 900
+  shot looks-mouse Looks: for what looks wrong in the game
+  page close
+  wait 300
+small = 0.5-8 w640
+page = addons
+caption = Addons, each with a switch and a card that explains it
+
+[helpers]
+title = Sprint and reminder
+mode = own
+place = a quiet corner by daylight, nobody near
+who = tool
+say = The pages of two small addons.
+take = steps
+steps = page open sprint
+  wait 1300
+  page row after
+  wait 600
+  shot sprint Sprint: you begin to run by yourself
+  page open remind
+  wait 1300
+  page row money
+  wait 600
+  shot remind Remind: says in time what you would forget
+  page close
+page = addons
+caption = Sprint: you begin to run by yourself
+
+[move-parts]
+title = Everything on the screen has a frame
+mode = own
+place = a quiet corner by daylight, nobody near
+who = tool
+say = Each display gets a frame with its name, and some are marked. Nothing is moved. Displays with names of people are hidden, so they are missing here.
+take = steps
+steps = page open move
+  wait 2500
+  page part abilitybar
+  wait 700
+  shot move-parts
+  page part missiontracker
+  wait 700
+  shot move-quests The mission tracker, marked
+page = mouse
+caption = Every display can be moved and sized
+
+[move-hand]
+title = Moving something with the mouse
+mode = own
+pointer = 1
+place = a quiet corner by daylight, nobody near
+who = you
+say = Type /padhud before you begin. Then drag the mission tracker, turn the wheel over it, and press Undo until it is back. Not "Everything back": that also undoes what you moved long ago.
+length = 14
+small = 1-9 w640
+page = mouse
+caption = Drag it, turn the wheel for its size
+
+# ================================================================ I. Playing with our hotbars: /padmode hotbar
+
+[hotbars-window]
+title = Our hotbars, their keys and their shape
+best = 1
+mode = hotbars
+place = a quiet corner by daylight, nobody near
+who = tool
+say = The slots, the keys, and the shape of our hotbars. Nothing is changed.
+steps = page open slots
+  wait 1500
+  shot hotbars-slots What is on the slots
+  page tab 2
+  wait 1300
+  shot hotbars-keys A key for every slot
+  page tab 3
+  wait 800
+  page row 2
+  wait 900
+  shot hotbars-shape Shape, size and place
+  page tab 4
+  wait 1100
+  page close
+  wait 300
+small = 0.5-6 w640
+page = mouse
+caption = Our hotbars for mouse and keyboard: slots, keys, shape
+
+[hotbars-fight]
+title = A fight with our hotbars
+best = 1
+mode = hotbars
+pointer = 1
+place = Kingsmouth, three or more enemies
+who = you
+say = Say that you are ready, then walk up to them and fight with your keys. It films by itself as soon as the fight begins.
+begin = fight
+before = 3
+end = fight
+after = 2
+length = 25
+small = 1-9 w800
+page = mouse
+caption = A fight with our hotbars and the keyboard
+
+# ================================================================ The Steam Deck: on its screen of 1280 x 800, with the sizes for it
+
+[deck-hotbars]
+mode = any
+title = Playing on the Deck
+place = On the Deck, or with the game at 1280 x 800
+who = hand
+say = Take it with the sizes for a small screen switched on, look that no name is in it, then: tools/shoot add deck-hotbars <file>
+take = picture
+page = start
+caption = On the Steam Deck: playing
+alt = The game on a small screen, with our cross hotbar and larger letters
+
+[deck-menu]
+mode = any
+title = The main menu on the Deck
+place = On the Deck, or with the game at 1280 x 800
+who = hand
+say = Take it with the sizes for a small screen switched on, look that no name is in it, then: tools/shoot add deck-menu <file>
+take = picture
+page = start
+caption = On the Steam Deck: the main menu
+alt = Our main menu, filling most of a small screen
+
+[deck-sizes]
+mode = any
+title = The question on the Deck
+place = On the Deck, or with the game at 1280 x 800
+who = hand
+say = Take it with the sizes for a small screen switched on, look that no name is in it, then: tools/shoot add deck-sizes <file>
+take = picture
+page = start
+caption = Asked once on a small screen
+alt = A question: larger letters and windows for this small screen?

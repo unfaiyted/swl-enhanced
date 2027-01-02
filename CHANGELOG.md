@@ -12,6 +12,11 @@
 
 - **With mouse and keyboard, picking up a controller is noticed again.** Our small interface took a part of the game that is always loaded for an open window, and so never offered to change over. By the code this was so from 0.1.0-pre.7 to pre.12.
 
+**README and pictures**
+
+- New pictures of all ways to play, in the order in which you meet things, and a section on the Steam Deck.
+- For developers: the director for the pictures begins at the list of characters, with invented names, and `tools/review` shows all of them on one page before anything is published.
+
 **Missing files**
 
 - **Clothes, weapons and figures that are still missing come before you play, also if you did not wait in the launcher.** "Full client" leaves them out, and then the game stops for a moment when somebody wears one. The launcher fetches them, and now the game goes on with that at the login screen and on the list of characters. If some are missing when you press play, a small window shows how far it is, and you choose: wait, or go on without. In the world nothing is fetched. If Funcom's server does not answer, or the disk is nearly full, you are let in at once. It goes with the switch "Fetch clothes, weapons and figures before you play". **Not tried with the real server yet.**

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""One page to look through every picture of the README before it is published. Opens from the disk, needs no network; nothing of it is published.
+  tools/review [--readme FILE] [--title TEXT]    writes build/review/review.html, with copies of the pictures exactly as they are in docs/pictures
+For every picture: where it stands, its size, the one it takes the place of, and Keep / Redo / Leave out with a remark; "Copy my choices" gives all of it as text. The README stands below as it will look (needs md2html)."""
+import html, json, re, shutil, subprocess, sys
+from pathlib import Path
+HERE = Path(__file__).resolve().parent.parent; OUT = HERE / "build/review"; SMALL = Path(__import__("os").environ.get("SHOOT_OUT") or HERE / "build/showcase") / "small"
+e = lambda s: html.escape(str(s), quote=True)
+def size(p): w = subprocess.run(["magick", "identify", "-format", "%w %h\n", str(p)], capture_output=True, text=True).stdout.split("\n")[0].split(); return f"{w[0]} x {w[1]}" if len(w) == 2 else "?"
+def old(path):  # as it is published now
+    for b in ("origin/main", "main"):
+        r = subprocess.run(["git", "-C", str(HERE), "show", f"{b}:{path}"], capture_output=True)
+        if r.returncode == 0: return r.stdout
+    return None
+def words(s): return html.unescape(re.sub(r"<br\s*/?>", " · ", re.sub(r"</?sub>|\*\*", "", s))).strip(" ·")
+
+def items(text):
+    """[(place, [(alt, path, caption)])]: the pictures of one row of a table belong together"""
+    o = []; at = []
+    for l in re.sub(r"<!--.*?-->", "", text, flags=re.S).split("\n"):
+        if m := re.match(r"(#+) (.*)", l): at = at[:len(m[1]) - 1] + [m[2]]; continue
+        row = []
+        for cell in (l.strip().strip("|").split("|") if l.startswith("|") else [l]):
+            for m in re.finditer(r"!\[(.*?)\]\((.*?)\)(.*)", cell): row.append((m[1], m[2], words(re.sub(r"\]\(.*?\)", "", m[3])) or m[1]))
+        if row: o.append((" > ".join(at[1:] or at), row))
+    return o
+
+def main(a):
+    readme = HERE / "README.md"; title = "Pictures of the README"
+    while a:
+        k = a.pop(0)
+        if k == "--readme": readme = Path(a.pop(0))
+        elif k == "--title": title = a.pop(0)
+        else: sys.exit(__doc__)
+    text = readme.read_text(); shutil.rmtree(OUT, ignore_errors=True)
+    for d in ("docs/pictures", "before", "films"): (OUT / d).mkdir(parents=True)
+    rows = []; total = n = 0; seen = set()
+    for place, row in items(text):
+        cells = []
+        for alt, path, cap in row:
+            p = HERE / path; n += 1; name = Path(path).stem
+            if not p.exists(): cells.append(f'<figure data-name="{e(name)}"><div class="none">missing: {e(path)}</div></figure>'); continue
+            if path not in seen: seen.add(path); total += p.stat().st_size; shutil.copy(p, OUT / "docs/pictures" / p.name)
+            film = SMALL / (name + ".mp4"); was = old(path); before = ""
+            if film.exists(): shutil.copy(film, OUT / "films" / film.name)
+            if was and was != p.read_bytes(): (OUT / "before" / p.name).write_bytes(was); before = f'<details open><summary>The one it replaces, {len(was) / 1024:.0f} KB</summary><a href="before/{e(p.name)}" target="_blank"><img src="before/{e(p.name)}" alt="before"></a></details>'
+            pic = f'<a href="{e(path)}" target="_blank"><img src="{e(path)}" alt="{e(alt)}"></a>'
+            if film.exists(): pic = f'<video src="films/{e(film.name)}" controls loop muted autoplay playsinline></video><p class="f"><a href="{e(path)}" target="_blank">the file itself, as on the page</a></p>'
+            cells.append(f'<figure data-name="{e(name)}">{pic}<figcaption><b>{n}. {e(cap)}</b><span>{e(path)}, {p.stat().st_size / 1024:.0f} KB, {size(p)}{", a clip" if film.exists() else ""}</span><span>For those who cannot see it: {e(alt)}</span></figcaption><div class="c"><label><input type="radio" name="{e(name)}" value="Keep">Keep</label><label><input type="radio" name="{e(name)}" value="Redo">Redo</label><label><input type="radio" name="{e(name)}" value="Leave out">Leave out</label></div><textarea rows="2" placeholder="Remark" aria-label="Remark"></textarea>{before}</figure>')
+        rows.append(f'<section><h3>{e(place)}</h3><div class="row n{min(len(cells), 3)}">' + "".join(cells) + "</div></section>")
+    r = subprocess.run(["md2html", "--github", str(readme)], capture_output=True, text=True) if shutil.which("md2html") else None; page = re.sub(r'\[!(\w+)\]', r'<b>\1</b>', r.stdout) if r and r.returncode == 0 else "<p>md2html is not installed.</p>"
+    page = re.sub(r"<h([1-6])>(.*?)</h\1>", lambda m: f'<h{m[1]} id="{re.sub(r"[^a-z0-9 -]", "", re.sub("<.*?>", "", m[2]).lower()).replace(" ", "-")}">{m[2]}</h{m[1]}>', page)
+    (OUT / "review.html").write_text(PAGE.replace("@TITLE@", e(title)).replace("@SUM@", f"{n} pictures and clips, {total / 2**20:.1f} MB in all").replace("@ROWS@", "\n".join(rows)).replace("@README@", page))
+    print(OUT / "review.html", f"{n} pictures, {total / 2**20:.1f} MB")
+
+PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@TITLE@</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#14161a;color:#e4e6ea;font:16px/1.5 system-ui,sans-serif}header{position:sticky;top:0;z-index:2;background:#1c1f25;border-bottom:1px solid #333a45;padding:.7rem 1.2rem;display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;align-items:center}h1{font-size:1.15rem;margin:0}header span{color:#a6adb9}button{font:inherit;background:#d9a93a;color:#15130c;border:0;border-radius:6px;padding:.45rem .9rem;cursor:pointer}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #fff}
+main{max-width:1500px;margin:0 auto;padding:1rem 1.2rem 4rem}section{margin:0 0 2.2rem}h3{font-size:.95rem;font-weight:600;color:#a6adb9;margin:0 0 .5rem}.row{display:grid;gap:1.2rem;align-items:start}.n2{grid-template-columns:1fr 1fr}.n3{grid-template-columns:repeat(3,1fr)}.n1{max-width:1000px}figure{margin:0;background:#1c1f25;border:1px solid #333a45;border-radius:8px;padding:.7rem;min-width:0}figure.Keep{border-color:#4f9d63}figure.Redo{border-color:#d9a93a}figure.Leave{border-color:#c05b50;opacity:.75}
+img,video{display:block;max-width:100%;height:auto;border-radius:4px}figcaption b,figcaption span{display:block;overflow-wrap:anywhere}figcaption{margin:.5rem 0}figcaption span,.f,summary{font-size:.85rem;color:#a6adb9}.f{margin:.3rem 0}a{color:#8ab4f0}.c{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem}.c label{padding:.2rem 0;cursor:pointer}textarea{width:100%;margin-top:.4rem;background:#14161a;color:inherit;border:1px solid #333a45;border-radius:5px;font:inherit;padding:.4rem}details{margin-top:.6rem}details img{max-width:60%;margin-top:.3rem}.none{padding:3rem 1rem;color:#e0847a}
+#readme{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;max-width:896px;margin:1rem auto;padding:2rem;overflow-wrap:break-word}#readme h1,#readme h2{border-bottom:1px solid #30363d;padding-bottom:.3em;color:#e6edf3}#readme h1{font-size:2em}#readme h3{font-size:1.2em;color:#e6edf3}#readme table{border-collapse:collapse;display:block;overflow-x:auto}#readme td,#readme th{border:1px solid #30363d;padding:6px 13px}#readme code{background:#343942;padding:.15em .35em;border-radius:5px;font-size:.87em}#readme pre{background:#161b22;padding:1rem;overflow:auto;border-radius:6px}#readme pre code{background:none;padding:0}#readme blockquote{margin:0;padding:0 1em;border-left:.25em solid #30363d;color:#9da7b3}
+@media(max-width:800px){.n2,.n3{grid-template-columns:1fr}main{padding:1rem .7rem 3rem}header{padding:.6rem .7rem;position:static}#readme{padding:1rem}details img{max-width:100%}}
+</style><header><h1>@TITLE@</h1><span>@SUM@</span><span id="left"></span><button id="copy">Copy my choices</button><a href="#readme">The README</a></header><main><p>Click a picture for its full size. What you choose and write stays on this computer until you copy it.</p>
+@ROWS@
+<h2>The README as it will look</h2><article id="readme">@README@</article></main><script>
+const K="review:"+document.title,S=(()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}})(),F=[...document.querySelectorAll("figure")];
+function show(f){const s=S[f.dataset.name]||{};f.className=(s.c||"").split(" ")[0];document.getElementById("left").textContent=F.filter(x=>!(S[x.dataset.name]||{}).c).length+" still to decide"}
+function keep(f,k,v){(S[f.dataset.name]=S[f.dataset.name]||{})[k]=v;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}show(f)}
+for(const f of F){const s=S[f.dataset.name]||{};f.querySelectorAll("input").forEach(i=>{i.checked=i.value==s.c;i.onchange=()=>keep(f,"c",i.value)});const t=f.querySelector("textarea");if(t){t.value=s.r||"";t.oninput=()=>keep(f,"r",t.value)}show(f)}
+document.getElementById("copy").onclick=async e=>{const t=F.map(f=>{const s=S[f.dataset.name]||{};return f.dataset.name+": "+(s.c||"not decided")+(s.r?" - "+s.r.replace(/\\n/g," "):"")}).join("\\n");let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(x){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}e.target.textContent=ok?"Copied":"Could not copy";setTimeout(()=>e.target.textContent="Copy my choices",1600)};
+</script></html>"""
+if __name__ == "__main__": main(sys.argv[1:])
