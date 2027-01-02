@@ -109,7 +109,7 @@ With `ready` of Perf on, shaders are made at the login, on the character list an
 
 ## Clothes, weapons and figures that are still missing
 
-The same window, alone or with a second bar beside the shaders. While `src/ahead.h` fetches files ([client/loading.md](client/loading.md#before-the-world)), three more numbers stand behind those of the shaders in `x`: MB that are here, MB in all, minutes left and 1 (0: not known). Without shaders the first three are 0. Cross or Enter goes on without, Circle goes back, and who has gone on is not asked again in this game. When the numbers end, for whatever reason, the press goes through 0.4 s later. The DLL ends them when all is there, after ten seconds without a file, with a full disk, and with every fault.
+On trial, only with `FetchInGame=1`. The same window, alone or with a second bar beside the shaders. While `src/ahead.h` fetches files ([client/loading.md](client/loading.md#before-the-world)), three more numbers stand behind those of the shaders in `x`: MB that are here, MB in all, minutes left and 1 (0: not known). Without shaders the first three are 0. Cross or Enter goes on without, Circle goes back, and who has gone on is not asked again in this game. When the numbers end, for whatever reason, the press goes through 0.4 s later. The DLL ends them when all is there, after ten seconds without a file, with a full disk, and with every fault.
 
 ## Waiting for a file that was never asked for
 
