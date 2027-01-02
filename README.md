@@ -9,7 +9,7 @@ An unofficial mod for **Secret World Legends**. It makes the game run faster and
 - **Your way to play:** you can have the speed and the addons and leave everything else as the game has it. [The ways](#ways-to-play)
 - **On the Steam Deck too:** larger letters and windows, and the controls of the Deck. [How](#steam-deck)
 
-![A fight in the game with our hotbars for mouse and keyboard at the bottom of the screen](docs/pictures/hotbars-fight-clip.webp)
+![Our main menu with its groups, a line at the bottom names the buttons](docs/pictures/menu.webp)
 
 No file of the game is changed. In a fight every action is one press by you: nothing plays for you.
 
@@ -50,10 +50,6 @@ They work in every way to play. With mouse and keyboard, hold Alt and click the 
 | **Reminder** | one quiet line when a long effect ends, an agent is back, a currency is nearly full or the day is nearly over. Off at first |
 | **Rumble** | the controller shakes when something happens to you |
 | **Watch** | writes memory and slow moments into a file, for finding problems |
-
-|  |  |
-|:---:|:---:|
-| ![The list of addons, each with a switch](docs/pictures/addons-list.webp)<br>The list of addons | ![A switch of Perf with a card that says what it does, what it brings and what it costs](docs/pictures/perf-mouse.webp)<br>Every switch has a card |
 
 You can write your own, in Lua or as a DLL: [docs/addons.md](docs/addons.md).
 
@@ -109,17 +105,13 @@ One Deck and short times; nothing was measured in fights with this version.
 
 **About 20 fps everywhere after sleep?** Seen once: the graphics chip was stuck at 200 MHz. Restart the Deck. Not tried yet: dungeons and raids, a game on a memory card, updating in the gaming mode.
 
-|  |  |  |
-|:---:|:---:|:---:|
-| ![The game on a small screen, with our hotbar for the controller and larger letters](docs/pictures/deck-hotbars.webp)<br>Playing | ![Our main menu, filling most of a small screen](docs/pictures/deck-menu.webp)<br>Main menu | ![A question: larger letters and windows for this small screen?](docs/pictures/deck-sizes.webp)<br>Asked once on a small screen |
-
 ## First steps
 
 Start the game and enter the world. After some seconds it asks how you want to play, and whether the game shall run better. Our panel is already in the launcher: version, updates and settings. With a controller you also choose your character and press "Play".
 
-|  |  |  |
-|:---:|:---:|:---:|
-| ![The game's launcher with our small panel in it](docs/pictures/launcher.webp)<br>Our panel in the launcher | ![The game's list of characters. Small signs of a controller's buttons stand on its buttons, and a line at the bottom says what each does](docs/pictures/characters.webp)<br>The list of characters, with a controller | ![A window with the question How do you want to play, and the answers to choose from](docs/pictures/question-card.webp)<br>Asked once, in the game |
+|  |  |
+|:---:|:---:|
+| ![The game's launcher with our small panel in it](docs/pictures/launcher.webp)<br>Our panel in the launcher | ![The game's list of characters. Small signs of a controller's buttons stand on its buttons, and a line at the bottom says what each does](docs/pictures/characters.webp)<br>The list of characters, with a controller |
 
 | With mouse and keyboard | |
 |---|---|
@@ -152,12 +144,11 @@ The game asks once, "How do you want to play?". Change it whenever you like: in 
 | **The mouse as in The Secret World** | `/padmode mouse`, with our hotbars | The pointer is always there; left button turns the camera, right button turns you, both run. **A trial, and not finished:** clicking people and things in the world does not work yet, and Tab finds only enemies. [More](docs/classic.md) |
 | **A controller** | `/padmode controller` | A cross hotbar as in Final Fantasy XIV, and bags, map, quests, abilities and the other windows made for a controller, in the look of the game. [More](docs/controls.md) |
 
-The same place, four times:
+The same place, three times:
 
-|  |  |
-|:---:|:---:|
-| ![The game's own screen with its bar of abilities at the bottom](docs/pictures/spot-own.webp)<br>The game's own controls | ![The same place, with more hotbars beside the game's own](docs/pictures/spot-extra.webp)<br>Extra hotbars |
-| ![The same place, with our hotbars for mouse and keyboard](docs/pictures/spot-hotbars.webp)<br>Our hotbars, with mouse and keyboard | ![The same place, with a cross hotbar and the signs of a controller's buttons](docs/pictures/spot-controller.webp)<br>A controller |
+|  |  |  |
+|:---:|:---:|:---:|
+| ![The game's own screen with its bar of abilities at the bottom](docs/pictures/spot-own.webp)<br>The game's own controls | ![The same place, with more hotbars beside the game's own](docs/pictures/spot-extra.webp)<br>Extra hotbars, still empty | ![The same place, with our hotbars for mouse and keyboard](docs/pictures/spot-hotbars.webp)<br>Our hotbars, with mouse and keyboard |
 
 With mouse and keyboard you can also move and resize everything on the screen: `/padhud`. What is used in the game, what is built and not yet confirmed, and what is missing: [docs/features.md](docs/features.md).
 
@@ -165,19 +156,10 @@ With mouse and keyboard you can also move and resize everything on the screen: `
 
 With a controller bags, map, quests, abilities and the rest are windows of ours, in the look of the game, and no pointer is needed. With mouse and keyboard the game keeps its own windows; ours are only the settings, the hotbars and moving things on the screen.
 
-| With a controller | With mouse and keyboard |
-|:---:|:---:|
-| ![Our main menu with its groups, a line at the bottom names the buttons](docs/pictures/menu.webp)<br>The main menu | ![The settings in a smaller window for the mouse](docs/pictures/settings-mouse.webp)<br>The settings |
-| ![A window in which abilities, mounts and items are put on the slots of the cross hotbar](docs/pictures/hotbar-assign.webp)<br>What goes on the hotbar | ![The window for our hotbars, with slots, keys and shape](docs/pictures/hotbars-slots.webp)<br>What goes on our hotbars |
-| ![Frames around the parts of the screen, one of them chosen](docs/pictures/hud-layout.webp)<br>Moving the parts of the screen | ![Every display has a frame with its name, to be dragged with the mouse](docs/pictures/move-parts.webp)<br>Moving the parts of the screen |
-
-More with a controller:
-
 |  |  |
 |:---:|:---:|
-| ![The bags, with the description of the chosen item below](docs/pictures/bags.webp)<br>Bags | ![The character sheet with what is worn](docs/pictures/character.webp)<br>Character |
-| ![Abilities of two weapons, with a description](docs/pictures/abilities.webp)<br>Abilities | ![The large map with the goals of quests](docs/pictures/map-large.webp)<br>The large map |
-| ![A fight with the cross hotbar](docs/pictures/fight-clip.webp)<br>A fight | ![Going from the main menu to the bags and the character](docs/pictures/menus-clip.webp)<br>Through the menus |
+| ![The bags, with the description of the chosen item below](docs/pictures/bags.webp)<br>Bags, with a controller | ![The character sheet with what is worn](docs/pictures/character.webp)<br>Character, with a controller |
+| ![Abilities of two weapons, with a description](docs/pictures/abilities.webp)<br>Abilities, with a controller | ![The settings in a smaller window for the mouse](docs/pictures/settings-mouse.webp)<br>The settings, with mouse and keyboard |
 
 More pictures: [docs/gallery.md](docs/gallery.md)
 

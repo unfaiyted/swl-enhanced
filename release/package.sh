@@ -3,6 +3,7 @@
 # Nothing of the game goes in, and the game need not be installed here; check.py refuses the package otherwise. See docs/release.md.
 set -e; V="${1#v}"; [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { sed -n 2p "$0"; exit 1; }
 cd "$(dirname "$0")/.."; N="swl-enhanced-$V"; O=build/release; P="$O/$N"
+python3 -I release/pages.py   # first: a page that points to nothing is never published
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct); export SOURCE_DATE_EPOCH   # what the DLLs give as their time of building
 SWL_VERSION="$V" ./build.sh; rm -rf build/bare; ui/bare.sh build/bare; rm -rf "$O"; mkdir -p "$P/mod/ui" "$P/tools" "$P/licences"
 cp build/faultrep.dll build/swlpad_core.dll build/swlpad_launcher.dll build/swlpad_update.exe build/swlpad.ini build/swlpad.version "$P/mod/"; cp -r build/bare "$P/mod/ui/SwlPad"

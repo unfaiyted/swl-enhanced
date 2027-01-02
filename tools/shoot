@@ -28,7 +28,7 @@ OUT = Path(os.environ.get("SHOOT_OUT") or HOME / "Videos/swl-showcase"); LIST = 
 RING = Path(f"/dev/shm/swlpad-film-{os.getpid()}"); PLACES, FIRST = 6, 65536; FPS = 60; KINDS = {1: "rgb0", 2: "bgr0", 3: "x2bgr10le"}  # as in addons/stage/film.h
 MODES = {"controller": ({0}, "With a controller", "/padmode controller", "a controller"), "own": ({2}, "With the game's own controls", "/padmode game", "the game's own controls"), "extra": ({3}, "The game's own controls, with extra hotbars", "/padmode extra", "the game's own controls and extra hotbars"),
          "hotbars": ({1}, "Our hotbars, with mouse and keyboard", "/padmode hotbar", "our hotbars"), "any": ({0, 1, 2, 3}, "", "", "")}  # the numbers are those of AddonStageState.mode: what the game says, what stands below a picture, how to get there, what it is called
-KINDS_OF_PAGE = (("start", "From the launcher into the world"), ("same", "One place, four ways to play"), ("mouse", "For everybody, and with mouse and keyboard"), ("addons", "Addons"), ("play", "With a controller: playing"), ("windows", "With a controller: windows"), ("settings", "With a controller: hotbar and settings"))
+KINDS_OF_PAGE = (("start", "From the launcher into the world"), ("same", "The same place, other ways to play"), ("mouse", "For everybody, and with mouse and keyboard"), ("addons", "Addons"), ("play", "With a controller: playing"), ("windows", "With a controller: windows"), ("settings", "With a controller: hotbar and settings"))
 
 
 def die(s): print("shoot:", s, file=sys.stderr); sys.exit(1)
@@ -522,11 +522,13 @@ def pictures(s):  # [(file, caption)] of a scene: its film first
     for i, (n, words) in enumerate(s.shots.items()): o.append((n + ".webp", words or (s.caption if not i else n.replace("-", " ").capitalize())))
     return o
 def under(s, c): return c + (f"<br><sub>{MODES[s.mode][1]}</sub>" if MODES[s.mode][1] else "")  # every picture says how it was played
-def grid(cells): 
+def grid(cells):
+    """two beside each other, three if that is all, and the odd one below by itself: no empty cell"""
     if not cells: return ""
-    row = lambda c: "| " + " | ".join(c + [""] * (2 - len(c))) + " |"; o = ["| | |", "|:---:|:---:|"] + [row(cells[i:i + 2]) for i in range(0, len(cells), 2)]; return "\n".join(o) + "\n"
-def page():
-    """README: what is between the marks <!-- shoot:play --> and <!-- /shoot -->, only pictures that are there. docs/gallery.md: all of them, with a word where one is still missing"""
+    n = len(cells) if len(cells) in (1, 3) else 2; full = len(cells) - len(cells) % n; row = lambda c: "| " + " | ".join(c) + " |"
+    return "\n".join(["|" + " |" * n, "|" + ":---:|" * n] + [row(cells[i:i + n]) for i in range(0, full, n)]) + "\n" + ("\n" + grid(cells[full:]) if cells[full:] else "")
+def page(ready=False):
+    """README: what is between the marks <!-- shoot:play --> and <!-- /shoot -->, only pictures that are there. docs/gallery.md: all of them, with a word where one is still missing; ready: only what is there, for a release"""
     all_ = scenes(); there = lambda f: (DOCS / "docs/pictures" / f).exists(); r = DOCS / "README.md"; t = r.read_text(); old = re.sub(r"<!-- shoot:\w+ -->.*?<!-- /shoot -->", "", t, flags=re.S); some = False
     for kind, head in KINDS_OF_PAGE:
         cells = [f"![{c}](docs/pictures/{f})<br>{under(s, c)}" for s in all_ if s.page == kind for f, c in pictures(s)[:1] if there(f) and f"docs/pictures/{f})" not in old]; m = re.compile(rf"(<!-- shoot:{kind} -->\n).*?(<!-- /shoot -->)", re.S)
@@ -534,7 +536,8 @@ def page():
         some |= bool(cells); more = "More pictures: [docs/gallery.md](docs/gallery.md)\n\n" if some and kind == "settings" else ""; t = m.sub(lambda x: x[1] + (f"\n**{head}**\n\n{grid(cells)}\n" if cells else "\n" if more else "") + more + x[2], t)
     r.write_text(t); o = ["# Gallery\n\nWritten by [`tools/shoot page`](showcase.md).\n"]
     for kind, head in KINDS_OF_PAGE:
-        cells = [f"![{c}](pictures/{f})<br>{under(s, c)}" if there(f) else f"*still to be taken*<br>{under(s, c)}" for s in all_ if s.page == kind for f, c in pictures(s)]; o.append(f"## {head}\n\n{grid(cells)}")
+        if ready and not any(there(f) for s in all_ if s.page == kind for f, _ in pictures(s)): continue
+        cells = [f"![{c}](pictures/{f})<br>{under(s, c)}" if there(f) else f"*still to be taken*<br>{under(s, c)}" for s in all_ if s.page == kind for f, c in pictures(s) if there(f) or not ready]; o.append(f"## {head}\n\n{grid(cells)}")
     (DOCS / "docs/gallery.md").write_text("\n".join(o))
 
 def main(a):
@@ -547,7 +550,7 @@ def main(a):
     if c == "make": return make(a)
     if c == "verify": return verify()
     if c == "use": return use(a)
-    if c == "page": return page()
+    if c == "page": return page(a == ["ready"])
     all_, T = scenes(), Taken(); s = find(all_, a[0]) if a else None
     if c == "sheet": need(); p = [x for y in all_ if T.has(y) for x in frames(y, T)]; return montage(p, OUT / "sheet.png", 440, 4) if p else die("nothing is taken yet")
     if c not in ("look", "forget", "add"): die(f"no such command: {c}. tools/shoot help")

@@ -97,7 +97,7 @@ tools/shoot use fight loot                          puts them into docs/pictures
 tools/shoot forget fight  take it again next time
 ```
 
-Only `use` changes anything in the repository, only for scenes that are named, and nothing is committed. [gallery.md](gallery.md) shows all scenes and says which are still missing. `tools/shoot page` writes both anew.
+Only `use` changes anything in the repository, only for scenes that are named, and nothing is committed. [gallery.md](gallery.md) shows all scenes and says which are still missing. For a release `tools/shoot page ready` leaves the missing ones out, as `release/pages.py` refuses a page that points to nothing. `tools/shoot page` writes both anew.
 
 Films are 60 pictures a second in the game's own size, without sound, in `~/Videos/swl-showcase` (`SHOOT_OUT` changes that): a few MB a second. The small ones are WebP, as GitHub shows them in a README without a click: 640 or 800 wide, 15 pictures a second, 2.5 MB at most. Longer or finer ones are made coarser until they fit.
 
