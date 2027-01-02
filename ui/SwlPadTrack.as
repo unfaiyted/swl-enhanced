@@ -15,7 +15,7 @@ class SwlPadTrack {
     function rest(v:Boolean):Void { // while a scene hides us, see SwlPadRest: nothing is heard, and afterwards it is as after a new start
         SwlPadTurnIn.start(this, !v); for (var i:Number = 0; i < signals.length; i++) if (v) signals[i][0].Disconnect(signals[i][1], this); else signals[i][0].Connect(signals[i][1], this); if (v) return; known = {}; news = {}; names = {}; strange = {}; tasks = []; notes = []; born = getTimer(); learn(); wake();
     }
-    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); SwlPadPlaces.inside(mc, -W, 0, W, 60); was = ""; var s:String = looks_(v) + "|" + mc._xscale; if (s === looks0) return; looks0 = s; anew = true; }
+    function apply():Void { var v:Object = Stage["visibleRect"]; mc._x = v.x + v.width + SwlPadCfg.num("Quests.X"); mc._y = v.y + SwlPadCfg.num("Quests.Y"); mc._xscale = mc._yscale = SwlPadCfg.size("Quests"); SwlPadPlaces.inside(mc, -W, 0, W, 60); was = ""; var s:String = looks_(v) + "|" + mc._xscale + "|" + Math.round(side()) + "/" + Math.round(barTop); if (s === looks0) return; looks0 = s; anew = true; }
     var looks0:String; static function looks_(v:Object):String { var s:String = SwlPadHint.xbox + "|" + v.width + "|" + v.height + "|" + SwlPadCfg.num("HUD.TextSize"); var o:Object = SwlPadCfg.values; for (var k:String in o) { var p:String = k.substr(0, 7); if (p == "Quests." || p == "Buttons" || p == "Setting") s += "|" + k + o[k]; } return s; } // what the lines are made for. Each setting that is changed, also in the middle of moving a slider, takes all settings in again: only if one of these is another one is the list made anew
     function show(v:Boolean):Void { if (v == open) return; open = v; sel = 0; first = 0; was = ""; redraw(); }
 
@@ -139,8 +139,11 @@ class SwlPadTrack {
     function area():Object { // of the texts and pictures, without the soft darkness around them
         var a:Object = body.words.getBounds(_root); var p:Object = body.pics.getBounds(_root); if (!(p.xMax > p.xMin) || p.xMin > 1e5) return a; a.xMin = Math.min(a.xMin, p.xMin); a.xMax = Math.max(a.xMax, p.xMax); a.yMin = Math.min(a.yMin, p.yMin); a.yMax = Math.max(a.yMax, p.yMax); return a;
     }
-    function side():Number { // how far the hotbar reaches into the list from the left, on narrow screens
-        var b:MovieClip = host.bar; if (!b._visible) return 0; var z:Number = b._xscale / 100; barTop = (b._y - 74 * z - mc._y) / mc._yscale * 100; var x:Number = (b._x + 290 * z + 8 - mc._x) / mc._xscale * 100 + W; return x > 0 && x < W / 2 ? x : 0;
+    function side():Number { // how far the hotbar, the target and its cast bar reach into the list from the left, on narrow screens. The last two also while there is no target: the lines stay as they are
+        barTop = 9999; var x:Number = host.bar._visible ? reach(host.bar, 290, -74, 40, 0) : 0; if (SwlPadCfg.num("Target.Show") != 0) x = reach(host.frames.foe.mc, 145, -69, 20, x); if (SwlPadCfg.num("CastTarget.Show") != 0) x = reach(host.cast.bars[1].mc, 145, -8, 17, x); return x;
+    }
+    function reach(b:MovieClip, right:Number, top:Number, bottom:Number, most:Number):Number { // in the measure of b; most: how far others do
+        var z:Number = b._xscale / 100; var x:Number = (b._x + right * z + 8 - mc._x) / mc._xscale * 100 + W; if (!(x > 0 && x < W / 2) || b._y + bottom * z < mc._y) return most; barTop = Math.min(barTop, (b._y + top * z - mc._y) / mc._yscale * 100); return Math.max(most, x);
     }
     // ---- what is there already stays: a line is nine fields, and making all of them anew for one goal took up to 30 ms in a fight. So only what is different is written, moved, made or removed. As long as the list is selected, and when its size or place changes, all of it is made anew ----
     static var PLACES:Array = ["dark", "marks", "pics", "words", "hit"]; var kept:Object; var shown:Object; var shaded:String; var round:Number = 0; var opened:Boolean; var anew:Boolean; var late:Boolean; var looks:Number = 0; // kept: the lines, shown: the pictures, both by name; round: the drawing that last wanted them

@@ -4,7 +4,7 @@ class SwlPadDodgeBar {
     static var READY:Number = 0x6FD3F2; static var WAIT:Number = 0x8A979C; static var LEFT:Number = -55; static var W:Number = 110; static var H:Number = 8;
     var mc:MovieClip; var back:MovieClip; var fill:MovieClip; var flash:MovieClip; var name:SwlPadHint; var time:SwlPadEdge; var spell:Number; var end:Number; var whole:Number; var trying:Boolean; var state:String; var at:Number; var lines:Number; var theirs:Number;
     function SwlPadDodgeBar(m:MovieClip) {
-        mc = SwlPadArt.clip(m, "dodge"); trying = false; state = ""; end = whole = lines = 0; at = -9999; spell = ProjectUtils.GetUint32TweakValue("DashCooldownSpellID"); mc._visible = false;
+        mc = SwlPadArt.clip(m, "dodge"); mc.steady = true; trying = false; state = ""; end = whole = lines = 0; at = -9999; spell = ProjectUtils.GetUint32TweakValue("DashCooldownSpellID"); mc._visible = false;
         back = SwlPadArt.clip(mc, "back"); var track:MovieClip = SwlPadArt.clip(mc, "track"); SwlPadArt.box(track, LEFT, -H / 2, W, H, 0, SwlPadArt.TRACK, 90);
         fill = SwlPadArt.clip(mc, "fill"); fill._x = LEFT; flash = SwlPadArt.clip(mc, "flash"); flash._visible = false;
         name = new SwlPadHint(mc, "name", LEFT - 84, -9, 78, 13, "right", false, SwlPadArt.TEXT); name.edge = true; time = new SwlPadEdge(mc, "time", LEFT + W + 4, -9, 46, 13, "center", true, SwlPadArt.TEXT);

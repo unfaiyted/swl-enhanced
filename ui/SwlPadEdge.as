@@ -4,7 +4,7 @@ class SwlPadEdge {
     var under:Array; var t:TextField; var how:Array; var seen:Number; // how: what the copies are made with; seen: _alpha
     // The copies are made with the first letter that is to be seen: most of these texts (cooldowns, numbers on pictures) stay empty for long, and the client goes through every field there is. Their places below the text are kept free.
     function SwlPadEdge(p:MovieClip, n:String, x:Number, y:Number, w:Number, size:Number, align:String, bold:Boolean, col:Number) { how = [p, n, x, y, w, size, align, bold, p.getNextHighestDepth()]; t = SwlPadArt.text(p, n, x, y, w, size, align, bold, col, how[8] + X.length); }
-    function make():Void { var h:Array = how; how = undefined; under = []; for (var i:Number = 0; i < X.length; i++) { var u:TextField = SwlPadArt.text(h[0], h[1] + "_" + i, h[2] + X[i], h[3] + Y[i], h[4], h[5], h[6], h[7], SwlPadArt.GROUND, h[8] + i); if (seen != undefined) u._alpha = seen; under.push(u); } }
+    function make():Void { var h:Array = how; how = undefined; under = []; for (var i:Number = 0; i < X.length; i++) { var u:TextField = SwlPadArt.text(h[0], h[1] + "_" + i, h[2] + X[i], h[3] + Y[i], h[4], h[5], h[6], h[7], SwlPadArt.GROUND, h[8] + i); SwlPadArt.resize(u, h[0].sized[h[1]].now); /* as large as the text is by now */ if (seen != undefined) u._alpha = seen; under.push(u); } }
     function get text():String { return t.text; }
     function set text(s:String):Void { if (t.text == s) return; t.text = s; if (how != undefined && t.text != "") make(); for (var i:Number = 0; i < under.length; i++) under[i].text = s; }
     function get textColor():Number { return t.textColor; }

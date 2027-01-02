@@ -30,6 +30,8 @@
 
 **Small screens and sizes**
 
+- **The dark edge of the numbers fits them again.** With another text size in menus, so also with the sizes for a small screen, the numbers on your health, the target, the cast bars, the title of the group and the time of your dodge became larger than their dark edge after every teleport or `/reloadui`. They now keep their own size, which makes them a little smaller than they were there.
+- **With the sizes for a small screen nothing lies on anything else:** health and target no longer touch, the cast bars stand above the effects, and the quest list makes room for the target beside it. What you have moved yourself stays where it is.
 - **The small button is placed anew after every change of the resolution.** Now and then it kept to what fitted the old one.
 - **"When you put the controller away" is now in the settings under "Controller".** "General" had become longer than two screens.
 - **The game's menu line at the top can hide while you play.** "Top menu" in the settings (Game's displays, and with mouse and keyboard the first page of `/pad`): always, only in menus, or never. "Only in menus" shows it while our main menu is open or the game shows its pointer, for example with Alt, and not while you talk to somebody. That is the usual choice together with the sizes for a small screen; everywhere else nothing changes until you choose it. What you have set yourself stays.

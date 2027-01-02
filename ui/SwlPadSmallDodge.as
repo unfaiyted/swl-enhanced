@@ -3,7 +3,7 @@
 import com.GameInterface.Game.Character;
 class SwlPadSmallDodge extends SwlPadDodgeBar {
     static var GAP:Number = 5; var host:SwlPadSmall; var set:Object; var who:Character; var auto:Boolean; var wide:Number; var high:Number; // auto: no place of its own; wide, high: the screen it was placed on
-    function SwlPadSmallDodge(h:SwlPadSmall) { super(h.root.createEmptyMovieClip("dodge", 3)); host = h; mc.steady = true; config(); }
+    function SwlPadSmallDodge(h:SwlPadSmall) { super(h.root.createEmptyMovieClip("dodge", 3)); host = h; config(); }
     static function on_(h:SwlPadSmall):Number { return h.num(key(h, ""), h.trial() ? 1 : 0); } // 0 never, 1 always, 2 in a fight and while it recharges
     static function key(h:SwlPadSmall, k:String):String { return (h.trial() ? "Style1." : "Style2.") + "Dodge" + k; }
     function config():Void { set = {}; set["Dodge.Show"] = on_(host); set["Dodge.Name"] = host.num(key(host, "Name"), 0); set["Dodge.Time"] = host.num(key(host, "Time"), 0); set["Dodge.Back"] = 0; set["Dodge.Flash"] = 1; set["Dodge.Button"] = set["Dodge.Tidy"] = 0; who = Character.GetClientCharacter(); apply(); }
