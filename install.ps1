@@ -425,7 +425,7 @@ function Remove-Mod {
     $run = Join-Path $Game 'swlpad/run' # the copies that ran, see src/copies.h
     foreach ($a in $addons + $run) { if ([IO.Directory]::Exists($a)) { $files += [IO.Directory]::GetFiles($a) } }
     $scripts = Join-Path $Game 'Scripts' # /pad and the others: small files the mod writes for the game's chat
-    if ([IO.Directory]::Exists($scripts)) { $files += @([IO.Directory]::GetFiles($scripts) | Where-Object { [IO.File]::ReadAllText($_).StartsWith('/setoption SwlPadArgs ') }) }
+    if ([IO.Directory]::Exists($scripts)) { $files += @([IO.Directory]::GetFiles($scripts) | Where-Object { [IO.File]::ReadAllText($_) -cmatch '\A/(set)?option SwlPadArgs ' }) }
     $keys = Join-Path $Game 'Data/Gui/Custom/Hotkeys.xml'
     if ((Test-Path -LiteralPath $keys) -and [IO.File]::ReadAllText($keys).Contains($mark)) { $files += $keys }
     $files += @($files | ForEach-Object { "$_.new" }) # of an installation that was cut short

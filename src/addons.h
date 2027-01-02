@@ -126,12 +126,12 @@ struct Known { char name[25], title[51], about[204]; FILETIME says[2]; }; /* tit
 // ---------- chat commands: /name runs the file Scripts\\name, which sets a variable our UI watches; the UI logs its number ----------
 struct Command { int id; Slot* slot; char name[21], help[80]; void (*run)(const char*); };
 struct Entry { int id, who; Slot* slot; char text[41], why[80]; void (*run)(const char*); }; static std::vector<Entry> g_entries; // in our menu for a player; numbers and lock are those of the commands
-static std::vector<Command> g_cmds; static SRWLOCK g_cmdLock = SRWLOCK_INIT; static int g_nextCmd; static char g_scripts[MAX_PATH + 16]; static const char MARK[] = "/setoption SwlPadArgs ";
-static bool ours(const char* f) { char b[sizeof MARK] = ""; FILE* h = fopen(f, "rb"); if (!h) return false; size_t n = fread(b, 1, sizeof MARK - 1, h); fclose(h); return n == sizeof MARK - 1 && !strcmp(b, MARK); }
+static std::vector<Command> g_cmds; static SRWLOCK g_cmdLock = SRWLOCK_INIT; static int g_nextCmd; static char g_scripts[MAX_PATH + 16]; static const char MARK[] = "/option SwlPadArgs ", OLDER[] = "/setoption SwlPadArgs "; // the same function of the client, but after /setoption it writes "Changed variable ..." into the chat. OLDER: files of versions up to 0.1.0-pre.13
+static bool ours(const char* f) { char b[sizeof OLDER] = ""; FILE* h = fopen(f, "rb"); if (!h) return false; fread(b, 1, sizeof OLDER - 1, h); fclose(h); return !strncmp(b, MARK, sizeof MARK - 1) || !strcmp(b, OLDER); }
 static bool addCommand(Slot* s, int id, const char* name, const char* help, void (*run)(const char*)) {
     char f[MAX_PATH + 48]; snprintf(f, sizeof f, "%s%s", g_scripts, name); if (GetFileAttributesA(f) != INVALID_FILE_ATTRIBUTES && !ours(f)) return false; // a script of the player's
     AcquireSRWLockExclusive(&g_cmdLock); bool taken = false; for (auto& c : g_cmds) taken |= !strcmp(c.name, name);
-    if (!taken) { if (FILE* h = fopen(f, "wb")) { fprintf(h, "%s\"%%1 %%2 %%3 %%4 %%5 %%6 %%7 %%8 %%9\"\n/setoption SwlPadCommand %d\n", MARK, id); fclose(h); Command c = {id, s, "", "", run}; lstrcpynA(c.name, name, sizeof c.name); lstrcpynA(c.help, help ? help : "", sizeof c.help); g_cmds.push_back(c); } else taken = true; }
+    if (!taken) { if (FILE* h = fopen(f, "wb")) { fprintf(h, "%s\"%%1 %%2 %%3 %%4 %%5 %%6 %%7 %%8 %%9\"\n/option SwlPadCommand %d\n", MARK, id); fclose(h); Command c = {id, s, "", "", run}; lstrcpynA(c.name, name, sizeof c.name); lstrcpynA(c.help, help ? help : "", sizeof c.help); g_cmds.push_back(c); } else taken = true; }
     ReleaseSRWLockExclusive(&g_cmdLock); g_changed = 1; return !taken;
 }
 static void dropCommands(Slot* s) { // null: all of them

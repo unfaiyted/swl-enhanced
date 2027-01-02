@@ -109,6 +109,7 @@ try {
     $scripts = Join-Path $game 'Scripts'
     foreach ($d in $scripts, (Join-Path $game 'swlpad/run')) { [void][IO.Directory]::CreateDirectory($d) }
     [IO.File]::WriteAllText((Join-Path $scripts 'pad'), "/setoption SwlPadArgs `"%1`"`n/setoption SwlPadCommand 1`n")
+    [IO.File]::WriteAllText((Join-Path $scripts 'perf'), "/option SwlPadArgs `"%1`"`n/option SwlPadCommand 2`n")
     [IO.File]::WriteAllText((Join-Path $scripts 'mine'), '/say hello')
     foreach ($f in 'swlpad/run/swlpad_12_0.dll', 'swlpad/addons/perf/results.csv', 'swlpad/addons/perf/shaders.bin', 'swlpad/addons/perf/addon.ini.bak') { [IO.File]::WriteAllText((Join-Path $game $f), 'x') }
 

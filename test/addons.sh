@@ -23,7 +23,7 @@ ck "listed with a title" 'grep -q "k=\"Addons.test\" v=\"0\" t=\"Test &amp; more
 ck "reads its settings and saves" 'grep -q "\[test\] hello moin" $L && grep -q "Runs=yes" $A/test/saved.ini'
 ck "told about the game" 'grep -q "\[test\] zone is Kingsmouth Town" $L'
 ck "chat command: only free and proper names" 'grep -q "\] commands 10000" $L && [ "$(cat $T/Scripts/mine)" = "/say hello" ]'
-ck "chat command: script written, stale one gone" 'grep -q "^/setoption SwlPadArgs \"%1 %2 %3 %4 %5 %6 %7 %8 %9\"" $T/script.seen && grep -qx pad $T/scripts.on && ! grep -qx stale $T/scripts.on && grep -q "<C n=\"tester\" h=\"a test\"/>" $T/bar.on'
+ck "chat command: script written, stale one gone" 'grep -q "^/option SwlPadArgs \"%1 %2 %3 %4 %5 %6 %7 %8 %9\"" $T/script.seen && grep -qx pad $T/scripts.on && ! grep -qx stale $T/scripts.on && grep -q "<C n=\"tester\" h=\"a test\"/>" $T/bar.on'
 ck "chat command: reaches the addon with its words" '[ $(grep -c "typed <do it now>" $L) = 1 ]'
 ck "menu for a player: entries listed, changed and taken away, four at most" 'grep -q "\[test\] entries 10111101" $L && grep -q "<E e=\"[0-9]*\" w=\"1\" t=\"Wave\" h=\"\"/>" $T/bar.on && grep -q "w=\"2\" t=\"Late &amp; &quot;more&quot;\" h=\"only &lt;friends>\"" $T/bar.on && ! grep -q "t=\"\(Early\|Three\|Five\)\"" $T/bar.on'
 ck "menu for a player: the entry hears who, in Lua too" '[ $(grep -c "person <50000 42 0>" $L) = 1 ] && grep -q "\[lua\] greets 50000+43+1" $L'
