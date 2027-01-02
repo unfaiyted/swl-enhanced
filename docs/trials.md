@@ -98,7 +98,29 @@ Good is: few or none held up the drawing, the plainer ones in use for less than 
 
 ## Missing clothes and weapons before the world
 
-Needs a client in which some are missing, and a server to get them from. The eight things to try, with the lines to look for in `swlpad.log`: [client/loading.md](client/loading.md#before-the-world).
+Five minutes, with a character for whom it does not matter. It is off until you switch it on.
+
+1. In the game: settings, "For testing", "Go on fetching at the login screen (on trial)" on. With mouse and keyboard: `/pad`, under "On trial". Then quit the game.
+2. Start the launcher. If it holds Start to fetch clothes, weapons and figures, wait half a minute, then press "Play now anyway": some have to be missing, or there is nothing to try. "Full client" has to be ticked there.
+3. Log in, and press play with a character. A small window should come, with MB that go up. Watch it for two minutes. Does the picture stand still now and then, or the music stop?
+4. Press "Go on without waiting". You should be in the world as quickly as ever.
+5. Look for the last line in `swlpad.log`, in the folder of the game, that begins with **`files ahead:`**
+
+It went well if that line is like one of these, **with more than 0 files here, 0 that did not come, and less than 20 ms of lock**:
+
+    files ahead: no more orders now, 412 of 6900 files are here; 0 did not come. The index was locked for 3.1 ms at most when we looked, an order took 0.4 ms at most
+    files ahead: done, 6900 of 6900 files, 870 MB in 540 s; 0 did not come. The index was locked for 3.1 ms at most when we looked, an order took 0.4 ms at most
+
+| The last line says | It means |
+|---|---|
+| 20 ms of lock or more | it works, but can be felt: we take fewer at a time |
+| "nothing has moved for 30 seconds", "several files in a row did not come" | the server sends nothing this early, or not to us. You were let in all the same |
+| "not as expected" | another version of the game. Nothing was done |
+| "0 files are missing" | the launcher has them all already: nothing to try |
+| "this is not the full client" | tick "Full client" in the launcher's options |
+| there is no such line | the switch was off at the login screen |
+
+If anything is odd, switch it off again. Nothing has to be repaired: the game itself has fetched and checked each file. What we look at beyond this, such as a lost connection or the game killed in the middle: [client/loading.md](client/loading.md#before-the-world).
 
 ## 5. More frames, all small
 
