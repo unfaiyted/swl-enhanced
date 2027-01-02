@@ -196,7 +196,7 @@ steps = wait 600
   wait 1200
   press right 4
   wait 300
-  press down 2
+  press down
   wait 700
   open gear
   wait 1400
