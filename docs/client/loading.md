@@ -380,7 +380,7 @@ Four more frames of that day (09:13:04, 09:40:21, 09:45:25, 11:32:29) have the t
 
 A recording on a Steam Deck, zone 5060, "Full client" installed: eight stops of 123 to 938 ms in which the main thread slept in `0x958E50` for a file being downloaded. Read in the client's code and in two copies of `le.idx`; nothing of this was run.
 
-**What "Full client" leaves out.** PROVEN (without languages): only meshes (1010001: 32,430 missing, 3.7 GB), textures (1010004: 16,582, 3.3 GB), 1010043 (80,953, 623 MB), and small numbers of 1010221, 1066606 and 1010039. All lists of models (1010030), skeletons, animations, particles and items are there. Part of what is missing is named by no list of models (16,858 meshes, 11,731 textures), so LIKELY never wanted.
+**What "Full client" leaves out.** PROVEN (without languages): only meshes (1010001: 32,430 missing, 3.7 GB), textures (1010004: 16,582, 3.3 GB), 1010043 (80,953, 623 MB; 42,348 of them, 181 MB, can ever be asked for, see [A file that was given up](#a-file-that-was-given-up-2027-01-01)), and small numbers of 1010221, 1066606 and 1010039. All lists of models (1010030), skeletons, animations, particles and items are there. Part of what is missing is named by no list of models (16,858 meshes, 11,731 textures), so LIKELY never wanted.
 
 **What came last.** PROVEN: of the last 60 meshes the Deck took from the server, 38 are clothes, 14 weapons, 5 mounts. That they belong to the eight stops is LIKELY: the order is known, the time is not.
 
@@ -506,6 +506,27 @@ Two at once: 9 to 20 and 3 to 14 minutes. Unpacking and converting come on top, 
 **What only the game can show:** whether the download works before the login; whether anybody feels it in the world; whether the stops are then gone. The last is what `downloads.csv` is for: a recording before and one after, in the same place.
 
 **Ordering a person's clothes ahead, or dressing him later?** Not now. After this, nothing of the kind is left to wait for, except in the first minutes and for what an update brings, which the list finds at the next start. Dressing later changes the order in which the client does things and could leave somebody in the wrong clothes. It is worth another thought only if recordings made after the fetching still show stops for clothes.
+
+### A file that was given up (2027-01-01)
+
+Loading screens of 100 s and more. Found with the client alone in a closed room with a stand-in for the server: 28 small files were never answered, and the next journey took 100.2 s, the one after it 98.4 s. With a download server that answers every request with 404 it was 100.1 s. So the reason of the failure does not matter. Not seen with Funcom's server yet.
+
+**What these files are.** PROVEN. Kind 1010043 is one picture of soft shadow for one thing in a zone, one byte for each point and 12 bytes in front ("FAO" in the client's own names). Each zone has a list of its own (1010039, the id is the number of the zone; read in `0xD94EC0`: version 6, four counts, then for each picture 24 bytes with the width and height used, the whole width and height, and the id). `0xD94CE0` asks for a picture as soon as its thing is drawn for the first time, and is the only place that does. The index has 87,097 of this kind, but the lists that are on the disk name only 48,492. All 25,633 that one computer had gathered are among those, so the rest is LIKELY never asked for. 15 of 64 lists are missing themselves, in all those zones nobody had been to. "Full client" leaves out 42,348 that are named: 181 MB to download, 2.0 GB on the disk, as they pack 11 times smaller.
+
+**Why the loading screen waits.** PROVEN by reading:
+
+1. `0x94C6E0` answers whether anything is still being loaded. Every request that is no more than 120 s old counts; older ones are written into the client's bug report ("takes more than 120 seconds", ResourceManager.cpp, 950) and no longer count. The loading screen asks it every fifth turn (`0x427DF2`) before it tells the server that the player is there.
+2. A file that is missing is ordered (`0x94E9D0`), which sets 0x80, "being downloaded", in its place in the index. The request is put back and asked again later.
+3. If the download fails, it is tried once more, and then `0x959D20` marks the task as failed and calls what was given with it, `0x94F890`. That looks whether the task failed, and if so **does nothing** (`0x94F8A5`). A file with a wrong checksum is marked as refused (0x40), and then its request ends as failed; this one is not.
+4. So 0x80 stays for the rest of the session. Each time the request is asked again the answer is "being downloaded", and nobody downloads it. It ends by nothing but the 120 s.
+
+**Built: `givenup`** (`addons/perf/t_givenup.h`), off by default, not in the real client yet. It writes down which files were given up (at `0x958553`). When the loading screen is told "still loading", it goes through the same requests under the same lock, and if each one that counts was given up and its place still says so, the answer is "no". One other, however slow, and the client's answer stays. What follows is what the client does after 120 s: the request stays open, the thing has no soft shadow.
+
+- Not done: setting 0x40 and taking 0x80 away, so that the request ends as failed. That would be tidier, but the third failure in a row goes through code that changes the index and may write it (`0x94E950`, `0x96DE60`), which the client never does in this case today.
+- OPEN: whether the requests that stay open keep the loaders busy for the whole session, with and without us. To be seen in the processor time of the client's threads.
+- Tested with the client's own two functions (`test/findgivenup.h`): one that loads first, last, for 60 s or beside 3,000 that were given up is always waited for. Looking through 6,000 things took 0.1 ms, and only happens at the end of a loading screen.
+
+**And beforehand:** the launcher fetches these files first ([launcher.md](launcher.md#clothes-weapons-and-figures)). Then there is nothing to give up.
 
 ## The freeze at changing characters (2026-12-30)
 

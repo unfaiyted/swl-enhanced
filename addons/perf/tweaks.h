@@ -153,6 +153,7 @@ static int tell(char* o, int size) { LONG n = InterlockedExchange(&g_frames, 0),
 #include "t_groups.h"
 #include "t_logwait.h"
 #include "t_loadsign.h"
+#include "t_givenup.h"
 namespace tweak {
 // kind: what a change is allowed to take part in.
 //  GAIN   faster, looks the same: part of "/perf ab all" and "each"
@@ -222,6 +223,7 @@ static Tweak g_all[] = {
     {"fetch", "Fetch", "a file that still has to be downloaded holds nobody up while the network is asked for the address of its server, and is taken as soon as it is there", HOLD, fetching::can, fetching::set, 0, fetching::tell}, // by name until it has run in the game
     {"logwait", "LogWait", "lines of the game's log are written by a thread of ours, so nobody in the game waits for the disk", HOLD, logwait::can, logwait::set, 0, logwait::tell}, // by name until it has run in the game
     {"loadsign", "LoadSign", "the sign that something is being downloaded takes the last number instead of waiting for the lock of the downloads", HOLD, loadsign::can, loadsign::set, 0, loadsign::tell}, // by name until it has run in the game
+    {"givenup", "GivenUp", "a loading screen does not wait up to two minutes for files whose download was given up", HOLD, givenup::can, givenup::set, 0, givenup::tell}, // by name until it has run in the game
     {"pointer", "Pointer", "what of the UI is under the mouse is worked out once a frame, not three times", HOLD, pointer::can, pointer::set, 0, pointer::tell}, // by name until it has run in the game
     {"smallcache", "SmallCache", "half the store of unused files, frees memory", HOLD, smallcache::can, smallcache::set, 0, smallcache::tell},
     {"trim", "Trim", "after a change of zone the client gives back memory it no longer uses", HOLD, trimming::can, trimming::set, trimming::tick, trimming::tell},
