@@ -109,9 +109,9 @@ One Deck and short times; nothing was measured in fights with this version.
 
 Start the game and enter the world. After some seconds it asks how you want to play, and whether the game shall run better. Our panel is already in the launcher: version, updates and settings. With a controller you also choose your character and press "Play".
 
-|  |  |
-|:---:|:---:|
-| ![The game's launcher with our small panel in it](docs/pictures/launcher.webp)<br>Our panel in the launcher | ![The game's list of characters. Small signs of a controller's buttons stand on its buttons, and a line at the bottom says what each does](docs/pictures/characters.webp)<br>The list of characters, with a controller |
+|  |  |  |
+|:---:|:---:|:---:|
+| ![The game's launcher with our small panel in it](docs/pictures/launcher.webp)<br>Our panel in the launcher | ![The game's list of characters. Small signs of a controller's buttons stand on its buttons, and a line at the bottom says what each does](docs/pictures/characters.webp)<br>The list of characters, with a controller | ![A window with the question How do you want to play, and the answers to choose from](docs/pictures/question-card.webp)<br>Asked once, in the game |
 
 | With mouse and keyboard | |
 |---|---|

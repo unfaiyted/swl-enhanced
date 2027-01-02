@@ -4,9 +4,9 @@ Written by [`tools/shoot page`](showcase.md).
 
 ## From the launcher into the world
 
-| | |
-|:---:|:---:|
-| ![Our panel in the game's launcher](pictures/launcher.webp)<br>Our panel in the game's launcher | ![The list of characters, with the buttons of a controller](pictures/characters.webp)<br>The list of characters, with the buttons of a controller |
+| | | |
+|:---:|:---:|:---:|
+| ![Our panel in the game's launcher](pictures/launcher.webp)<br>Our panel in the game's launcher | ![The list of characters, with the buttons of a controller](pictures/characters.webp)<br>The list of characters, with the buttons of a controller | ![How do you want to play?](pictures/question-card.webp)<br>How do you want to play?<br><sub>With the game's own controls</sub> |
 
 ## The same place, other ways to play
 
