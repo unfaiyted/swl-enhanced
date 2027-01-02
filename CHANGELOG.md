@@ -8,6 +8,10 @@
 - **"Mark this moment" keeps what just happened, also without a recording.** Until now it wrote down only the time and the place. Now Perf always holds the last seconds in memory, and a mark writes the 20 seconds before it and the 10 after into a small folder (`swlpad\addons\perf\marks`): every long frame, how long before the mark it was, and what it came from. The chat says what was kept. So when the game stops for a moment, mark it afterwards: with `/perf mark`, or with "Mark this moment" on a slot. The last 20 stay. In the settings of Perf: "Keep the last seconds for a mark". While `/perf record` runs, a mark is written into the recording, and its report shows what was around it.
 - **`/perf record` also says how long the game stood still for downloads.** The game fetches some clothes and weapons only when somebody near you wears them, even with the full client, and stands until they are there. The report now has how often and how long that was, the ten longest, and who wanted the file.
 
+**Repaired**
+
+- **With mouse and keyboard, picking up a controller is noticed again.** Our small interface took a part of the game that is always loaded for an open window, and so never offered to change over. By the code this was so from 0.1.0-pre.7 to pre.12.
+
 **Missing files**
 
 - **Clothes, weapons and figures that are still missing come before you play, also if you did not wait in the launcher.** "Full client" leaves them out, and then the game stops for a moment when somebody wears one. The launcher fetches them, and now the game goes on with that at the login screen and on the list of characters. If some are missing when you press play, a small window shows how far it is, and you choose: wait, or go on without. In the world nothing is fetched. If Funcom's server does not answer, or the disk is nearly full, you are let in at once. It goes with the switch "Fetch clothes, weapons and figures before you play". **Not tried with the real server yet.**
