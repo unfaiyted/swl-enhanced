@@ -23,6 +23,11 @@ int main() {
     { Play p; p.s.wrong = [](U) { return true; }; p.run(3000); ck("wrong checksums in a row", !p.held() && p.j.why == FAILED && p.j.failed.size() >= FAILS); }
     { Play p; p.s.wrong = [](U i) { return i % 5 == 0; }; p.run(60000); ck("single wrong ones: the others come, and it ends", p.j.is == ALL && p.j.have == 32 && p.j.failed.size() == 8 && !p.held()); }
     { Play p; p.s.refuses = [](U) { return true; }; p.run(200); ck("the launcher takes no orders", !p.held() && p.j.why == FAILED); }
+    auto small = [](U k, U more) { auto w = some(k + more); for (U i = 0; i < k; i++) w[i].group = extras::LOADING, w[i].size = 500; return w; };
+    { Play p(0); p.j.found(small(100, 30), p.t); p.s.wrong = [](U i) { return i <= 100; }; p.run(60000); ck("the server lacks the small ones: after a few of them the clothes come", p.j.is == ALL && p.j.have == 30 && p.s.orders <= 30 + 12 && p.j.failed.size() >= FAILS); }
+    { Play p(0); p.j.found(small(100, 30), p.t); p.s.deaf = true; p.run(6000); ck("no connection at all: Start is back soon", !p.held() && p.j.why == FAILED && p.s.orders <= 2 * ONCE); }
+    { Play p(0); p.j.found(small(100, 0), p.t); p.s.wrong = [](U) { return true; }; p.run(3000); ck("nothing but small ones, and they do not come", !p.held() && p.j.why == FAILED); }
+    { Play p(0); p.j.found(small(4000, 40), p.t); p.run(50000); const int m = p.j.minutes(p.t), q = p.j.percent(); ck("the small ones move the bar, and the time is no nonsense", m >= 0 && m <= 3 && q > 10 && p.held()); p.run(300000); ck("and all come", p.j.is == ALL && p.j.have == 4040 && p.j.percent() == 100); }
     { Play p; p.run(700); p.j.give(ROOM); ck("no room", !p.held()); char o[200]; p.j.rest(o, sizeof o); ck("and it says how much", strstr(o, "GB of free disk")); }
     { Play p; p.run(700); p.j.pause(); ck("paused", !p.held() && p.j.can() && p.j.left()); const int o = p.s.orders; p.run(3000); ck("nothing is ordered then", p.s.orders == o); p.j.again(); p.j.look(p.t); p.j.found(some(40), p.t); ck("on again by hand", p.held()); p.run(60000); ck("and what has come is not ordered twice", p.j.is == ALL && p.s.orders == 40); }
     { Play p; p.run(700); p.j.off(); ck("switched off", !p.held() && p.j.why == SWITCHED); }

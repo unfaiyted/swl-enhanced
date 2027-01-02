@@ -10,7 +10,7 @@
 
 **Missing files**
 
-- **Clothes, weapons and figures that are still missing come before you play, also if you did not wait in the launcher.** "Full client" leaves them out, and then the game stops for a moment when somebody wears one. The launcher fetches them, and now the game goes on with that at the login screen and on the list of characters. If some are missing when you press play, a small window shows how far it is, and you choose: wait, or go on without. In the world nothing is fetched. If Funcom's server does not answer, or the disk is nearly full, you are let in at once. It goes with the switch "Fetch clothes, weapons and figures before you play". **Not tried with the real server yet.**
+- **On trial, and off: clothes, weapons and figures that are still missing can also come at the login screen and on the list of characters.** "Full client" leaves them out, and then the game stops for a moment when somebody wears one. The launcher fetches them, and with this switch the game goes on with that before you enter the world. If some are missing when you press play, a small window shows how far it is, and you choose: wait, or go on without. In the world nothing is fetched. If Funcom's server does not answer, or the disk is nearly full, you are let in at once. It is off because it has never fetched a file from Funcom's real server, and we do not know yet how long the game's own list of files is locked meanwhile. Whoever wants to try it: "Go on fetching at the login screen (on trial)" in the settings, under "For testing" (with mouse and keyboard under "On trial"), or `FetchInGame=1`. What to look at takes five minutes: [docs/trials.md](docs/trials.md#missing-clothes-and-weapons-before-the-world).
 
 **Smoother fights**
 

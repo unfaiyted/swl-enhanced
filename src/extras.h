@@ -1,5 +1,6 @@
 // Which files of the game belong to clothes, weapons and figures, which of them this computer lacks, and how much that is. "Full client" does not bring them: they belong to no package of Funcom's, so the game fetches each when somebody wears it, and the picture waits for it.
 // Only reads. The launcher's part and the game's use the same: whoever wants the index from the program's memory instead of the file hands in his own entries. No Windows calls but those that open a file, so test/extras_test.cpp runs all of it under Linux.
+// And of the small files a loading screen waits for: readZones, below.
 // The way: every model has a list (kind 1010030) that names the file it was made from and its meshes (1010001) and textures (1010004). All lists must be looked at once to know which are clothes, 340 MB; what they say is kept in a file of ours with the checksum of each list, so after a patch only the lists that are new are read.
 #pragma once
 #include <stdint.h>
@@ -16,8 +17,9 @@
 #endif
 namespace extras {
 typedef uint8_t U8; typedef uint32_t U; typedef uint64_t U64;
-enum : U { MESH = 1010001, TEXTURE = 1010004, LIST = 1010030, GONE = 255, TEX = 0x80000000u, MOST = 4000000, LONGEST = 4u << 20, MAGIC = 0x31585753, HEAD = 28 };
-enum Group : U8 { NONE, CLOTHES, WEAPONS, FIGURES, GROUPS }; // in the order they are fetched in
+enum : U { MESH = 1010001, TEXTURE = 1010004, LIST = 1010030, SHADE = 1010043, ZONE = 1010039, GONE = 255, TEX = 0x80000000u, MOST = 4000000, LONGEST = 4u << 20, MAGIC = 0x31585753, HEAD = 28 };
+enum Group : U8 { NONE, CLOTHES, WEAPONS, FIGURES, LOADING /* shadows of a zone's rooms and houses: fetched first, see readZones */, GROUPS }; // LOADING first, then in this order. The first four stand in our file, so their numbers stay
+inline U turnOf(Group g) { return g % LOADING; }
 enum Flag : U8 { PACKAGE = 1 /* in a package: the launcher's own business */, NEVER = 2 /* the launcher passes it over */, REFUSED = 0x40 };
 struct Entry { U kind, id; U8 file, flags, lang[2]; U at, size; U8 hash[16]; }; static_assert(sizeof(Entry) == 36, "two parts of the index side by side: 8 bytes and 28");
 inline U64 hashOf(const Entry& e) { U64 h; memcpy(&h, e.hash, 8); return h; }
@@ -39,16 +41,17 @@ public: explicit File(const std::string& p) : f(fopen(p.c_str(), "rb")) {} ~File
     File(const File&) = delete; File& operator=(const File&) = delete; };
 
 // ---------- the index ----------
-// RDB/le.idx: "IBDR", version, checksum, how many; then kind and id of all, sorted; then 28 bytes for each. Of its 27 MB only the three kinds stay in memory (5 MB). False: not as expected, or cut off
-struct Index { std::vector<Entry> lists, meshes, textures; // each sorted by id
-    std::vector<Entry>* of(U kind) { return kind == LIST ? &lists : kind == MESH ? &meshes : kind == TEXTURE ? &textures : 0; }
-    const Entry* find(U kind, U id) const { const auto& v = kind == MESH ? meshes : kind == TEXTURE ? textures : lists; auto i = std::lower_bound(v.begin(), v.end(), id, [](const Entry& e, U id) { return e.id < id; }); return i != v.end() && i->id == id ? &*i : 0; } };
+// RDB/le.idx: "IBDR", version, checksum, how many; then kind and id of all, sorted; then 28 bytes for each. Of its 27 MB only these five kinds stay in memory (8 MB, 5 after readZones). False: not as expected, or cut off
+enum { KINDS = 5 }; static const U kindOf[KINDS] = {LIST, MESH, TEXTURE, SHADE, ZONE};
+struct Index { std::vector<Entry> lists, meshes, textures, shades, zones; // each sorted by id. shades: after readZones only those a zone can ask for
+    std::vector<Entry>* of(U kind) { return kind == LIST ? &lists : kind == MESH ? &meshes : kind == TEXTURE ? &textures : kind == SHADE ? &shades : kind == ZONE ? &zones : 0; } const std::vector<Entry>* of(U kind) const { return const_cast<Index*>(this)->of(kind); }
+    const Entry* find(U kind, U id) const { const auto* o = of(kind); if (!o) return 0; const auto& v = *o; auto i = std::lower_bound(v.begin(), v.end(), id, [](const Entry& e, U id) { return e.id < id; }); return i != v.end() && i->id == id ? &*i : 0; } };
 inline bool readIndex(const std::string& path, Index& x) {
     x = Index(); File f(path); U head[7]; if (!f.good() || !f.read(0, head, HEAD) || memcmp(head, "IBDR", 4) || !head[6] || head[6] > MOST || f.size() < HEAD + 36ull * head[6]) return false;
-    const U n = head[6]; enum { STEP = 65536 }; std::vector<U> k(STEP * 2); U from[3] = {}; U64 last = 0;
+    const U n = head[6]; enum { STEP = 65536 }; std::vector<U> k(STEP * 2); U from[KINDS] = {}; U64 last = 0;
     for (U i = 0; i < n; i += STEP) { const U m = std::min<U>(STEP, n - i); if (!f.read(HEAD + 8ull * i, k.data(), m * 8)) return false;
-        for (U j = 0; j < m; j++) { const U64 now = (U64)k[j * 2] << 32 | k[j * 2 + 1]; if (i + j && now <= last) return false; last = now; if (auto* v = x.of(k[j * 2])) { if (v->empty()) from[v == &x.lists ? 0 : v == &x.meshes ? 1 : 2] = i + j; Entry e = {}; e.kind = k[j * 2]; e.id = k[j * 2 + 1]; v->push_back(e); } } }
-    std::vector<U8> b; int w = 0; for (auto* v : {&x.lists, &x.meshes, &x.textures}) { const U at = from[w++], all = (U)v->size(); for (U i = 0; i < all; i += STEP) { const U m = std::min<U>(STEP, all - i); b.resize(m * 28); if (!f.read(HEAD + 8ull * n + 28ull * (at + i), b.data(), m * 28)) return false; for (U j = 0; j < m; j++) memcpy((char*)&(*v)[i + j] + 8, &b[j * 28], 28); } } // sorted, so each kind stands in one piece
+        for (U j = 0; j < m; j++) { const U64 now = (U64)k[j * 2] << 32 | k[j * 2 + 1]; if (i + j && now <= last) return false; last = now; if (auto* v = x.of(k[j * 2])) { if (v->empty()) from[std::find(kindOf, kindOf + KINDS, k[j * 2]) - kindOf] = i + j; Entry e = {}; e.kind = k[j * 2]; e.id = k[j * 2 + 1]; v->push_back(e); } } }
+    std::vector<U8> b; for (int w = 0; w < KINDS; w++) { auto* v = x.of(kindOf[w]); const U at = from[w], all = (U)v->size(); for (U i = 0; i < all; i += STEP) { const U m = std::min<U>(STEP, all - i); b.resize(m * 28); if (!f.read(HEAD + 8ull * n + 28ull * (at + i), b.data(), m * 28)) return false; for (U j = 0; j < m; j++) memcpy((char*)&(*v)[i + j] + 8, &b[j * 28], 28); } } // sorted, so each kind stands in one piece
     return !x.lists.empty(); }
 
 // ---------- one list ----------
@@ -83,7 +86,7 @@ inline Result make(const Book& old, const std::vector<Entry>& lists, const ReadF
 inline U sum(const U* p, size_t n) { U h = 2166136261u; while (n--) h = (h ^ *p++) * 16777619u; return h; }
 inline std::vector<U> pack(const Book& b) { std::vector<U> o = {MAGIC, 0, (U)b.lists.size(), (U)b.refs.size()}; for (auto& k : b.lists) { o.push_back(k.id); o.push_back((U)k.hash); o.push_back((U)(k.hash >> 32)); o.push_back((U)k.group | k.n << 8); } o.insert(o.end(), b.refs.begin(), b.refs.end()); o[1] = sum(&o[2], o.size() - 2); return o; }
 inline bool unpack(const std::vector<U>& d, Book& b) { b = Book(); if (d.size() < 4 || d[0] != MAGIC || d[2] > MOST || d[3] > MOST || d.size() != 4 + 4 * (size_t)d[2] + d[3] || d[1] != sum(&d[2], d.size() - 2)) return false; U64 at = 0; Book o;
-    for (U i = 0; i < d[2]; i++) { const U* p = &d[4 + 4 * (size_t)i]; Known k = {p[0], (U64)p[2] << 32 | p[1], (Group)(p[3] & 255), (U)at, p[3] >> 8}; if (k.group >= GROUPS || (at += k.n) > d[3] || (i && o.lists.back().id >= k.id)) return false; o.lists.push_back(k); } if (at != d[3]) return false; o.refs.assign(d.begin() + 4 + 4 * (size_t)d[2], d.end()); b = std::move(o); return true; }
+    for (U i = 0; i < d[2]; i++) { const U* p = &d[4 + 4 * (size_t)i]; Known k = {p[0], (U64)p[2] << 32 | p[1], (Group)(p[3] & 255), (U)at, p[3] >> 8}; if (k.group >= LOADING || (at += k.n) > d[3] || (i && o.lists.back().id >= k.id)) return false; o.lists.push_back(k); } if (at != d[3]) return false; o.refs.assign(d.begin() + 4 + 4 * (size_t)d[2], d.end()); b = std::move(o); return true; }
 inline bool load(const std::string& path, Book& b) { b = Book(); File f(path); if (!f.good()) return false; const U64 n = f.size(); if (n < 16 || n % 4 || n > 64u << 20) return false; std::vector<U> d((size_t)n / 4); return f.read(0, d.data(), (U)n) && unpack(d, b); }
 inline bool save(const std::string& path, const Book& b) { const std::vector<U> d = pack(b); const std::string part = path + ".new"; FILE* f = fopen(part.c_str(), "wb"); if (!f) return false; bool ok = fwrite(d.data(), 4, d.size(), f) == d.size(); ok = !fclose(f) && ok;
 #ifdef _WIN32
@@ -93,15 +96,23 @@ inline bool save(const std::string& path, const Book& b) { const std::vector<U> 
 #endif
     if (!ok) remove(part.c_str()); return ok; }
 
+// ---------- the small files a loading screen waits for ----------
+// For each zone there is a list (1010039, its id is the zone's number) of pictures of the soft shadows where walls and things meet ("FAO" in the client, 1010043). The client asks for each as soon as the thing is in view. One that does not come stays asked for, and the next loading screen waits up to two minutes for it (docs/client/loading.md, "A file that was given up").
+// The index has nearly twice as many; what no list names is never asked for (0xD94CE0 is the only place that asks). Of 25,633 on a computer that had been to many zones, every one is named. Read here as the client does (0xD94EC0): version 6, four counts, then 24 bytes for each picture: a count, the width and height used, the whole width and height, the id.
+// A list that is not here yet names nothing: its pictures come the next time, after the zone was visited.
+inline void readZones(Index& x, const ReadFn& read) { std::vector<U> ids; std::vector<U8> b; for (const Entry& z : x.zones) { if (z.file == GONE || z.size < 20 || z.size > 256u << 20) continue; Entry part = z; part.size = 20; U head[5]; if (!read(part, (U8*)head) || head[0] != 6) continue; const U64 n = (U64)head[1] + head[2]; if (!n || n > 200000 || 20 + n * 24 > z.size) continue;
+        part.size = (U)(20 + n * 24); b.resize(part.size); if (!read(part, b.data())) continue; for (U i = 0; i < n; i++) { U id; memcpy(&id, &b[20 + i * 24 + 20], 4); ids.push_back(id); } }
+    std::sort(ids.begin(), ids.end()); std::vector<Entry> named; for (const Entry& e : x.shades) if (std::binary_search(ids.begin(), ids.end(), e.id)) named.push_back(e); x.shades.swap(named); x.shades.shrink_to_fit(); x.zones = {}; }
+
 // ---------- what is missing ----------
-// The index holds the size on the way (packed) while a file is missing, and the size on the disk once it is there. What it will be there is reckoned: over the files two computers had and had not, meshes grow 1.9 times and textures 3.3 times
-struct Want { U kind, id, size; Group group; U64 disk() const { return kind == MESH ? size * 39ull / 20 : size * 33ull / 10; } };
+// The index holds the size on the way (packed) while a file is missing, and the size on the disk once it is there. What it will be there is reckoned: over the files two computers had and had not, meshes grow 1.9 times and textures 3.3 times. The shadows are one byte for each point, which the lists say exactly: 11.3 times over all that one computer lacked
+struct Want { U kind, id, size; Group group; U64 disk() const { return kind == MESH ? size * 39ull / 20 : kind == SHADE ? size * 45ull / 4 : size * 33ull / 10; } };
 inline bool lacks(const Entry& e) { return e.file == GONE && !(e.flags & (PACKAGE | NEVER | REFUSED)); }
-struct Sum { U files[GROUPS] = {}; U64 net[GROUPS] = {}, disk[GROUPS] = {}; U all() const { return files[1] + files[2] + files[3]; } U64 allNet() const { return net[1] + net[2] + net[3]; } U64 allDisk() const { return disk[1] + disk[2] + disk[3]; } };
-inline std::vector<Want> missing(const Book& b, const Index& x, Sum* s = 0) { // in the order to fetch them: clothes, weapons, figures, and the small ones first. What two groups need counts for the first
+struct Sum { U files[GROUPS] = {}; U64 net[GROUPS] = {}, disk[GROUPS] = {}; template <class T> static T add(const T (&v)[GROUPS]) { T n = 0; for (int i = 1; i < GROUPS; i++) n += v[i]; return n; } U all() const { return add(files); } U64 allNet() const { return add(net); } U64 allDisk() const { return add(disk); } };
+inline std::vector<Want> missing(const Book& b, const Index& x, Sum* s = 0) { // after readZones. In the order to fetch them: what loading screens wait for, clothes, weapons, figures, and the small ones first. What two groups need counts for the first
     std::unordered_map<U, Group> g; for (auto& k : b.lists) if (k.group) for (U i = k.from; i < k.from + k.n; i++) { Group& w = g[b.refs[i]]; if (!w || k.group < w) w = k.group; }
-    std::vector<Want> o; for (auto& r : g) { const U kind = r.first & TEX ? TEXTURE : MESH, id = r.first & ~TEX; const Entry* e = x.find(kind, id); if (e && lacks(*e) && e->size && e->size <= 256u << 20) o.push_back({kind, id, e->size, r.second}); }
-    std::sort(o.begin(), o.end(), [](const Want& a, const Want& b) { return a.group != b.group ? a.group < b.group : a.size != b.size ? a.size < b.size : a.kind != b.kind ? a.kind < b.kind : a.id < b.id; }); if (s) { *s = Sum(); for (auto& w : o) { s->files[w.group]++; s->net[w.group] += w.size; s->disk[w.group] += w.disk(); } } return o; }
+    std::vector<Want> o; for (auto& r : g) { const U kind = r.first & TEX ? TEXTURE : MESH, id = r.first & ~TEX; const Entry* e = x.find(kind, id); if (e && lacks(*e) && e->size && e->size <= 256u << 20) o.push_back({kind, id, e->size, r.second}); } for (const Entry& e : x.shades) if (lacks(e) && e.size && e.size <= 16u << 20) o.push_back({SHADE, e.id, e.size, LOADING});
+    std::sort(o.begin(), o.end(), [](const Want& a, const Want& b) { return a.group != b.group ? turnOf(a.group) < turnOf(b.group) : a.size != b.size ? a.size < b.size : a.kind != b.kind ? a.kind < b.kind : a.id < b.id; }); if (s) { *s = Sum(); for (auto& w : o) { s->files[w.group]++; s->net[w.group] += w.size; s->disk[w.group] += w.disk(); } } return o; }
 
 // The game's large files, RDB/00.rdbdata and so on, one open at a time: the lists are asked for in their order
 struct Data { std::string dir; U at = ~0u; std::unique_ptr<File> f; explicit Data(const std::string& rdb) : dir(rdb) {}

@@ -17,13 +17,17 @@ struct Hands { virtual ~Hands() {} virtual bool enter() = 0; virtual void leave(
 struct Now { uint32_t at = 0; bool idle = false /* the launcher is done, and nothing of its own begins */, known = true /* and is still the one we know */; };
 
 class Job {
-    struct Out { U i; uint32_t at; }; std::vector<Want> want; std::vector<Out> out; U next = 0; uint32_t since = 0, moved = 0, begun = 0, rated = 0; U errors = 0; U64 bytes = 0, ratedGot = 0; double rate = 0; int row = 0; bool begins = false, anyway = false; size_t once;
+    struct Out { U i; uint32_t at; }; std::vector<Want> want; std::vector<Out> out; U next = 0; uint32_t since = 0, moved = 0, begun = 0, rated = 0; U errors = 0; U64 bytes = 0, ratedGot = 0, work = 0, did = 0; double rate = 0; int row = 0; bool begins = false, anyway = false; U told = 0, owed = 0; /* told: of this row, by the launcher's counter; owed: what was under way when the small ones were passed over, and may still be counted */ size_t once;
+    static U64 effort(const Want& w) { return w.size + 32768ull; } // for the clock and the bar: thousands of files of a few hundred bytes take their time, too
+    void came(const Want& w) { have++; got += w.size; did += effort(w); }
+    bool enough() { // several in a row did not come. If that was the small ones at the beginning, the server may lack just those: the rest is still tried
+        if (row < FAILS) return false; U n = next; while (n < want.size() && want[n].group == extras::LOADING) n++; if (!next || want[next - 1].group != extras::LOADING || n >= want.size()) return stop(FAILED), true; next = n; owed = (U)out.size() - std::min((U)out.size(), told); out.clear(); row = told = 0; return false; }
     void stop(Why w) { is = STOPPED; why = w; out.clear(); }
 public:
     State is = OFF; Why why = NO_REASON; U files = 0, have = 0; U64 all = 0, got = 0, disk = 0; std::vector<Want> failed; // in bytes over the network; failed: for the list that is kept (Fails)
     void look(uint32_t now) { *this = Job(anyway, once); is = LOOKS; since = moved = now; } explicit Job(bool a = false, size_t o = ONCE) : anyway(a), once(o) {} // the launcher is done: another thread finds out what is missing
     void sign(uint32_t now) { moved = now; }                                                  // it goes on with that
-    void found(std::vector<Want> w, uint32_t now) { if (is != LOOKS) return; want = std::move(w); files = (U)want.size(); for (auto& x : want) { all += x.size; disk += x.disk(); } is = want.empty() ? ALL : GETS; begins = true; begun = moved = rated = now; }
+    void found(std::vector<Want> w, uint32_t now) { if (is != LOOKS) return; want = std::move(w); files = (U)want.size(); for (auto& x : want) { all += x.size; disk += x.disk(); work += effort(x); } is = want.empty() ? ALL : GETS; begins = true; begun = moved = rated = now; }
     void give(Why w) { if (is == LOOKS || is == GETS) stop(w); }                              // no room, or not sure
     void pause() { give(PAUSED); } void off() { if (is != ALL) { is = STOPPED; why = SWITCHED; out.clear(); } } void play() { anyway = true; give(ANYWAY); }
     bool can() const { return is == STOPPED && why != BUSY && why != UNSURE; }                // "Get them now" can be offered
@@ -31,17 +35,17 @@ public:
     void again() { anyway = false; }                                                           // asked for by the player: after this look() follows
     void step(const Now& n, Hands& h) { // in each picture of the launcher
         if (is == LOOKS || is == GETS) { if (!n.known) return stop(UNSURE); if (!n.idle) return stop(BUSY); if (due::age(n.at, moved) >= STILL) return stop(STOOD); } if (is != GETS) return;
-        { const U e = h.errors(); const U64 b = h.bytes(); if (begins) { begins = false; errors = e; bytes = b; } if (b != bytes) { bytes = b; moved = n.at; } if (e != errors) { row += e > errors ? (int)(e - errors) : 0; errors = e; } } // it counts what it gave up; which one it was shows shows only by its not coming
+        { const U e = h.errors(); const U64 b = h.bytes(); if (begins) { begins = false; errors = e; bytes = b; } if (b != bytes) { bytes = b; moved = n.at; } if (e != errors) { U more = e > errors ? e - errors : 0; const U old = std::min(more, owed); owed -= old; more -= old; row += (int)more; told += more; errors = e; } } // it counts what it gave up; which one it was shows shows only by its not coming
         if (!h.enter()) return; struct Leave { Hands& h; ~Leave() { h.leave(); } } leave{h};
         for (size_t k = 0; k < out.size();) { const Want& w = want[out[k].i]; const Is s = h.look(w); const bool late = s == UNDERWAY && due::age(n.at, out[k].at) >= LOST; if (s == UNDERWAY && !late) { k++; continue; }
-            if (s == THERE) { have++; got += w.size; row = 0; moved = n.at; } else { failed.push_back(w); if (s != UNDERWAY) row++; } out.erase(out.begin() + k); }
-        if (row >= FAILS) return stop(FAILED);
-        for (int k = 0; k < STEP && out.size() < once && next < want.size();) { const Want& w = want[next]; const Is s = h.look(w); if (s == THERE) { have++; got += w.size; next++; moved = n.at; continue; } if (s == GONE || s == REFUSED) { next++; continue; } if (s == MISSING && !h.order(w)) { failed.push_back(w); next++; if (++row >= FAILS) return stop(FAILED); k++; continue; } out.push_back({next++, n.at}); k++; }
+            if (s == THERE) { came(w); row = told = 0; moved = n.at; } else { failed.push_back(w); if (s != UNDERWAY) row++; } out.erase(out.begin() + k); }
+        if (enough()) return;
+        for (int k = 0; k < STEP && out.size() < once && next < want.size();) { const Want& w = want[next]; const Is s = h.look(w); if (s == THERE) { came(w); next++; moved = n.at; continue; } if (s == GONE || s == REFUSED) { next++; continue; } if (s == MISSING && !h.order(w)) { failed.push_back(w); next++; row++; if (enough()) return; k++; continue; } out.push_back({next++, n.at}); k++; }
         if (out.empty() && next >= want.size()) { is = ALL; return; }
-        if (due::age(n.at, rated) >= 2000) { const double s = due::age(n.at, rated) / 1000., r = (got - ratedGot) / s; rate = rate ? rate * .8 + r * .2 : r; rated = n.at; ratedGot = got; } }
+        if (due::age(n.at, rated) >= 2000) { const double s = due::age(n.at, rated) / 1000., r = (did - ratedGot) / s; rate = rate ? rate * .8 + r * .2 : r; rated = n.at; ratedGot = did; } }
     bool holds(uint32_t now, uint32_t beat) const { return (is == LOOKS || is == GETS) && !anyway && due::age(now, moved) < STILL && due::age(now, beat) < BEAT; } // may Start be held at this moment? beat: when our other thread was last seen
     bool covers(uint32_t now, uint32_t beat) const { return holds(now, beat) && (is == GETS || due::age(now, since) >= QUIET); } // and is there something to show
-    int minutes(uint32_t now) const { if (is != GETS || rate < 1 || due::age(now, begun) < 5000) return -1; const double m = (all - got) / rate / 60; return m < 1 ? 0 : m > 999 ? 999 : (int)(m + .5); } // -1: not known yet, 0: less than one
+    int minutes(uint32_t now) const { if (is != GETS || rate < 1 || due::age(now, begun) < 5000) return -1; const double m = (work - did) / rate / 60; return m < 1 ? 0 : m > 999 ? 999 : (int)(m + .5); } // -1: not known yet, 0: less than one
     void line(char* o, size_t n, uint32_t now, int percent) const { // the words where Start is
         if (is == LOOKS) { snprintf(o, n, "Looking which clothes, weapons and figures are missing: %d %%", percent); return; } const int m = minutes(now); char t[32] = ""; if (m >= 0) snprintf(t, sizeof t, m ? ", about %d min" : ", less than a minute", m);
         snprintf(o, n, "Downloading clothes, weapons and figures: %u of %u MB%s", mb(got), mb(all), t); }
@@ -49,7 +53,7 @@ public:
     void rest(char* o, size_t n) const { // the line on the panel: beforehand and while it goes on both sizes, afterwards what is left and why
         if (is == GETS) { snprintf(o, n, "Once only: %u MB to download, %.1f GB on the disk", mb(all), disk / 1e9); return; } if (!left()) { *o = 0; return; }
         static const char* const t[WHYS] = {"", "paused", "off", "goes on next time", "no answer, goes on next time", "some failed, goes on next time", "", "goes on next time", "not now"}; if (why == ROOM) snprintf(o, n, "Clothes and figures need %.1f GB of free disk", disk / 1e9 + MARGIN / 1000.); else snprintf(o, n, "Extra files, %u MB left: %s", mb(all - got), t[why]); }
-    int percent() const { return all ? (int)(got * 100 / all) : 0; }
+    int percent() const { return work ? (int)(did * 100 / work) : 0; }
 };
 
 // Files that did not come, by start: one that Funcom's server does not have would else hold Start back at each start. As text, a line for each: kind, id, the start of its checksum, how often

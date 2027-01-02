@@ -412,14 +412,14 @@ A recording on a Steam Deck, zone 5060, "Full client" installed: eight stops of 
 
 ### Before the world
 
-Built on 2027-01-01 (`src/ahead.h`), **not run with the real client yet.** What the launcher has not fetched ([launcher.md](launcher.md#clothes-weapons-and-figures)) comes at the login screen and on the list of characters, in the login states 1 to 6. The list is the launcher's (`extras.h`, with its file `swlpad/extras.bin`, and the files that failed in `extras.txt`), and so are the rules (`fetch.h`). Only the numbers differ:
+Built on 2027-01-01 (`src/ahead.h`), on trial and off (`FetchInGame=0`), as it has **not run with the real client yet.** What the launcher has not fetched ([launcher.md](launcher.md#clothes-weapons-and-figures)) comes at the login screen and on the list of characters, in the login states 1 to 6. The list is the launcher's (`extras.h`, with its file `swlpad/extras.bin`, and the files that failed in `extras.txt`), and so are the rules (`fetch.h`). Only the numbers differ:
 
 | | |
 |---|---|
 | at a time | three, in the client's second list (0x100), behind everything it wants itself |
 | begins | 3 s after the first login screen, on a thread of ours with low priority |
 | nothing more is ordered | from the moment the login state leaves 1 to 6. What is under way ends by itself. Back on the list it goes on |
-| it ends | four files in a row that fail; 30 s without one; less than 1 GB free on the disk (at the start: what is missing and 3 GB); another index; the switch `FetchExtras` |
+| it ends | four files in a row that fail; 30 s without one; less than 1 GB free on the disk (at the start: what is missing and 3 GB); another index; the switch `FetchInGame` (`FetchExtras` is the launcher's alone) |
 | the window on the list of characters | only while files come: ten seconds without one end it, and the player is in |
 | it waits | while the client's own scheduler does (manager +0x238) |
 | no full client, or fewer than five files | nothing, and no window |
