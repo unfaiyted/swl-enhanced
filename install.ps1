@@ -1011,6 +1011,7 @@ $sayUi = @(
     'cabal: ',
     'camera: the game does not move it any mo',
     'chat: a line was not sent, ',
+    'chat: a line without words was not sent',
     'chat: command ',
     'chat: lines are sent ',
     'chat: lines go ',
