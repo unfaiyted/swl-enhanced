@@ -244,6 +244,10 @@ Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere els
 3. Without any quest, with mouse and keyboard: "Move things on the screen". Move the example of the quest list, press Done, then take a quest. Do its words stand where the example stood? The size was worked out from the game's scripts, not measured.
 4. The same for a mission timer, and with the controller for our own quest list.
 
+## Health and target above the weapon displays
+
+With a file in which nothing was moved: do health, target, effects, cast bars and dodge keep clear of the game's displays of both weapons, with every weapon you have? Above all the rifle as the second weapon, and the shells of the shotgun.
+
 ## Currencies and group search in the main menu
 
 Main menu, Activities, "Currencies". Are the names and amounts those of the game's wallet (R3 opens it)? Is there an "of ..." behind any of them, and is it right? That decides whether the addon Reminder can speak of full currencies. Then "Group search": does the game's window open?

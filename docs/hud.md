@@ -104,6 +104,17 @@ The list of the game's displays, and how they are moved, is `SwlPadPlaces`. The 
 
 What the game shows only now and then (`RARE`) has a stand-in of about its size: the score of PvP and the timers, counters and progress bars of missions. Those of missions (`GUI.ScryWidgets`) are no modules of `HUDController`: the client loads each as a clip of its own when a mission wants it, and the clip reads `ScryTimerX`, `Y` and `Scale` itself. So a clip that is there is found by the setting it watches, and only while somebody arranges the screen. Their numbers count from the left and top of the screen as they are, without the game's size of its interface.
 
+### The usual places
+
+From below: hotbar, the game's displays of your two weapons, dodge, health and target with their effects, cast bars. Nobody has to move anything to see all of them.
+
+- **Where the game puts its weapon displays** (`HUDController.Layout`): at middle - 320 k and middle + 115 k, 225 k above the lower edge. k is `GUIResolutionScale` = the width of the screen (1600 at most) / 1702, but at least 0.80: 0.94 from 1600 wide on, 0.80 at 1280. Each weapon's picture is 220 x 60 there. What stands still reaches further with the rifle (75 to the left, its grenades), the blade (15 to the right), chaos (27, 15, and 18 below) and the fists (10 above, 12 below). Measured in `LeftWeaponStatus.swf` and `RightWeaponStatus.swf`. Flashes of a moment reach further and may pass behind ours, as the shells of the shotgun do
+- Beside the weapons there is no room on every screen: with 1920 the chat reaches almost to them. So ours stand above
+- **An older file** has the former places written out, as `swlpad.ini` came with them. `SwlPadUsual` looks at all of them once (a file without `Dodge.Y` is an older one): nothing moved and no size changed means the new places; anything moved means that all stays, also on a small screen
+- If a player has made "Size of everything" smaller than 100 %, or moved the game's displays, they may still meet
+
+Scene: `edges`, with every weapon's display at 1280 x 800 (sizes for a small screen), 1920 x 1080, 2560 x 1440 and 2880 x 1800.
+
 ### Examples while you move things
 
 Whatever can be moved and is empty now shows an example in its place and size, so that it lands where it will stand. It is gone at once when moving ends, and it never stands beside the real thing: if a quest, a target or a timer comes meanwhile, that takes its place.
