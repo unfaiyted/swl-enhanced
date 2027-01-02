@@ -25,3 +25,9 @@ Rules:
 - One size for all pictures of a section, so that the eye can compare
 - No number without the place where it was measured
 - Before publishing, look at all of it on one page: `tools/review`, then open `build/review/review.html`
+
+## When a new picture takes the place of an old one
+
+- Only if it is clearly better side by side. Otherwise the published one stays, also when it differs in small things from today's windows. `tools/review` shows a take that lost small below the published one, if it lies in `build/takes`
+- The model are `menu`, `bags`, `character` and `abilities` of 2026-12-28: the lower part of Agartha in its warm light, a well equipped character with money and full bags, the small map visible
+- All pictures with a controller show PlayStation signs, as those four do
