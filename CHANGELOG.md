@@ -17,8 +17,11 @@
 
 **Small screens and sizes**
 
+- **The small button is placed anew after every change of the resolution.** Now and then it kept to what fitted the old one.
+- **"When you put the controller away" is now in the settings under "Controller".** "General" had become longer than two screens.
 - **The game's menu line at the top can hide while you play.** "Top menu" in the settings (Game's displays, and with mouse and keyboard the first page of `/pad`): always, only in menus, or never. "Only in menus" shows it while our main menu is open or the game shows its pointer, for example with Alt, and not while you talk to somebody. That is the usual choice together with the sizes for a small screen; everywhere else nothing changes until you choose it. What you have set yourself stays.
 - **New mail is still announced while the menu line is hidden:** a small letter at the top right, until you have read it. Going through the HUD stops at it, and Cross opens the mail. You can move it with the game's messages ("Move the HUD", or "Move things on the screen").
+- **Moving things on the screen shows an example where a part is empty now.** The quest list without a quest has two made-up ones, and timers, messages, cast bars and the others show about what will stand there, in its real size. Real things take their place at once. With the controller and with the mouse.
 - **The compass has a switch of its own.** Until now one setting was for both. If you had switched both off, the compass stays off, and the menu line comes only in menus.
 
 ## 0.1.0-pre.12, 2027-01-01
