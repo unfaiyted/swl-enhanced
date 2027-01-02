@@ -5,7 +5,7 @@
 **Repaired**
 
 - **The window that waits on the list of characters shows all of its text.** "Preparing shaders" left out its last line with the letters of the game. It is now as high as what it has to say, also while clothes and weapons are fetched.
-- **The game closes sooner when files were missing.** After "Exit now" it waited up to two minutes for files that the download server had already refused, with no window to be seen. Now it waits only for what is really still being loaded or written. Part of "givenup" in the Performance addon, which is on by default.
+- **Closing the game no longer waits for files that do not come.** After "Exit now" it waited up to two minutes for files that the download server had already refused, with no window to be seen. Now it does not wait for those any more. Its process can still stay in memory afterwards when such files were missing; that is a fault of the game itself, also without SWL Enhanced, and not repaired yet. Part of "givenup" in the Performance addon, which is on by default.
 - **The settings no longer cover the cast bar while you set its size.** On a screen like the Steam Deck's there is no room for both, so the window gets a little smaller, only as far as it must and only while that setting is chosen.
 
 ## 0.1.0-pre.13, 2027-01-01

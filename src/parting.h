@@ -1,7 +1,7 @@
 // The end of the game, for the log: how long the window is gone already when the client has taken leave of its files, and how much of that it waited for downloads. Read in docs/client/loading.md, "Closing the game".
 // At its very end (0x420960) the client asks whether anything is still being loaded, and as long as that is so it goes round and waits (0x420A41, 0x420A60). The window is gone by then, so the player sees black. A request that gets no answer holds it until it is 120 s old.
 // Both calls go through us, and so do two more that ask the same a little later: 0xC70F00, when it lets go of the graphics (20,000 rounds at most), and 0x94AE4E, when it lets go of its files (without an end). Until the game ends none of this runs, but a look at the window, 20 times a second.
-// Perf's switch givenup knows which downloads were given up. Is it on, we ask it, and only such requests left is as good as none: nobody works on them any more, so nothing is cut off. Whatever still loads is waited for as ever, also a file that is just being written. Without it the client's own answer is given as it is.
+// Perf's switch givenup knows which downloads were given up. Is it on, we ask it, and only such requests left is as good as none: nobody works on them any more, so nothing is cut off. For everything else the client's own answer stands. Without it the client's own answer is given as it is.
 #pragma once
 #include <windows.h>
 #include <stdio.h>
