@@ -192,8 +192,8 @@ What it is: [classic.md](classic.md). Somewhere quiet, with a person to talk to 
 What it is: [pets.md](pets.md#sprint-by-itself). Somewhere quiet, with a weak enemy near; for the last point a friend in your group. `swlpad.log` has a line beginning with `sprint:` for everything it does.
 
 1. Addons, "Sprint" on. Run: does the sprint start after about 2 seconds, and only once? Does it stay on? Then lower "Starts after running for" step by step, to 0.5 or less: which value feels right, without a few steps starting it? That one becomes the default.
-2. End it with your own key while you run: does it stay off? Stand still, run again: does it come back?
-3. Fight while sprinting. Is it quiet in the fight, and back about 5 seconds after it while you run?
+2. End it with your own key while you run: does it stay off (`ended by you` in the log)? The same with a controller button that has the sprint. Stand still, run again: does it come back?
+3. Fight while sprinting and run on when it is over. Is it quiet in the fight, and back at once after it? The log tells it from `the fight is over` on: after how many seconds it was asked and answered, how many quick tries it took, and what `the game says`. That shows whether the game itself keeps the sprint back for a while. If the sprint goes on and off again at once, the answers come later than half a second: send the lines.
 4. Use an ability that takes time to cast outside a fight, talk to somebody, go through a loading screen, ride a lift. Does it start at a wrong moment?
 5. Somewhere the game forbids sprinting (indoors): how many `sprint: refused` lines come in two minutes? More than 3 would be too many
 6. Walk, do not run (the game's key for walking). Does it start? It should not; if it does, the log line and your speed help
@@ -214,6 +214,13 @@ Play one match to its end with the controller. The score comes up: does one Cros
 ## Timers and counters of missions at a place of your own
 
 Main menu, "Move the HUD", L1 a few times: "Mission timer". Put it somewhere else and make it larger. Then a mission with a timer, or a scenario: does it stand there, in that size? Open "Move the HUD" while it runs: is the frame around the real one? The same for the score of PvP in a match.
+
+## Top menu, sign for mail, and examples while moving
+
+1. "Top menu: Only in menus". Does the letter come at the top right when mail arrives, and does it go after the last one is read, in our window and in the game's?
+2. "Move the HUD": bring the minimap up to the edge, then open the main menu. Does the bar lie over the minimap, or under it?
+3. Without any quest, with mouse and keyboard: "Move things on the screen". Move the example of the quest list, press Done, then take a quest. Do its words stand where the example stood? The size was worked out from the game's scripts, not measured.
+4. The same for a mission timer, and with the controller for our own quest list.
 
 ## Currencies and group search in the main menu
 

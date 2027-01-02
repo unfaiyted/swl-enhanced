@@ -21,6 +21,6 @@ export default async ({ st, conf, logs, run, shot, check, fire, size, mouse }) =
   await set({ 'Settings.SmallScreen': '1', 'Style1.TopMenu': null, 'Style1.Compass': null }); await pointer(0); check('topsmall: nothing set and a small screen: only in menus', await top() === '0 1'); await pointer(1); await fire('chat:1:%1', 900);
   const row = async (k, x) => { await fire('mode:row:' + k, 60); const y = +last('ROW ').slice(4); await fire('mode:page', 60); return [+last('PAGE ').split(' ')[1] + x * +last('PAGE ').split(' ')[3], +last('PAGE ').split(' ')[2] + y * +last('PAGE ').split(' ')[3]]; };
   check('topsmall: both have a row', (await row('Style1.TopMenu', 0)).every(x => x > 0) && (await row('Style1.Compass', 0)).every(x => x > 0)); await shot('T50-settings'); st.m = 0; await run(300);
-  await size(1920, 1080); await pointer(0); await run(1500); check('topsmall: always there on a larger screen', await top() === '1 1'); await size(1280, 800); await run(1500); check('topsmall: and it hides on the small one', await top() === '0 1');
+  await set({ 'Settings.Mode': '2', 'Settings.HotbarTrial': '0' }); /* the hotbars share a class with the small UI here, which they do not in the game */ await size(1920, 1080); await pointer(0); await run(1500); check('topsmall: always there on a larger screen', await top() === '1 1'); await size(1280, 800); await run(1500); check('topsmall: and it hides on the small one', await top() === '0 1');
   await fire('chat:9:controller', 1500); check('topsmall: the controller has its own again', await top() === '0 0');
 };

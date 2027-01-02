@@ -208,7 +208,7 @@ function Copy-Over([string]$from, [string]$to) {
     Switch-File $to
 }
 
-# What lies beside it as .new takes its place in one step: whenever this is stopped, by a closed window or a power cut, the old file is there or the new one, never none. A virus scanner may hold a new file for a moment, so it is tried for two seconds
+# What lies beside it as .new takes its place in one step: whenever this is stopped, by a closed window or a power cut, the old file is there or the new one, never none (Windows itself may need a moment between the two: then the new one still lies there as .new, and the next run puts it in its place). A virus scanner may hold a new file for a moment, so it is tried for two seconds
 function Switch-File([string]$to) {
     for ($i = 0; ; $i++) {
         try {
@@ -632,6 +632,7 @@ $open = @( # made by tools/forms.py lists
 )
 $openUi = @(
     'map: no quest for a marker: ',
+    'sprint: the game says: ',
     'loot: '
 )
 $say = @(
@@ -1080,6 +1081,19 @@ $sayUi = @(
     'small: started, fonts: ',
     'small: the large UI takes over',
     'small: the question about sizes waits, ',
+    'sprint: a fight begins ',
+    'sprint: asked the game, after ',
+    'sprint: ended at once ',
+    'sprint: ended by you, so it rests until ',
+    'sprint: ended, not by you: it starts aga',
+    'sprint: no answer, quick try ',
+    'sprint: not now: ',
+    'sprint: on, answered in ',
+    'sprint: on, not by us',
+    'sprint: refused ',
+    'sprint: the fight has ended it',
+    'sprint: the fight is over',
+    'sprint: the game says: ',
     'started, potion icon ',
     'talk: the game''s window was not found, l',
     'talk: you walked away \(',

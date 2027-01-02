@@ -92,7 +92,7 @@ A new version of our UI does not load by itself here, as that needs a key press:
 
 **Moving things on the screen** (built 2026-12-31, not tried in the game yet): in the settings, in the button's list, in the window of our hotbars ("Shape and place"), or `/padhud`.
 
-- Every display of the game and what is ours (hotbars, dodge, small button) has a frame with its name. Drag it; turn the wheel over it or pull its corner for its size, 50 to 200 %; right click puts it back. Undo goes back 50 steps, "Everything back" is one of them. What is not on the screen now is in a list and can be placed all the same
+- Every display of the game and what is ours (hotbars, dodge, small button) has a frame with its name. Drag it; turn the wheel over it or pull its corner for its size, 50 to 200 %; right click puts it back. Undo goes back 50 steps, "Everything back" is one of them. What is not on the screen now is in a list: a click shows an example of it, which can be placed all the same ([hud.md](hud.md#examples-while-you-move-things))
 - Done, Escape, aiming again, an attack or a cutscene ends it. What was moved is kept
 - Also a loading screen and another way of playing end it. If the button is let go outside of the game, the next click in it puts the thing down first
 - The mouse is only for this meanwhile: no click reaches the game. Keys still do. The windows of the game lie above it and go on working, and a wheel turned in one of them changes nothing here

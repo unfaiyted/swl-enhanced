@@ -90,7 +90,7 @@ class SwlPadPets {
         if (!chosen) { id = any(t); if (id == undefined) return refuse(t == PETS ? "You have no pet yet" : "You have no mount yet"); } if (LoreBase.IsLocked(id)) return refuse(LoreBase.GetTagName(id) + " is not yours yet");
         if (t == EMOTES) { SpellBase.CastEmoteFromTag(id); return true; }
         if (t == PETS) { var r = SpellBase.SummonPetFromTag(id); if (r === false) return refuse(host.character.IsInCombat() ? "No pets in a fight" : "You cannot summon a pet here or now"); said = (last == id ? "Called or sent away: " : "Called: ") + LoreBase.GetTagName(id); last = id; return true; }
-        var S:Object = SpellBase; var was:Boolean = running(); if (was && chosen && id == Number(read(MOUNTS, "SelectedMount", 0))) { S.SummonMountFromTag(); wait = {on_:false, at:getTimer()}; said = "You get off."; return true; } // without a number the game's sprint button is meant
+        SwlPadOwn.sprint.key(); var S:Object = SpellBase; var was:Boolean = running(); if (was && chosen && id == Number(read(MOUNTS, "SelectedMount", 0))) { S.SummonMountFromTag(); wait = {on_:false, at:getTimer()}; said = "You get off."; return true; } // without a number the game's sprint button is meant
         if (chosen) write(MOUNTS, "SelectedMount", [id]); last = id; S.SummonMountFromTag(id); wait = was ? undefined : {on_:true, at:getTimer()}; said = "Getting on: " + LoreBase.GetTagName(id); return true;
     }
     function always():Void { // the game does not say whether mounting worked, so look for the buff

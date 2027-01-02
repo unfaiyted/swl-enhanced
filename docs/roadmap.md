@@ -102,5 +102,12 @@ Ours is Flash, the game's own is native code. First comes the change that draws 
 - **A chat window of our own in native code**, drawn by our DLL, with everything ours can do now
 - **Leave the fighting messages out of our window**, as a setting
 
+## For pre.14
+
+Not in pre.13, decided on 2027-01-01:
+
+- **Updates with a signature** (see "Windows" above)
+- **German texts**
+
 ## Later ideas
 - Merging new default bindings into an existing `swlpad.ini`
